@@ -69,7 +69,7 @@ PILOT_TOKEN=... PILOT_PORT=8891 docker compose --profile pilot up -d sysml-pilot
 - Model wysyłaj jako **jedną komórkę** (pliki sklejone w kolejności nazw, jak w `push.sh`):
   komórka widzi tylko komórki wcześniejsze, a **komórka z jakimkolwiek błędem jest w całości
   odrzucana**, więc `%viz` znajdzie elementy dopiero wtedy, gdy model nie ma błędów (ostrzeżenia nie szkodzą).
-- Przykład: `%viz --view=state StanyElicytacji::AssignmentLifecycle` (widoki: `tree`, `interconnection`,
+- Przykład: `%viz --view=state StanyElicytacji::cyklZyciaPrzydzialu` (widoki: `tree`, `interconnection`,
   `action`, `state`, `sequence`, `case`, `mixed`).
 
 ### Podgląd diagramów: `render.py`

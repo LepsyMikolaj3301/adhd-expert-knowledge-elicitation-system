@@ -12,20 +12,21 @@ package ProcesElicytacji {
      * Sesja elicytacji = jeden przydział (Assignment); w bazie wiedzy session_id = id przydziału.
      * Tory (kto wykonuje krok) są w KontekstElicytacji::kontekstKliniki (`perform`); wykonawca
      * jest też w pierwszym zdaniu `doc` każdego kroku.
-     * Ścieżki błędów (processing_failed, ingestion_failed, retry, cancel) pokazuje maszyna stanów
+     * Ścieżki błędów (bladPrzetwarzania, bladIngestii, retry, cancel) pokazuje maszyna stanów
      * przydziału (07_Stany), nie ten diagram.
      */
 
     private import BibliotekaElicytacji::*;
-    private import StrukturaElicytacji::Data::KnowledgeUnit;
+    private import DaneElicytacji::KnowledgeUnit;
     // Krótka nazwa, żeby warunki przy `decide` mieściły się na diagramie.
-    alias Akcja for StanyElicytacji::Action;
+    alias Akcja for DaneElicytacji::Action;
 
     item def WypowiedzPacjenta {
         doc /* Wypowiedź pacjenta (np. z wywiadu); materiał tekstu winiety po usunięciu danych identyfikujących. */
     }
 
     action def ProcesBiznesowy {
+        doc /* Proces biznesowy w trzech częściach: przed systemem, system elicytacji, RAG kliniki. */
 
         // ---------------------------------------------------- przed systemem
         action zebranieWypowiedziPacjenta {
@@ -50,28 +51,28 @@ package ProcesElicytacji {
                 in item wypowiedzi : WypowiedzPacjenta[1..*];
             }
             action przydzielEksperta {
-                doc /* Wykonawca: inżynier wiedzy. POST /vignette-versions/{id}/assignments: Assignment w stanie assigned. */
+                doc /* Wykonawca: inżynier wiedzy. POST /vignette-versions/{id}/assignments: Assignment w stanie przydzielony. */
             }
             action odpowiedzNaWiniete {
                 doc /*
-                 * Wykonawca: ekspert. start (assigned -> in_progress); cytaty i odpowiedzi na wszystkie
+                 * Wykonawca: ekspert. start (przydzielony -> odpowiadanie); cytaty i odpowiedzi na wszystkie
                  * pytania naraz; autozapis szkicu (PUT .../draft).
                  */
             }
             action zglosOdpowiedzi {
-                doc /* Wykonawca: ekspert. submit: walidacja (clean_submission), niezmienne Submission; in_progress -> proofreading. */
+                doc /* Wykonawca: ekspert. submit: walidacja (clean_submission), niezmienne Submission; odpowiadanie -> korekta. */
             }
             action korektaAutomatyczna {
                 doc /*
                  * Wykonawca: system (worker, zadanie proofread). LanguageTool, redakcja LLM, wiązanie
-                 * zdań z cytatami; ProofreadRound + AnswerRevision; proofreading -> proofread_check.
+                 * zdań z cytatami; ProofreadRound + AnswerRevision; korekta -> sprawdzanieKorekty.
                  */
             }
             action sprawdzKorekte {
-                doc /* Wykonawca: ekspert. Stan proofread_check: autor sprawdza i poprawia teksty i powiązania (PUT .../proofread). */
+                doc /* Wykonawca: ekspert. Stan sprawdzanieKorekty: autor sprawdza i poprawia teksty i powiązania (PUT .../proofread). */
             }
             action oddajDoRecenzji {
-                doc /* Wykonawca: ekspert. submit_for_review: proofread_check -> peer_review. */
+                doc /* Wykonawca: ekspert. submit_for_review: sprawdzanieKorekty -> recenzja. */
             }
             action recenzja {
                 doc /* Wykonawcy: recenzenci (inni eksperci). review/open, komentarze i głosy do każdej odpowiedzi. */
@@ -84,13 +85,13 @@ package ProcesElicytacji {
                 out wynik : Akcja;
             }
             action zbudujJednostki {
-                doc /* Wykonawca: system (worker, zadanie process). Zatwierdzone odpowiedzi -> AnswerFindings + KnowledgeUnit; processing -> ingesting. */
+                doc /* Wykonawca: system (worker, zadanie process). Zatwierdzone odpowiedzi -> AnswerFindings + KnowledgeUnit; przetwarzanie -> ingestia. */
                 out item jednostki : KnowledgeUnit[1..*];
             }
             action wgrajDoBazyWiedzy {
                 doc /*
                  * Wykonawca: system (worker, zadanie ingest). Osadzenie bge-m3, zapis do bazy wiedzy
-                 * (chips), przeliczenie BM25; ingesting -> ingested.
+                 * (chips), przeliczenie BM25; ingestia -> wBazieWiedzy.
                  */
                 in item jednostki : KnowledgeUnit[1..*];
                 out item zapisane : KnowledgeUnit[1..*];

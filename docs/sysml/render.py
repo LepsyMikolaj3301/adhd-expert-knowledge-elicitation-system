@@ -28,14 +28,14 @@ TOKEN = os.environ.get("PILOT_TOKEN", "sysml")
 DIAGRAMS = [
     ("01_proces", "Proces biznesowy", "action", "ProcesElicytacji::ProcesBiznesowy", ["POLYLINE"]),
     ("02_sekwencja", "Sekwencja sesji elicytacji", "sequence", "SekwencjaElicytacji::SesjaElicytacji", []),
-    ("03_stany_przydzialu", "Stany przydziału", "state", "StanyElicytacji::AssignmentLifecycle", ["POLYLINE"]),
-    ("04_stany_zadania", "Stany zadania workera", "state", "StanyElicytacji::JobLifecycle", ["POLYLINE"]),
+    ("03_stany_przydzialu", "Stany przydziału", "state", "StanyElicytacji::cyklZyciaPrzydzialu", ["POLYLINE"]),
+    ("04_stany_zadania", "Stany zadania workera", "state", "StanyZadania::cyklZyciaZadania", ["POLYLINE"]),
     ("05_kontekst", "Kontekst kliniki (IBD)", "interconnection", "KontekstElicytacji::kontekstKliniki", ["LR"]),
-    ("06_wnetrze_systemu", "Wnętrze systemu (IBD)", "interconnection", "StrukturaElicytacji::SystemElicytacji", ["LR"]),
-    ("07_model_danych", "Model danych (BDD)", "tree", "StrukturaElicytacji::Data", ["LR"]),
-    ("08a_struktura_systemu", "Struktura systemu (BDD)", "tree", "StrukturaElicytacji::SystemElicytacji", ["LR"]),
-    ("08b_struktura_api", "Struktura API (BDD)", "tree", "StrukturaElicytacji::BackendApi", ["LR"]),
-    ("08c_struktura_workera", "Struktura workera (BDD)", "tree", "StrukturaElicytacji::Worker", ["LR"]),
+    ("06_wnetrze_systemu", "Wnętrze systemu (IBD)", "interconnection", "StrukturaElicytacji::Kontenery::SystemElicytacji", ["LR"]),
+    ("07_model_danych", "Model danych (BDD)", "tree", "DaneElicytacji", ["LR"]),
+    ("08a_struktura_systemu", "Struktura systemu (BDD)", "tree", "StrukturaElicytacji::Kontenery::SystemElicytacji", ["LR"]),
+    ("08b_struktura_api", "Struktura API (BDD)", "tree", "StrukturaElicytacji::Kontenery::SerwerApi", ["LR"]),
+    ("08c_struktura_workera", "Struktura workera (BDD)", "tree", "StrukturaElicytacji::Kontenery::Worker", ["LR"]),
 ]
 
 

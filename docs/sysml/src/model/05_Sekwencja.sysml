@@ -7,7 +7,7 @@ package SekwencjaElicytacji {
      * życia: first ... then ....
      * Nazwy komunikatów to akcje i ścieżki API z kodu (prefiks /api/v1).
      * HTTP: każdy komunikat do systemu to żądanie przeglądarki, a odpowiedź wraca tym samym
-     * połączeniem. Odpowiedź (HttpResponse) jest narysowana tylko tam, gdzie osoba na nią czeka
+     * połączeniem. Odpowiedź (OdpowiedzHttp) jest narysowana tylko tam, gdzie osoba na nią czeka
      * i z nią dalej pracuje. System nie wysyła nic do przeglądarki sam: o końcu zadania w tle
      * frontend dowiaduje się, odpytując API (polling).
      * SysML v2 nie ma fragmentów alt/loop: autozapis szkicu i odpytywanie powtarzają się
@@ -18,8 +18,8 @@ package SekwencjaElicytacji {
     private import BibliotekaElicytacji::*;
     private import InteresariuszeElicytacji::Interesariusze::*;
     private import KontekstElicytacji::SystemyZewnetrzne::*;
-    private import StrukturaElicytacji::SystemElicytacji;
-    private import StrukturaElicytacji::Ports::*;   // komunikaty: HttpRequest, ModelRequest, SqlStatement...
+    private import StrukturaElicytacji::Kontenery::SystemElicytacji;
+    private import StrukturaElicytacji::Porty::*;   // komunikaty: ZapytanieHttp, ZapytanieModelu, InstrukcjaSql...
 
     // =================================================================== elicitation session
     occurrence def SesjaElicytacji {
@@ -128,37 +128,37 @@ package SekwencjaElicytacji {
         }
 
         // ---------------------------------------------------- przed sesją: winieta
-        message m01_publish of HttpRequest from inzynierWiedzy.publikuj to system.odbierzPublikacje;        // POST /vignette-versions/{id}/publish
+        message m01_publish of ZapytanieHttp from inzynierWiedzy.publikuj to system.odbierzPublikacje;        // POST /vignette-versions/{id}/publish
 
         // ---------------------------------------------------- sesja: przydział i odpowiedzi
-        message m02_assign of HttpRequest from inzynierWiedzy.przydziel to system.odbierzPrzydzial;         // POST /vignette-versions/{id}/assignments
-        message m03_start of HttpRequest from ekspert.rozpocznij to system.odbierzStart;                    // POST /assignments/{id}/start
-        message m04_draft of HttpRequest from ekspert.zapiszSzkic to system.odbierzSzkic;                   // PUT  /assignments/{id}/draft (autozapis)
-        message m05_submit of HttpRequest from ekspert.zglos to system.odbierzZgloszenie;                   // POST /assignments/{id}/submit
+        message m02_assign of ZapytanieHttp from inzynierWiedzy.przydziel to system.odbierzPrzydzial;         // POST /vignette-versions/{id}/assignments
+        message m03_start of ZapytanieHttp from ekspert.rozpocznij to system.odbierzStart;                    // POST /assignments/{id}/start
+        message m04_draft of ZapytanieHttp from ekspert.zapiszSzkic to system.odbierzSzkic;                   // PUT  /assignments/{id}/draft (autozapis)
+        message m05_submit of ZapytanieHttp from ekspert.zglos to system.odbierzZgloszenie;                   // POST /assignments/{id}/submit
 
         // ---------------------------------------------------- korekta (zadanie proofread)
-        message m06_proofread of ModelRequest from system.wyslijDoKorekty to lokalnyLlm.sprawdzIRedaguj;    // LanguageTool + LLM
-        message m07_proofreadResult of ModelResponse from lokalnyLlm.zwrocKorekte to system.odbierzKorekte;
-        message m08_poll of HttpRequest from ekspert.odpytajStan to system.odbierzOdpytanie;                 // GET  /assignments/{id} co 4 s, aż stan proofread_check
-        message m09_proofreadGet of HttpRequest from ekspert.pobierzKorekte to system.odbierzPobranieKorekty; // GET  /assignments/{id}/proofread
-        message m10_proofreadCheck of HttpResponse from system.pokazKorekte to ekspert.widziKorekte;         // odpowiedź na m09: teksty po korekcie i powiązania
-        message m11_proofreadEdit of HttpRequest from ekspert.poprawKorekte to system.odbierzPoprawki;       // PUT  /assignments/{id}/proofread
-        message m12_submitForReview of HttpRequest from ekspert.oddajDoRecenzji to system.odbierzOddanie;    // POST /assignments/{id}/submit-for-review
+        message m06_proofread of ZapytanieModelu from system.wyslijDoKorekty to lokalnyLlm.sprawdzIRedaguj;    // LanguageTool + LLM
+        message m07_wynikKorekty of OdpowiedzModelu from lokalnyLlm.zwrocKorekte to system.odbierzKorekte;
+        message m08_odpytanie of ZapytanieHttp from ekspert.odpytajStan to system.odbierzOdpytanie;                 // GET  /assignments/{id} co 4 s, aż stan proofread_check
+        message m09_proofreadGet of ZapytanieHttp from ekspert.pobierzKorekte to system.odbierzPobranieKorekty; // GET  /assignments/{id}/proofread
+        message m10_proofreadCheck of OdpowiedzHttp from system.pokazKorekte to ekspert.widziKorekte;         // odpowiedź na m09: teksty po korekcie i powiązania
+        message m11_proofreadEdit of ZapytanieHttp from ekspert.poprawKorekte to system.odbierzPoprawki;       // PUT  /assignments/{id}/proofread
+        message m12_submitForReview of ZapytanieHttp from ekspert.oddajDoRecenzji to system.odbierzOddanie;    // POST /assignments/{id}/submit-for-review
 
         // ---------------------------------------------------- recenzja i decyzja
-        message m13_reviewOpen of HttpRequest from recenzent.otworzRecenzje to system.odbierzOtwarcie;       // POST /assignments/{id}/review/open
-        message m14_commentsVotes of HttpRequest from recenzent.komentujIGlosuj to system.odbierzKomentarze; // POST .../comments, PUT .../vote
-        message m15_answerDecisions of HttpRequest from inzynierWiedzy.rozstrzygnij to system.odbierzDecyzje; // POST /assignments/{id}/answer-decisions
+        message m13_reviewOpen of ZapytanieHttp from recenzent.otworzRecenzje to system.odbierzOtwarcie;       // POST /assignments/{id}/review/open
+        message m14_komentarzeIGlosy of ZapytanieHttp from recenzent.komentujIGlosuj to system.odbierzKomentarze; // POST .../comments, PUT .../vote
+        message m15_answerDecisions of ZapytanieHttp from inzynierWiedzy.rozstrzygnij to system.odbierzDecyzje; // POST /assignments/{id}/answer-decisions
 
         // ---------------------------------------------------- zadania process i ingest
-        message m16_embed of ModelRequest from system.wyslijDoOsadzenia to lokalnyLlm.osadzTeksty;          // bge-m3
-        message m17_embeddings of ModelResponse from lokalnyLlm.zwrocWektory to system.odbierzWektory;
-        message m18_ingest of SqlStatement from system.zapiszJednostki to bazaWiedzy.zapisz;                // chips + BM25
-        message m19_poll of HttpRequest from inzynierWiedzy.odpytajStan to system.odbierzOdpytanieStanu;     // GET  /assignments co 10 s, dopóki trwa zadanie w tle
-        message m20_ingested of HttpResponse from system.pokazStan to inzynierWiedzy.widziZaingestowany;     // odpowiedź na m19: stan ingested
+        message m16_embed of ZapytanieModelu from system.wyslijDoOsadzenia to lokalnyLlm.osadzTeksty;          // bge-m3
+        message m17_wektory of OdpowiedzModelu from lokalnyLlm.zwrocWektory to system.odbierzWektory;
+        message m18_ingest of InstrukcjaSql from system.zapiszJednostki to bazaWiedzy.zapisz;                // chips + BM25
+        message m19_odpytanie of ZapytanieHttp from inzynierWiedzy.odpytajStan to system.odbierzOdpytanieStanu;     // GET  /assignments co 10 s, dopóki trwa zadanie w tle
+        message m20_ingested of OdpowiedzHttp from system.pokazStan to inzynierWiedzy.widziZaingestowany;     // odpowiedź na m19: stan wBazieWiedzy
 
         // ---------------------------------------------------- po sesji, poza systemem: RAG kliniki
-        message m21_read of SqlStatement from ragKliniki.czytaj to bazaWiedzy.odczytaj;                     // READ ONLY
-        message m22_rows of SqlRows from bazaWiedzy.zwrocWiersze to ragKliniki.odbierzWiersze;
+        message m21_odczyt of InstrukcjaSql from ragKliniki.czytaj to bazaWiedzy.odczytaj;                     // READ ONLY
+        message m22_wiersze of WierszeSql from bazaWiedzy.zwrocWiersze to ragKliniki.odbierzWiersze;
     }
 }

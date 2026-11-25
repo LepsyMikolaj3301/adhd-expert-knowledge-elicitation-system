@@ -1,3 +1,4 @@
 # data directory of the SysON Postgres container
 postgres-data/
 diagrams/
+diagramy*/

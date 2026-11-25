@@ -103,5 +103,14 @@ package InteresariuszeElicytacji {
              */
             stakeholder klinicysta : Klinicysta;
         }
+
+        concern <'ZAG-09'> ciagloscPracy { subject s;
+            doc /*
+             * Praca ekspertów i inżyniera wiedzy nie ginie i nie utyka przez awarie: zadania w tle
+             * kończą się albo dają się ponowić, a usługa działa w okresie zbierania danych.
+             */
+            stakeholder inzynierWiedzy : InzynierWiedzy;
+            stakeholder ekspert : Ekspert;
+        }
     }
 }

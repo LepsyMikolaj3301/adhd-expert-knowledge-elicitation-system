@@ -1,6 +1,7 @@
 package BibliotekaElicytacji {
     doc /*
-     * Biblioteka modelu: metadane łączące elementy modelu z kodem. Każdy plik modelu importuje
+     * Biblioteka modelu: bazowy blok Aktor, metadane łączące elementy modelu z kodem i metadane
+     * wybierające elementy diagramów struktury. Każdy plik modelu importuje
      * ten pakiet.
      */
 
@@ -12,6 +13,24 @@ package BibliotekaElicytacji {
          * (ekspert, recenzent, inżynier wiedzy, lokalny LLM). Interesariusz, który z systemu nie
          * korzysta (pacjent, klinicysta), nie jest aktorem.
          */
+    }
+
+    // ---- przynależność do diagramów BDD (prefiks #, np. `#Kontener part def Worker`); widoki
+    // struktury filtrują po nich (`filter @Kontener;`), żeby pokazać dekompozycję bez portów i połączeń
+    metadata def Kontener {
+        doc /* Element dekompozycji systemu na kontenery (widok strukturaSystemu). */
+    }
+    metadata def ModulApi {
+        doc /* Element dekompozycji backendu API na moduły (widok strukturaApi). */
+    }
+    metadata def ModulApiSesji {
+        doc /* Moduły API sesji elicytacji: przydział, korekta, recenzja, maszyna stanów, bramka mocy (widok strukturaApiSesja). */
+    }
+    metadata def ModulApiZarzadzania {
+        doc /* Pozostałe moduły API: konta, winiety, baza wiedzy, strona startowa (widok strukturaApiZarzadzanie). */
+    }
+    metadata def ModulWorkera {
+        doc /* Element dekompozycji workera na kolejkę i zadania (widok strukturaWorkera). */
     }
 
     metadata def OdwolanieDoKodu {
