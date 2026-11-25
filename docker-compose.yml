@@ -13,6 +13,9 @@ services:
       # Defaults equal Ollama's own (5m); raise them in .env for big models, see .env.example.
       OLLAMA_LOAD_TIMEOUT: ${OLLAMA_LOAD_TIMEOUT:-5m}
       OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
+      # Empty = Ollama's own defaults (f16 cache), which the evaluations were run with; see .env.example.
+      OLLAMA_FLASH_ATTENTION: ${OLLAMA_FLASH_ATTENTION:-}
+      OLLAMA_KV_CACHE_TYPE: ${OLLAMA_KV_CACHE_TYPE:-}
     # Uncomment when running on a machine with an NVIDIA GPU:
     deploy:
       resources:
