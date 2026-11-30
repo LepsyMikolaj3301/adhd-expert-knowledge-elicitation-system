@@ -679,16 +679,17 @@ async def test_a_failure_while_ingesting_leaves_chips_untouched(models, monkeypa
     async def boom(db):
         raise RuntimeError("fails after the rows were written")
 
-    monkeypatch.setattr(ingest, "refresh_sparse", boom)
-    await decide_all(admin, assignment_id)
-    await run_jobs()
+    # A context of its own: monkeypatch.undo() would also take away the fake models.
+    with monkeypatch.context() as broken:
+        broken.setattr(ingest, "refresh_sparse", boom)
+        await decide_all(admin, assignment_id)
+        await run_jobs()
     assert (await admin.ok("GET", f"/assignments/{assignment_id}"))["state"] == "ingestion_failed"
     for table in ("experts", "elicitation_sessions", "finding_units", "cue_keys", "highlights"):
         assert await count(table) == 0, table
     statuses = {u.status for u in await units_of(assignment_id)}
     assert statuses == {"approved"}, "not marked ingested"
 
-    monkeypatch.undo()
     await admin.ok("POST", f"/assignments/{assignment_id}/retry")
     await run_jobs()
     assert (await admin.ok("GET", f"/assignments/{assignment_id}"))["state"] == "ingested"
