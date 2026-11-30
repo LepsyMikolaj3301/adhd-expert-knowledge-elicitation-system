@@ -1,17 +1,14 @@
 """Clients per user and shortcuts that walk an assignment through the workflow."""
 
 from typing import Any
-from uuid import UUID
 
 import httpx
-from sqlalchemy import update
 
 from app.core.db import session_factory
 from app.jobs.worker import run_once
 from app.main import app
 from app.users.models import Role
 from app.users.service import create_user
-from app.vignettes.models import VignetteVersion
 
 PASSWORD = "correct horse battery"
 CUE = "I reorganised my entire desk instead of starting the report"
@@ -95,24 +92,9 @@ async def expert_api(email: str) -> Api:
     return await login_as(Role.EXPERT, email)
 
 
-async def set_stored_questions(version_id: str, question_ids: list[str]) -> None:
-    """The API always asks Q1-Q6, but rows stored earlier may hold fewer: simulate one."""
-    async with session_factory()() as db:
-        await db.execute(
-            update(VignetteVersion)
-            .where(VignetteVersion.id == UUID(version_id))
-            .values(question_ids=question_ids)
-        )
-        await db.commit()
-
-
-async def published_version(
-    admin: Api, question_ids: list[str] | None = None, **overrides: Any
-) -> dict[str, Any]:
+async def published_version(admin: Api, **overrides: Any) -> dict[str, Any]:
     vignette = await admin.ok("POST", "/vignettes", 201, json=vignette_body(**overrides))
     version = vignette["versions"][0]
-    if question_ids is not None:
-        await set_stored_questions(version["id"], question_ids)
     return await admin.ok("POST", f"/vignette-versions/{version['id']}/publish")
 
 

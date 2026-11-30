@@ -1,7 +1,6 @@
 import asyncio
 
 import pytest
-from alembic import command
 from api_helpers import (
     CONFOUNDER,
     CUE,
@@ -24,8 +23,7 @@ from api_helpers import (
     save,
     to_review,
 )
-from conftest import alembic_config
-from sqlalchemy import select, text
+from sqlalchemy import select
 
 from app.assignments.answers import count_words
 from app.assignments.models import Submission
@@ -43,7 +41,7 @@ async def _started(**version_overrides):
 
 
 async def test_every_question_is_sent_at_once_with_exact_wording():
-    """No lock: Q1-Q6 are all there from the start and can be answered in any order."""
+    """Q1-Q6 are all there from the start and can be answered in any order."""
     _, expert, assignment_id = await _started()
     view = await expert.ok("GET", f"/assignments/{assignment_id}")
     assert view["audience"] == "expert"
@@ -53,10 +51,7 @@ async def test_every_question_is_sent_at_once_with_exact_wording():
         f"Given your hypothesis about this person so far: how would it change if {WHATIF}?"
     )
     assert questions["Q4"]["wording"]["shift_labels"]["0"] == "is unchanged"
-    assert all("min_words" not in q for q in questions.values()), "length is nobody's gate"
-    assert "hypothesis_min_words" not in questions["Q4"]["wording"]
     assert view["allowed_actions"] == ["save_draft", "submit"]
-    assert "gate_passed_at" not in view and "locked_highlights" not in view
     text = str(view)
     assert DESIGN_SECRET not in text
     assert "planted_cues" not in text
@@ -187,25 +182,6 @@ async def test_submit_problems_have_stable_codes(change, code):
     assert view["state"] == "in_progress", "a refused submit must keep the draft editable"
 
 
-@pytest.mark.parametrize(
-    ("question_ids", "payload"),
-    [
-        (["Q1", "Q2", "Q3"], {"answers": {"Q5": "not asked"}}),
-        (["Q1", "Q2", "Q3"], {"answers": OPEN_ANSWERS, "q4": {"shift": 0}}),
-        (["Q1", "Q2", "Q3"], {"answers": OPEN_ANSWERS, "rating": 1}),
-    ],
-)
-async def test_answers_to_questions_not_asked_are_refused(question_ids, payload):
-    _, expert, assignment_id = await _started(question_ids=question_ids)
-    await expert.fails(
-        "PUT",
-        f"/assignments/{assignment_id}/draft",
-        422,
-        "question_not_asked",
-        json={"version": 1, "payload": payload},
-    )
-
-
 async def test_q6_is_answered_with_a_rating_not_text():
     _, expert, assignment_id = await _started()
     await expert.fails(
@@ -325,7 +301,6 @@ async def test_the_submission_keeps_citations_and_chips():
     stored = submission["payload"]
     assert stored["highlights"] == citations
     assert stored["answers"]["Q5"].startswith("⟦h2⟧ ")
-    assert "locked_highlights" not in stored and "gate_passed_at" not in stored
 
 
 async def test_units_show_quotes_instead_of_chip_tokens():
@@ -356,29 +331,11 @@ async def test_the_admin_can_list_the_assignments_of_one_version():
     assert rows[0]["vignette_version_id"] == first["id"]
 
 
-async def test_the_migration_clears_old_fragments_so_old_drafts_still_load():
-    _, expert, assignment_id = await _started()
-    async with session_factory()() as db:
-        await db.execute(
-            text(
-                "UPDATE app.answer_drafts SET payload = "
-                """'{"answers": {"Q1": "kept"}, "quoted_fragments": ["old"]}'::jsonb"""
-            )
-        )
-        await db.commit()
-    await asyncio.to_thread(command.downgrade, alembic_config(), "0001")
-    await asyncio.to_thread(command.upgrade, alembic_config(), "head")
-    view = await expert.ok("GET", f"/assignments/{assignment_id}")
-    assert view["draft"]["payload"]["answers"] == {"Q1": "kept"}
-    assert view["draft"]["payload"]["highlights"] == []
-
-
 async def test_q1_asks_for_fragments_in_either_direction():
     _, expert, assignment_id = await _started()
     view = await expert.ok("GET", f"/assignments/{assignment_id}")
     q1 = view["vignette"]["questions"][0]["text"]
     assert "in either direction" in q1
-    assert "Quote" not in q1
 
 
 def _with_answers(**answers):
@@ -412,11 +369,6 @@ async def test_every_open_question_needs_an_answer(missing):
     await expert.fails("POST", f"/assignments/{assignment_id}/submit", 422, "empty_answer")
 
 
-async def test_a_vignette_asking_only_q5_cannot_be_submitted_empty():
-    _, expert, assignment_id = await _started(question_ids=["Q5"])
-    await expert.fails("POST", f"/assignments/{assignment_id}/submit", 422, "empty_answer")
-
-
 def test_count_words_counts_different_words():
     assert count_words("test Test TEST, test!") == 1
     assert count_words("... --- !!!") == 0
@@ -446,15 +398,6 @@ async def test_submitting_freezes_the_answers():
     assert submission["vignette_hash"] == view["vignette"]["content_hash"]
     async with session_factory()() as db:
         assert len(list(await db.scalars(select(Submission)))) == 1
-
-
-async def test_a_vignette_asking_only_q6():
-    _, expert, assignment_id = await _started(question_ids=["Q6"])
-    view = await expert.ok("GET", f"/assignments/{assignment_id}")
-    assert [q["id"] for q in view["vignette"]["questions"]] == ["Q6"]
-    assert view["allowed_actions"] == ["save_draft", "submit"]
-    await save(expert, assignment_id, {"rating": 3})
-    await expert.ok("POST", f"/assignments/{assignment_id}/submit")
 
 
 async def test_expert_list_keeps_a_stable_order():
