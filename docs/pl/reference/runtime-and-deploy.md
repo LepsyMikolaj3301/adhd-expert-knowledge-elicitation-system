@@ -139,7 +139,7 @@ Schemat `chips` nie jest generowany automatycznie; schemat `chips` tworzy migrac
 
 ### Migracje
 
-Rewizje tworzą jeden łańcuch od `0001` (`down_revision = None`) do `0011`.
+Rewizje tworzą jeden łańcuch od `0001` (`down_revision = None`) do `0013`.
 
 | Rewizja | Plik | Zawartość |
 |---|---|---|
@@ -154,6 +154,8 @@ Rewizje tworzą jeden łańcuch od `0001` (`down_revision = None`) do `0011`.
 | 0009 | `0009_drop_synthetic.py` | Usuwa `users.is_synthetic` wraz z jego ograniczeniem check oraz `is_synthetic` z `chips.experts`, `chips.elicitation_sessions`, `chips.finding_units` |
 | 0010 | `0010_drop_i3.py` | Usuwa `knowledge_units.embed_text_combined` oraz `chips.finding_units.embed_text_combined`, `embedding_combined`, `sparse_combined` (usunięty tekst I3); downgrade dodaje kolumny z powrotem puste |
 | 0011 | `0011_fragment_agreement.py` | Dodaje `chips.fragment_groups`, `chips.fragment_group_members` (dane pochodne: eksperci, którzy zaznaczyli ten sam fragment) i `chips.finding_units.embedding_model` (istniejące wiersze dostają `bge-m3`); downgrade niczego nie usuwa |
+| 0012 | `0012_privacy_acceptance.py` | Dodaje `users.privacy_version` i `users.privacy_accepted_at` (potwierdzenie informacji o prywatności) |
+| 0013 | `0013_drop_unit_review.py` | Usuwa tabele recenzji jednostek `unit_decisions`, `unit_comments`, `submission_votes`; downgrade tworzy je z powrotem puste |
 
 `alembic upgrade head` to `command` usługi `migrate` w obu plikach compose.
 

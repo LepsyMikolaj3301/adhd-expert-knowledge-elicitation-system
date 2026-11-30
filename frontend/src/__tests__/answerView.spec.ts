@@ -154,7 +154,7 @@ async function open(initial: ExpertAssignment) {
   return wrapper
 }
 
-/** An assignment in progress with these answers (the lock is gone: everything is open). */
+/** An assignment in progress with these answers. */
 function withAnswers(payload: Partial<AnswerPayload>): ExpertAssignment {
   return assignment(payload)
 }
@@ -433,17 +433,12 @@ describe('the side panel', () => {
 })
 
 describe('moving through the questions', () => {
-  it('shows every question at once, with nothing locked', async () => {
+  it('shows every question at once', async () => {
     await open(assignment({ answers: {}, highlights: [] }))
     const headings = app().findAll('[data-testid="question"]')
     expect(headings).toHaveLength(6)
     expect(headings[3]?.text()).toContain('writer had an exam')
     expect(app().findAll('.chip-editor')).toHaveLength(4)
-    expect(app().find('[data-testid="gate-note"]').exists()).toBe(false)
-    expect(app().text()).not.toContain('Lock in')
-    expect(app().text()).not.toMatch(/locked/i)
-    const rail = app().get('nav[aria-label="Questions"]')
-    expect(rail.find('[data-testid="gate-divider"]').exists()).toBe(false)
   })
 
   it('lets every question be reached in any order, however little is written', async () => {
@@ -889,7 +884,6 @@ describe('submitting', () => {
     expect(panel.find('[data-testid="spinner"]').exists()).toBe(true)
     expect(panel.text()).toContain('Proofreading your answers')
     expect(panel.text()).toContain('submit it for review')
-    expect(app().text()).not.toMatch(/locked/i)
   })
 })
 

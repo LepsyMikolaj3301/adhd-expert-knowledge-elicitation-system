@@ -255,5 +255,3 @@ decyzji autora, zanim wejdą do pracy:
    liczb. Do tego czasu `group_fragments` zostaje wyłączone.
 6. **Pomiar zatłoczenia top-k** po włączeniu grupowania na `chips_scale` (wymaga zasilenia grup w tym
    schemacie).
-7. **Trzy tabele historyczne** (`unit_decisions`, `unit_comments`, `submission_votes`) zostały po
-   migracji 0006 bez modeli; alembic je pomija (`HISTORY_TABLES`). Warto zdecydować, czy je usunąć.

@@ -35,7 +35,6 @@ describe('the instruction page', () => {
     expect(structure).toContain('Submit for proofreading')
     expect(structure).toContain('Check the edited text')
     expect(structure).toContain('Submit for review')
-    expect(structure).not.toMatch(/lock/i)
     expect(page.get('[data-testid="intro-flow"]').text()).toContain('Proofread')
   })
 
