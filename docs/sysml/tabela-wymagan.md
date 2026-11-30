@@ -33,7 +33,7 @@ Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadan
 | WYM-F-24 | Baza wiedzy | `usuwanieWiedzy` | Inżynier wiedzy usuwa jednostkę albo całą wiedzę eksperta; indeks BM25 jest przeliczany (zadanie refit). | ZAG-04 | zaimplementowane |
 | WYM-F-25 | Baza wiedzy | `udostepnienieBazyWiedzy` | Baza wiedzy (schemat chips) jest dostępna dla zewnętrznego RAG przez bibliotekę expert-knowledge-rag (retrievery LangChain), tylko do odczytu: każde wywołanie działa w transakcji READ ONLY. Zapisuje do niej tylko system elicytacji. | ZAG-08 | zaimplementowane |
 
-## Wymagania niefunkcjonalne (14)
+## Wymagania niefunkcjonalne (15)
 
 | ID | Obszar | Nazwa | Wymaganie | Potrzeby | Status |
 |---|---|---|---|---|---|
@@ -46,6 +46,7 @@ Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadan
 | WYM-N-02 | Modele językowe | `budzetKontekstu` | Każde wywołanie LLM mieści się w oknie kontekstu małego modelu (num_ctx). | ZAG-01 | zaimplementowane |
 | WYM-N-16 | Modele językowe | `gotowoscMocyPrzedZadaniem` | Gdy komputer z modelami nie jest gotowy, żądanie osoby, które zakolejkowałoby zadanie wymagające modeli, dostaje 503 compute_unavailable (z listą braków), zanim cokolwiek się zmieni: przydział zostaje w swoim stanie, zadanie nie powstaje. API nie czeka na sieć pod blokadą wiersza - czyta ostatnią sondę. | ZAG-03 | zaimplementowane |
 | WYM-N-17 | Modele językowe | `zadaniaCzekajaNaMoc` | Worker nie pobiera zadania, którego maszyna nie działa; błąd zadania przy niedziałającej maszynie nie zużywa próby. Korekta nie pomija wtedy LanguageTool ani modelu redakcji - autor nie dostaje niesprawdzonej odpowiedzi. | ZAG-01 | zaimplementowane |
+| WYM-N-22 | Modele językowe | `jezykAngielski` | System działa w języku angielskim: interfejs, winiety i pytania, odpowiedzi ekspertów, prompty modeli, korekta (LanguageTool en-US) i baza wiedzy (stemmer i stopwords angielskie w BM25). Powód: w heurystycznej ocenie autora małe modele wielojęzyczne (Qwen) dawały na winietach trafniejsze wyniki po angielsku niż sprawdzone modele polskie Bielik i PLLuM. Porównania PL/EN na danych systemu nie wykonano. | ZAG-01 | zaimplementowane |
 | WYM-N-03 | Niezawodność | `ograniczonePonawianieZadan` | Zadanie ma najwyżej 3 próby (MAX_ATTEMPTS); dzierżawa 5 min (LEASE) odnawiana w trakcie pracy, więc zadanie po awarii workera jest przejmowane po jednej dzierżawie. | ZAG-09 | zaimplementowane |
 | WYM-N-07 | Niezawodność | `skalowalneWorkery` | Wiele workerów może działać równolegle bez pobrania tego samego zadania (FOR UPDATE SKIP LOCKED). | ZAG-09 | zaimplementowane |
 | WYM-N-12 | Jakość użytkowa | `szybkoscDzialania` | Żądanie osoby nie czeka na modele językowe: korekta, przetwarzanie i ingestia są zadaniami w tle (JOB_ON_ENTRY, worker), a API od razu zwraca nowy stan przydziału. Wyjątek: wyszukiwanie w podglądzie bazy wiedzy osadza zapytanie (bge-m3) w trakcie żądania. Bez progu czasu odpowiedzi: system nie ma testów wydajności. | ZAG-03 | zaimplementowane |

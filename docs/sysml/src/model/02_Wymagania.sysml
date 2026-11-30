@@ -358,6 +358,19 @@ package WymaganiaElicytacji {
                 @OdwolanieDoKodu { sciezka = "backend/app/jobs/worker.py"; }
                 frame wiernoscWiedzy;
             }
+
+            requirement <'WYM-N-22'> jezykAngielski : WymaganieSystemowe {
+                doc /*
+                 * System działa w języku angielskim: interfejs, winiety i pytania, odpowiedzi ekspertów,
+                 * prompty modeli, korekta (LanguageTool en-US) i baza wiedzy (stemmer i stopwords
+                 * angielskie w BM25). Powód: w heurystycznej ocenie autora małe modele wielojęzyczne
+                 * (Qwen) dawały na winietach trafniejsze wyniki po angielsku niż sprawdzone modele
+                 * polskie Bielik i PLLuM. Porównania PL/EN na danych systemu nie wykonano.
+                 */
+                @Zaimplementowane;
+                @OdwolanieDoKodu { sciezka = "backend/app/settings.py"; }
+                frame wiernoscWiedzy;
+            }
         }
 
         package Niezawodnosc {
@@ -565,7 +578,8 @@ package WymaganiaElicytacji {
          * jest kontekstKliniki; system elicytacji to kontekstKliniki.hosting.system.
          * Bez `satisfy`: WYM-N-11 (dostępność zależy od dwóch maszyn, nie od jednego elementu),
          * WYM-N-13 (weryfikuje ewaluacja, nie element struktury), WYM-N-15 (do uzupełnienia),
-         * WYM-N-10 (planowane), WYM-N-21 (obowiązek inżyniera wiedzy, nie kodu).
+         * WYM-N-10 (planowane), WYM-N-21 (obowiązek inżyniera wiedzy, nie kodu), WYM-N-22 (język
+         * dotyczy całego systemu: interfejsu, danych i modeli, nie jednego elementu).
          */
 
         // ---- API
