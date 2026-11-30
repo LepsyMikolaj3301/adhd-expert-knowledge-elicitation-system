@@ -93,7 +93,7 @@ A citation is stored in the answer text as the token `⟦hN⟧`. The API counts 
 | `snapToWords(text, start, end)` | Trims spaces at the edges, extends the range to whole words, returns `[from, to]` or `null` when nothing is left. A word is letters, digits, marks and `_`, joined by `'`, `’` or `-`. |
 | `addCitation(citations, text, start, end)` | Snaps a browser selection and returns `{kind: 'added', citations}` (chip number is count + 1, `direction: null`), `{kind: 'duplicate', chip}` for an identical span, `{kind: 'too_long'}` above 2000 code points, or `{kind: 'empty'}`. |
 | `removeCitation(citations, answers, chip)` | Removes the chip token from every answer (with adjacent spaces, depending on neighbours) and renumbers later chips in citations and answers. Returns `{citations, answers}`. |
-| `countWords(text)` | Counts words, ignoring list markers and chips. The source comment states that the server's `count_words` counts differently. |
+| `countWords(text)` | Counts words, ignoring list markers and chips. |
 | `citationCounts(citations, answers)` | References per chip number across answers. |
 | `citedChips(answers)` | `Set` of chip numbers that appear in answers. |
 | `uncitedChips(citations, answers)` | Chip numbers of citations that no answer refers to. |

@@ -59,7 +59,6 @@ class VariantInfo(_Strict):
 class VersionContent(_Strict):
     text: str = Field(min_length=1, max_length=20_000)
     framing: Framing
-    # No question_ids: every version asks the same Q1-Q6, set by the server.
     q4_whatif: str | None = Field(default=None, max_length=1_000)
     patient_summary: str = Field(default="", max_length=600)
     variant: VariantInfo | None = None
@@ -89,7 +88,6 @@ class VersionAdminView(BaseModel):
     text: str
     content_hash: str
     framing: Framing
-    question_ids: list[QuestionId]
     q4_whatif: str | None
     patient_summary: str
     variant: VariantInfo | None

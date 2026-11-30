@@ -3264,21 +3264,6 @@
             ],
             "title": "Q4 Whatif"
           },
-          "question_ids": {
-            "items": {
-              "enum": [
-                "Q1",
-                "Q2",
-                "Q3",
-                "Q4",
-                "Q5",
-                "Q6"
-              ],
-              "type": "string"
-            },
-            "title": "Question Ids",
-            "type": "array"
-          },
           "status": {
             "$ref": "#/components/schemas/VersionStatus"
           },
@@ -3319,7 +3304,6 @@
           "text",
           "content_hash",
           "framing",
-          "question_ids",
           "q4_whatif",
           "patient_summary",
           "variant",

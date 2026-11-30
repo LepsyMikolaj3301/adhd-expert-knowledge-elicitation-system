@@ -25,7 +25,6 @@ from api_helpers import (
 )
 from sqlalchemy import select
 
-from app.assignments.answers import count_words
 from app.assignments.models import Submission
 from app.core.db import session_factory
 from app.knowledge.models import KnowledgeUnit
@@ -367,13 +366,6 @@ async def test_every_open_question_needs_an_answer(missing):
     answers = {q: a for q, a in FULL_PAYLOAD["answers"].items() if q != missing}
     await save(expert, assignment_id, {**FULL_PAYLOAD, "answers": answers})
     await expert.fails("POST", f"/assignments/{assignment_id}/submit", 422, "empty_answer")
-
-
-def test_count_words_counts_different_words():
-    assert count_words("test Test TEST, test!") == 1
-    assert count_words("... --- !!!") == 0
-    assert count_words("Pacjent nie śpi dobrze") == 4
-    assert count_words("⟦h1⟧ ⟦h2⟧ ⟦h3⟧ word") == 1
 
 
 async def test_submitting_freezes_the_answers():

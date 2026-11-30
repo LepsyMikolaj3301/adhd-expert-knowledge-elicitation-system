@@ -82,7 +82,7 @@ package WymaganiaElicytacji {
             doc /* Odpowiadanie eksperta na winietę: pytania, cytaty, szkic, zgłoszenie. */
 
             requirement <'WYM-F-06'> wszystkiePytaniaWidoczne : WymaganieSystemowe {
-                doc /* Ekspert widzi od razu wszystkie zadane pytania wersji winiety (question_ids). */
+                doc /* Ekspert widzi od razu wszystkie pytania Q1-Q6. */
                 @Zaimplementowane;
                 @OdwolanieDoKodu { sciezka = "backend/app/assignments/service.py"; }
                 frame malyNakladEksperta;

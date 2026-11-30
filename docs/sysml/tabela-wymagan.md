@@ -13,7 +13,7 @@ Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadan
 | WYM-F-03 | Winiety | `statusyWiniet` | Winieta ma wersje o statusie draft -> published -> retired. | ZAG-06 | zaimplementowane |
 | WYM-F-04 | Winiety | `przydzialTylkoOpublikowanych` | Przydzielić można tylko wersję opublikowaną; jedna wersja - wielu ekspertów. | ZAG-06 | zaimplementowane |
 | WYM-F-05 | Winiety | `ukrytyProjektWiniety` | Pole `design` (zaplanowane wskazówki, notatki punktacji) nigdy nie trafia do ekspertów ani recenzentów. | ZAG-02 | zaimplementowane |
-| WYM-F-06 | Odpowiadanie | `wszystkiePytaniaWidoczne` | Ekspert widzi od razu wszystkie zadane pytania wersji winiety (question_ids). | ZAG-03 | zaimplementowane |
+| WYM-F-06 | Odpowiadanie | `wszystkiePytaniaWidoczne` | Ekspert widzi od razu wszystkie pytania Q1-Q6. | ZAG-03 | zaimplementowane |
 | WYM-F-07 | Odpowiadanie | `cytatyZgodneZWinieta` | Cytaty (chipy) są numerowane od 1 bez przerw, ich zakres odpowiada dokładnie tekstowi winiety, a każdy chip [n] w odpowiedzi wskazuje istniejący cytat. | ZAG-01 | zaimplementowane |
 | WYM-F-08 | Odpowiadanie | `kierunekCytatu` | Przy zgłoszeniu każdy cytat ma kierunek: toward / away / neutral / unclear. | ZAG-01 | zaimplementowane |
 | WYM-F-09 | Odpowiadanie | `kompletneZgloszenie` | Zgłoszenie wymaga odpowiedzi na każde zadane pytanie otwarte (długość nie jest sprawdzana). Q4: hipoteza robocza, przesunięcie -2..+2, kierunek przy przesunięciu > 0, uzasadnienie przy przesunięciu != 0. Q6: ocena 1-5 albo "za mało informacji". | ZAG-03 | zaimplementowane |

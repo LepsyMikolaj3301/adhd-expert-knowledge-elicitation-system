@@ -56,9 +56,7 @@ def test_every_silver_answer_passes_the_rules_of_a_submission():
     assert len(payloads) == SUBMISSIONS
     for (author, code), payload in payloads.items():
         text_of = seeder.fixture_vignette(code)["text"]
-        cleaned = clean_submission(
-            AnswerPayload.model_validate(payload), seeder.ALL_QUESTIONS, text_of
-        )
+        cleaned = clean_submission(AnswerPayload.model_validate(payload), text_of)
         assert cleaned.answers and cleaned.q4 is not None, (author, code)
 
 

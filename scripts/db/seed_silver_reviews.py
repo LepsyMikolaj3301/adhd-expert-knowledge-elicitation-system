@@ -46,7 +46,6 @@ ROOT = Path(__file__).resolve().parents[2]
 SILVER = ROOT / "data" / "fixtures_chips" / "synthetic" / "silver"
 WHATIFS = ROOT / "scripts" / "elicitation" / "chip_whatifs.json"
 DOCUMENTS = {"SYN-001": "DOC-SYN-0001.json", "SYN-002": "DOC-SYN-0002.json"}
-ALL_QUESTIONS = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]
 JOB_TIMEOUT_S = 1800
 
 
@@ -98,7 +97,7 @@ def build_payloads(seed: dict[str, Any], pairs: dict[str, Any]) -> dict[tuple[st
                 payload = pairs[code][author]
             else:
                 payload = silver_payload(silver[author][code], seed["q4"][author][code])
-            clean_submission(AnswerPayload.model_validate(payload), ALL_QUESTIONS, text)
+            clean_submission(AnswerPayload.model_validate(payload), text)
             payloads[(author, code)] = payload
     return payloads
 

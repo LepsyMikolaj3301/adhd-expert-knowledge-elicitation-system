@@ -21,7 +21,6 @@ function version(overrides: Partial<VersionAdminView> = {}): VersionAdminView {
     text: TEXT,
     content_hash: 'x',
     framing: 'email',
-    question_ids: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'],
     q4_whatif: 'the writer had an exam',
     patient_summary: 'A student writing before an exam.',
     variant: null,

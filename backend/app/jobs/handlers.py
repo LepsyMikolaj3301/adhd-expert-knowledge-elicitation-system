@@ -59,9 +59,7 @@ async def process(db: AsyncSession, assignment: Assignment, prepared: Any = None
     )
     rows = [
         row
-        for row in await proofread_service.revisions(
-            db, assignment.id, assignment.review_round, version.question_ids
-        )
+        for row in await proofread_service.revisions(db, assignment.id, assignment.review_round)
         if row.question_id in approved
     ]
     payload = {**submission.payload, "answers": {row.question_id: row.final for row in rows}}

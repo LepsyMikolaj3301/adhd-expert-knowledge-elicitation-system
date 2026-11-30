@@ -30,7 +30,7 @@ from app.proofread.schemas import (
 from app.settings import settings
 from app.users.models import User
 from app.vignettes.models import VignetteVersion
-from app.vignettes.questions import QUESTIONS, QuestionId, render_question
+from app.vignettes.questions import QUESTION_IDS, QUESTIONS, QuestionId, render_question
 from app.vignettes.service import version_and_code
 
 # --- reading --------------------------------------------------------------------------------
@@ -49,17 +49,16 @@ async def get_round(
 
 
 async def revisions(
-    db: AsyncSession, assignment_id: UUID, review_round: int, question_ids: list[str]
+    db: AsyncSession, assignment_id: UUID, review_round: int
 ) -> list[AnswerRevision]:
-    """The answers of a round, in the order the questions were asked."""
+    """The answers of a round, in question order."""
     rows = await db.scalars(
         select(AnswerRevision).where(
             AnswerRevision.assignment_id == assignment_id,
             AnswerRevision.review_round == review_round,
         )
     )
-    order = {question_id: index for index, question_id in enumerate(question_ids)}
-    return sorted(rows, key=lambda row: order.get(row.question_id, len(order)))
+    return sorted(rows, key=lambda row: QUESTION_IDS.index(row.question_id))
 
 
 def answer_hash(revision: AnswerRevision) -> str:
@@ -134,7 +133,7 @@ async def view(
     if round_ is None:
         raise not_found("Proofread")
     version, _ = await version_and_code(db, assignment.vignette_version_id)
-    rows = await revisions(db, assignment.id, wanted, version.question_ids)
+    rows = await revisions(db, assignment.id, wanted)
     return _view(assignment, actor, version, round_, rows)
 
 
@@ -184,7 +183,7 @@ async def save(
             details={"current_version": round_.version},
         )
     version, _ = await version_and_code(db, assignment.vignette_version_id)
-    rows = await revisions(db, assignment.id, assignment.review_round, version.question_ids)
+    rows = await revisions(db, assignment.id, assignment.review_round)
     by_question = {row.question_id: row for row in rows}
     if unknown := [q for q in [*body.answers, *body.overrides] if q not in by_question]:
         raise invalid(
@@ -214,8 +213,7 @@ async def submit_for_review(
 ) -> None:
     check_transition(assignment.state, Action.SUBMIT_FOR_REVIEW, actor)
     round_ = await _editable_round(db, assignment, actor)
-    version, _ = await version_and_code(db, assignment.vignette_version_id)
-    rows = await revisions(db, assignment.id, assignment.review_round, version.question_ids)
+    rows = await revisions(db, assignment.id, assignment.review_round)
     if empty := [row.question_id for row in rows if not row.final.strip()]:
         raise invalid(
             "empty_answer",
@@ -297,14 +295,14 @@ async def prepare(assignment_id: UUID) -> dict[str, Any]:
         submission = await db.get(Submission, assignment_id)
         assert assignment is not None and submission is not None
         version, code = await version_and_code(db, assignment.vignette_version_id)
-        payload, vignette, question_ids = submission.payload, version.text, version.question_ids
+        payload, vignette = submission.payload, version.text
         q4_whatif = version.q4_whatif
 
     response = findings.response_from_submission(payload, code, version.version)
     quotes = {h.chip: h.text for h in response.highlights}
     answers: dict[str, str] = payload.get("answers", {})
     items, passes = [], {}
-    for question_id in [q for q in question_ids if q in answers]:
+    for question_id in [q for q in QUESTION_IDS if q in answers]:
         question = render_question(QUESTIONS[question_id], q4_whatif)
         result = await proofread_answer(question, answers[question_id], quotes, vignette)
         passes[question_id] = result.passes

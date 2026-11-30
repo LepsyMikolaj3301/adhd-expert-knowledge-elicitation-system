@@ -116,11 +116,7 @@ export function removeCitation(
   }
 }
 
-/**
- * Every word, for the counter under an answer. Chips and list numbers are not words. The server's
- * `count_words` counts different words instead, because the elicitation scripts check their minimums
- * with it.
- */
+/** Every word, for the counter under an answer. Chips and list numbers are not words. */
 export function countWords(text: string): number {
   const lines = text.split('\n').map((line) => line.slice(listMarker(line)?.length ?? 0))
   return (lines.join(' ').replace(CHIP_RE, ' ').match(WORD) ?? []).length

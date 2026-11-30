@@ -10,13 +10,11 @@ from app.assignments.answers import (
     check_chips,
     check_draft,
     clean_submission,
-    count_words,
 )
 from app.core.errors import DomainError
 
 TEXT = "I reorganised my entire desk instead of starting the report and then I slept badly."
 CUE = "reorganised my entire desk"
-ALL = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]
 OPEN = {"Q1": "one", "Q2": "two", "Q3": "three", "Q5": "five"}
 
 
@@ -47,9 +45,7 @@ def code_of(fn, *args) -> str:
 
 
 def test_a_complete_payload_is_accepted_and_trimmed():
-    cleaned = clean_submission(
-        payload(answers={**OPEN, "Q1": "  padded  ", "Q4": " why "}), ALL, TEXT
-    )
+    cleaned = clean_submission(payload(answers={**OPEN, "Q1": "  padded  ", "Q4": " why "}), TEXT)
     assert cleaned.answers["Q1"] == "padded" and cleaned.answers["Q4"] == "why"
     assert cleaned.q4 is not None and cleaned.q4.hypothesis == "Insomnia"
 
@@ -58,27 +54,23 @@ def test_a_complete_payload_is_accepted_and_trimmed():
 
 
 @pytest.mark.parametrize(
-    ("fields", "asked", "code"),
+    ("fields", "code"),
     [
-        ({"answers": {"Q5": "x"}}, ["Q1", "Q2"], "question_not_asked"),
-        ({"answers": {"Q6": "x"}}, ALL, "answer_to_rating_question"),
-        ({"q4": {"shift": 1}}, ["Q1", "Q2"], "question_not_asked"),
-        ({"rating": 2}, ["Q1", "Q2"], "question_not_asked"),
-        ({"insufficient_information": True}, ["Q1", "Q2"], "question_not_asked"),
-        ({"highlights": [cite(2)]}, ALL, "chip_numbers"),
-        ({"highlights": [cite(1), cite(1)]}, ALL, "chip_numbers"),
-        ({"highlights": [{**cite(), "text": "not the text"}]}, ALL, "highlight_not_in_vignette"),
-        ({"highlights": [{**cite(), "span": [5, 5]}]}, ALL, "highlight_not_in_vignette"),
-        ({"highlights": [{**cite(), "span": [0, 9999]}]}, ALL, "highlight_not_in_vignette"),
+        ({"answers": {"Q6": "x"}}, "answer_to_rating_question"),
+        ({"highlights": [cite(2)]}, "chip_numbers"),
+        ({"highlights": [cite(1), cite(1)]}, "chip_numbers"),
+        ({"highlights": [{**cite(), "text": "not the text"}]}, "highlight_not_in_vignette"),
+        ({"highlights": [{**cite(), "span": [5, 5]}]}, "highlight_not_in_vignette"),
+        ({"highlights": [{**cite(), "span": [0, 9999]}]}, "highlight_not_in_vignette"),
     ],
 )
-def test_a_draft_is_checked_against_the_questions_and_the_text(fields, asked, code):
-    assert code_of(check_draft, payload(**fields), asked, TEXT) == code
+def test_a_draft_is_checked_against_the_text(fields, code):
+    assert code_of(check_draft, payload(**fields), TEXT) == code
 
 
 def test_a_draft_may_be_incomplete():
-    check_draft(AnswerPayload(), ALL, TEXT)
-    check_draft(payload(highlights=[cite(direction=None)], answers={"Q1": "just this"}), ALL, TEXT)
+    check_draft(AnswerPayload(), TEXT)
+    check_draft(payload(highlights=[cite(direction=None)], answers={"Q1": "just this"}), TEXT)
 
 
 # --- what may be submitted ---------------------------------------------------------------------
@@ -115,55 +107,29 @@ def test_a_draft_may_be_incomplete():
     ],
 )
 def test_a_submission_names_the_first_thing_wrong_with_it(fields, code):
-    assert code_of(clean_submission, payload(**fields), ALL, TEXT) == code
+    assert code_of(clean_submission, payload(**fields), TEXT) == code
 
 
 def test_a_blank_why_with_no_shift_is_dropped_not_refused():
     answers = {**OPEN, "Q4": "   "}
-    cleaned = clean_submission(
-        payload(answers=answers, q4={"hypothesis": "x", "shift": 0}), ALL, TEXT
-    )
+    cleaned = clean_submission(payload(answers=answers, q4={"hypothesis": "x", "shift": 0}), TEXT)
     assert "Q4" not in cleaned.answers and cleaned.q4 is not None and cleaned.q4.shift == 0
 
 
 def test_a_named_other_explanation_is_kept():
     q4 = {"hypothesis": "x", "shift": 2, "toward": "other", "other_explanation": " trauma "}
-    cleaned = clean_submission(payload(q4=q4), ALL, TEXT)
+    cleaned = clean_submission(payload(q4=q4), TEXT)
     assert cleaned.q4 is not None and cleaned.q4.other_explanation == "trauma"
 
 
-def test_a_vignette_without_q4_and_q6_needs_neither():
-    cleaned = clean_submission(
-        AnswerPayload(answers={"Q1": "a", "Q2": "b", "Q3": "c", "Q5": "e"}),
-        ["Q1", "Q2", "Q3", "Q5"],
-        TEXT,
-    )
-    assert cleaned.q4 is None and cleaned.rating is None
-
-
 def test_insufficient_information_stands_in_for_a_rating():
-    cleaned = clean_submission(payload(rating=None, insufficient_information=True), ALL, TEXT)
+    cleaned = clean_submission(payload(rating=None, insufficient_information=True), TEXT)
     assert cleaned.insufficient_information and cleaned.rating is None
 
 
-# --- chips and words ---------------------------------------------------------------------------
+# --- chips ---------------------------------------------------------------------------------
 
 
 def test_a_chip_must_point_at_a_citation():
     check_chips("Q1", "see ⟦h1⟧ and ⟦h2⟧", {1, 2})
     assert code_of(check_chips, "Q1", "see ⟦h3⟧", {1, 2}) == "unknown_chip"
-
-
-@pytest.mark.parametrize(
-    ("text", "words"),
-    [
-        ("test test test", 1),
-        ("Test, TEST!", 1),
-        ("a ⟦h1⟧ b ⟦h2⟧", 2),
-        ("", 0),
-        ("⟦h1⟧", 0),
-        ("one two", 2),
-    ],
-)
-def test_words_are_the_different_ones_and_a_chip_is_not_a_word(text, words):
-    assert count_words(text) == words

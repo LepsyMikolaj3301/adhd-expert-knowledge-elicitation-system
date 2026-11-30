@@ -38,7 +38,7 @@ Q4 = {"hypothesis": "tired, not much trait-like", "shift": 1, "toward": "less_ad
 
 
 def make_doc(answers: dict[QuestionId, str], q4: dict | None = Q4) -> ElicitationDocument:
-    """One response to a vignette that asks the gate questions answered here, then Q4-Q6."""
+    """One response to a vignette that asks the Q1-Q3 answered here, then Q4-Q6."""
     v = Vignette(
         id="V001",
         version=1,
@@ -212,12 +212,5 @@ def test_q4_answer_needs_q4_asked():
     data["vignettes"][0]["question_ids"] = ["Q1", "Q6"]
     with pytest.raises(ValidationError, match="question_not_asked: Q4"):
         ElicitationDocument.model_validate(data)
-
-
-def test_gate_questions_come_before_the_rest():
-    data = make_doc({"Q1": PROSE, "Q2": "Sleep covers it."}).model_dump()
-    data["responses"][0]["answers"].pop("Q2")  # Q2 asked but unanswered, Q4 and Q6 answered
-    with pytest.raises(ValidationError, match="gate_not_passed"):
-        ElicitationDocument.model_validate(data)
-    data["vignettes"][0]["question_ids"] = ["Q1", "Q4", "Q5", "Q6"]  # Q2 not asked: Q1 is the gate
+    data["vignettes"][0]["question_ids"] = ["Q1", "Q4", "Q5", "Q6"]
     ElicitationDocument.model_validate(data)

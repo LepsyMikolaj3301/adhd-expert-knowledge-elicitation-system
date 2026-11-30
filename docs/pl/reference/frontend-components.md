@@ -93,7 +93,7 @@ Cytat jest zapisany w tekście odpowiedzi jako token `⟦hN⟧`. API liczy przed
 | `snapToWords(text, start, end)` | Przycina spacje na brzegach, rozszerza zakres do całych słów, zwraca `[from, to]` albo `null`, gdy nic nie zostaje. Słowo to litery, cyfry, znaki łączone i `_`, połączone przez `'`, `’` lub `-`. |
 | `addCitation(citations, text, start, end)` | Wyrównuje zaznaczenie z przeglądarki i zwraca `{kind: 'added', citations}` (numer chipa to liczba + 1, `direction: null`), `{kind: 'duplicate', chip}` dla identycznego przedziału, `{kind: 'too_long'}` powyżej 2000 punktów kodowych albo `{kind: 'empty'}`. |
 | `removeCitation(citations, answers, chip)` | Usuwa token chipa z każdej odpowiedzi (z sąsiednimi spacjami, zależnie od sąsiadów) i renumeruje późniejsze chipy w cytatach i odpowiedziach. Zwraca `{citations, answers}`. |
-| `countWords(text)` | Liczy słowa, pomijając znaczniki list i chipy. Komentarz w źródle stwierdza, że `count_words` po stronie serwera liczy inaczej. |
+| `countWords(text)` | Liczy słowa, pomijając znaczniki list i chipy. |
 | `citationCounts(citations, answers)` | Odwołania na numer chipa w odpowiedziach. |
 | `citedChips(answers)` | `Set` numerów chipów, które występują w odpowiedziach. |
 | `uncitedChips(citations, answers)` | Numery chipów cytatów, do których nie odwołuje się żadna odpowiedź. |

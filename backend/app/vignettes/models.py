@@ -4,7 +4,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, enum_column, utcnow
@@ -40,7 +40,6 @@ class VignetteVersion(Base):
     text: Mapped[str] = mapped_column(Text)
     content_hash: Mapped[str] = mapped_column(String(64))
     framing: Mapped[str] = mapped_column(String(32))
-    question_ids: Mapped[list[str]] = mapped_column(ARRAY(String(8)))
     q4_whatif: Mapped[str | None] = mapped_column(Text)
     # A short description of the patient, shown to experts above the text.
     patient_summary: Mapped[str] = mapped_column(Text, default="", server_default="")

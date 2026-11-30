@@ -99,7 +99,6 @@ package DaneElicytacji {
         attribute text : String;
         attribute content_hash : String;
         attribute framing : String;
-        attribute question_ids : String[1..6];
         attribute q4_whatif : String[0..1];
         attribute patient_summary : String;
         attribute 'variant' : String[0..1]; // JSONB

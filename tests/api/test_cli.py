@@ -111,7 +111,6 @@ async def test_import_creates_drafts_that_ask_all_six_questions(tmp_path, capsys
         [version] = vignette["versions"]
         assert version["status"] == "draft"
         assert version["version"] == 1
-        assert version["question_ids"] == ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]
         assert version["q4_whatif"] == f"the writer did {vignette['code']}"
         assert version["design"]["origin"] == "llm"
         assert version["text"] == VIGNETTE_TEXT
@@ -192,7 +191,6 @@ async def test_the_chip_vignettes_import_with_their_what_ifs(capsys):
     assert len(listed) == 14
     for vignette in listed:
         [version] = vignette["versions"]
-        assert version["question_ids"] == ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]
         assert version["q4_whatif"]
     # The A/B pair keeps its design: the same what-if, and arm B still says what it changes.
     by_code = {v["code"]: v["versions"][0] for v in listed}

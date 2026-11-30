@@ -13,9 +13,9 @@ from typing import Literal, Self
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from app.vignettes.questions import GATE, QUESTIONS, QuestionId
+from app.vignettes.questions import QUESTIONS, QuestionId
 
-SCHEMA_VERSION = "1.1"  # 1.1: Q4 is a what-if scale (ShiftAnswer), Q1-Q3 gate
+SCHEMA_VERSION = "1.1"  # 1.1: Q4 is a what-if scale (ShiftAnswer)
 MIN_WORDS, MAX_WORDS = 120, 250
 
 Strength = Literal["weak", "moderate", "strong"]
@@ -123,14 +123,6 @@ class Vignette(_Model):
             if span not in self.text:
                 raise ValueError(f"span_not_in_text: {span!r} is not a substring of text")
         return self
-
-    @property
-    def word_count(self) -> int:
-        return len(self.text.split())
-
-    def expert_view(self) -> dict:
-        """What the platform shows the expert: everything except the hidden design block."""
-        return self.model_dump(mode="json", exclude={"design"})
 
 
 class ShiftAnswer(_Model):
@@ -245,18 +237,6 @@ class ElicitationDocument(_Model):
                 raise ValueError(f"question_not_asked: Q6 was not asked for {v.id}")
             if r.q4 is not None and "Q4" not in v.question_ids:
                 raise ValueError(f"question_not_asked: Q4 was not asked for {v.id}")
-            after_gate = (
-                r.q4 is not None
-                or r.rating is not None
-                or r.insufficient_information
-                or any(q not in GATE for q in r.answers)
-            )
-            unanswered = [q for q in GATE if q in v.question_ids and q not in r.answers]
-            if after_gate and unanswered:
-                raise ValueError(
-                    f"gate_not_passed: {v.id} has answers after {', '.join(GATE)} "
-                    f"but none to {', '.join(unanswered)}"
-                )
             for fragment in r.quoted_fragments:
                 if fragment not in v.text:
                     raise ValueError(
