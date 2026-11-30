@@ -141,9 +141,9 @@ Jedyny zapisujący `Assignment.state`. Wywołujący trzyma blokadę wiersza i za
 
 Wszystkie trzy modele zabraniają dodatkowych pól. `PAYLOAD_FORMAT = 2` jest zapisywany w `Submission.payload_format`.
 
-Kontrole szkicu (`check_draft`, łagodne wobec kompletności): `question_not_asked`, `answer_to_rating_question`, `chip_numbers` (cytaty są numerowane 1..n po kolei), `highlight_not_in_vignette` (422).
+Kontrole szkicu (`check_draft`, łagodne wobec kompletności): `answer_to_rating_question`, `chip_numbers` (cytaty są numerowane 1..n po kolei), `highlight_not_in_vignette` (422).
 
-Kontrole zgłoszenia (`clean_submission`, zgłasza pierwszy znaleziony problem, wszystkie jako 422): `question_not_asked` i `answer_to_rating_question`; każde pytanie rodzaju `open` ma niepustą odpowiedź (`empty_answer`); `chip_numbers` i `highlight_not_in_vignette`; każdy chip `⟦hN⟧` w odpowiedzi wskazuje cytat (`unknown_chip`); każdy cytat ma kierunek (`highlight_no_direction`); ocena i `insufficient_information` wykluczają się (`rating_conflict`); gdy zadane jest Q6, wymagane jest jedno z nich (`submission_incomplete`). Dla Q4: `submission_incomplete` przy brakującym punkcie skali, hipotezie, kierunku lub wyjaśnieniu, a ponadto `q4_why_without_shift`, `toward_without_change` i `other_without_name`. Zwrócony payload ma przycięte odpowiedzi i tekst Q4.
+Kontrole zgłoszenia (`clean_submission`, zgłasza pierwszy znaleziony problem, wszystkie jako 422): `answer_to_rating_question`; każde pytanie rodzaju `open` ma niepustą odpowiedź (`empty_answer`); `chip_numbers` i `highlight_not_in_vignette`; każdy chip `⟦hN⟧` w odpowiedzi wskazuje cytat (`unknown_chip`); każdy cytat ma kierunek (`highlight_no_direction`); ocena i `insufficient_information` wykluczają się (`rating_conflict`); wymagane jest jedno z nich (`submission_incomplete`). Dla Q4: `submission_incomplete` przy brakującym punkcie skali, hipotezie, kierunku lub wyjaśnieniu, a ponadto `q4_why_without_shift`, `toward_without_change` i `other_without_name`. Zwrócony payload ma przycięte odpowiedzi i tekst Q4.
 
 Payload zgłoszenia zapisuje także `vignette_code`, `vignette_version`, `expert_pseudonym`, `started_at` i `submitted_at`; `Submission.vignette_hash` to `content_hash` wersji.
 

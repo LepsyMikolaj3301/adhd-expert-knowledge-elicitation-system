@@ -12,7 +12,6 @@ from app.core.errors import DomainError, invalid, not_found
 from app.core.security import content_hash
 from app.users.models import User
 from app.vignettes.models import VersionStatus, Vignette, VignetteVersion
-from app.vignettes.questions import QUESTION_IDS
 from app.vignettes.schemas import VersionAdminView, VersionContent, VersionUpdate, VignetteAdminView
 
 MIN_WORDS, MAX_WORDS = 120, 250
@@ -58,7 +57,6 @@ def _new_version(vignette_id: UUID, number: int, content: VersionContent) -> Vig
         text=content.text,
         content_hash=content_hash(content.text),
         framing=content.framing,
-        question_ids=list(QUESTION_IDS),
         q4_whatif=content.q4_whatif,
         patient_summary=content.patient_summary,
         variant=content.variant.model_dump(mode="json") if content.variant else None,

@@ -67,37 +67,35 @@ Terminy konstruktu to wzorzec niewrażliwy na wielkość liter: `adhd`, `attenti
 | `VariantInfo` | `pair_id`, `arm`, `change` | `arm` to `A` lub `B`; `change` opcjonalne |
 | `VignetteDesign` | `purpose` `""`, `notes` `""`, `planted_cues` `[]`, `confounders` `[]`, `is_control` `False`, `track` `general`, `knowledge_target` `None`, `origin` `hand_written`, `population` `adult`, `source_ref` `None` | `track` to `general` lub `text_analysis`; `origin` to `llm`, `real_text` lub `hand_written` |
 
-`VersionContent`, `VignetteCreate`, `VersionUpdate`, `PlantedCue`, `Confounder`, `VariantInfo` i `VignetteDesign` odrzucają nieznane klucze (`extra="forbid"`), więc klient nie może wysłać `question_ids`. `VersionAdminView` dodaje `id`, `vignette_id`, `version`, `status`, `content_hash`, `question_ids`, `created_at`, `published_at` oraz wyliczane `word_count`. `VignetteAdminView` zawiera `id`, `code`, `created_at` i `versions`.
+`VersionContent`, `VignetteCreate`, `VersionUpdate`, `PlantedCue`, `Confounder`, `VariantInfo` i `VignetteDesign` odrzucają nieznane klucze (`extra="forbid"`). `VersionAdminView` dodaje `id`, `vignette_id`, `version`, `status`, `content_hash`, `created_at`, `published_at` oraz wyliczane `word_count`. `VignetteAdminView` zawiera `id`, `code`, `created_at` i `versions`.
 
 ## Winiety: model danych
 
 | Model | Tabela | Kolumny |
 |---|---|---|
 | `Vignette` | `vignettes` | `id` UUID, `code` String(32) unikalny, `created_by` (FK `app.users.id`), `created_at` |
-| `VignetteVersion` | `vignette_versions` | `id`, `vignette_id` (FK, z indeksem), `version`, `status`, `text`, `content_hash` String(64), `framing` String(32), `question_ids` ARRAY(String(8)), `q4_whatif`, `patient_summary` (domyślnie `""`), `variant` JSONB, `design` JSONB, `created_at`, `published_at`; unikalny (`vignette_id`, `version`) |
+| `VignetteVersion` | `vignette_versions` | `id`, `vignette_id` (FK, z indeksem), `version`, `status`, `text`, `content_hash` String(64), `framing` String(32), `q4_whatif`, `patient_summary` (domyślnie `""`), `variant` JSONB, `design` JSONB, `created_at`, `published_at`; unikalny (`vignette_id`, `version`) |
 
-Wartości `VersionStatus`: `draft` (domyślna), `published`, `retired`. `question_ids` jest zawsze listą `Q1`..`Q6` (`QUESTION_IDS`). `content_hash` to `content_hash(text)` z `app.core.security`.
+Wartości `VersionStatus`: `draft` (domyślna), `published`, `retired`. Każda wersja zadaje te same pytania `Q1`..`Q6` (`QUESTION_IDS`). `content_hash` to `content_hash(text)` z `app.core.security`.
 
 ## Winiety: pytania (`questions.py`)
 
-`QuestionId` to `Q1`..`Q6`; `QuestionKind` to `open`, `shift` lub `rating_1_5`. `Question` to zamrożona dataclass z polami `id`, `kind`, `text`, `min_words`. Komentarze w pliku stwierdzają, że `min_words` jest używane wyłącznie przez `scripts/elicitation`; API go nie wysyła ani nie wymusza.
+`QuestionId` to `Q1`..`Q6`; `QuestionKind` to `open`, `shift` lub `rating_1_5`. `Question` to zamrożona dataclass z polami `id`, `kind`, `text`.
 
-| Id | Rodzaj | `min_words` | Początek tekstu |
-|---|---|---|---|
-| Q1 | `open` | 15 | "Which fragments of the text matter for your reading of ADHD-related traits…" |
-| Q2 | `open` | 10 | "Which of those fragments could equally reflect something else…" |
-| Q3 | `open` | 10 | "What is missing from this text…" |
-| Q4 | `shift` | 5 | "Given your hypothesis about this person so far: how would it change if {whatif}?" | <!-- lint-ignore -->
-| Q5 | `open` | 10 | "What would a less experienced clinician likely over- or under-interpret…" |
-| Q6 | `rating_1_5` | brak | "Overall, how strongly does this text show ADHD-related traits?…" |
+| Id | Rodzaj | Początek tekstu |
+|---|---|---|
+| Q1 | `open` | "Which fragments of the text matter for your reading of ADHD-related traits…" |
+| Q2 | `open` | "Which of those fragments could equally reflect something else…" |
+| Q3 | `open` | "What is missing from this text…" |
+| Q4 | `shift` | "Given your hypothesis about this person so far: how would it change if {whatif}?" | <!-- lint-ignore -->
+| Q5 | `open` | "What would a less experienced clinician likely over- or under-interpret…" |
+| Q6 | `rating_1_5` | "Overall, how strongly does this text show ADHD-related traits?…" |
 
 Pozostałe nazwy w pliku:
 
 | Nazwa | Wartość / sygnatura | Znaczenie |
 |---|---|---|
 | `QUESTIONS` | `dict[str, Question]` z kluczem będącym identyfikatorem | zestaw pytań |
-| `GATE` | `("Q1", "Q2", "Q3")` | Q4-Q6 są pokazywane, gdy każde zadane pytanie bramki ma niepustą odpowiedź; odpowiedzi bramki są wtedy blokowane (komentarz w pliku) |
-| `HYPOTHESIS_MIN_WORDS` | `3` | tylko skrypty (komentarz w pliku) |
 | `Q4_HYPOTHESIS`, `SHIFT_LEAD`, `Q4_TOWARD`, `Q4_WHY` | "Your working hypothesis, in one sentence", "With this, my hypothesis…", "Towards…", "Why?" | sformułowania kroków Q4 |
 | `SHIFT_LABELS` | `-2` "is strongly reinforced", `-1` "is somewhat reinforced", `0` "is unchanged", `1` "partly changes", `2` "changes completely" | etykiety skali przesunięcia |
 | `TOWARD_LABELS` | `more_adhd` "more ADHD-like", `less_adhd` "less ADHD-like", `other` "another explanation" | etykiety kierunku |

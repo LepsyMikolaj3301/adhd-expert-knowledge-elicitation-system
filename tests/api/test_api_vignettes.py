@@ -89,27 +89,6 @@ async def test_content_rules_have_stable_codes(overrides, code):
     await admin.fails("POST", "/vignettes", 422, code, json=vignette_body(**overrides))
 
 
-ALL_QUESTIONS = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]
-
-
-async def test_every_version_asks_all_six_questions():
-    admin = await admin_api()
-    vignette = await admin.ok("POST", "/vignettes", 201, json=vignette_body())
-    version = vignette["versions"][0]
-    assert version["question_ids"] == ALL_QUESTIONS
-    edited = await admin.ok(
-        "PATCH", f"/vignette-versions/{version['id']}", json={"q4_whatif": "the writer slept well"}
-    )
-    assert edited["question_ids"] == ALL_QUESTIONS
-    second = await admin.ok(
-        "POST",
-        f"/vignettes/{vignette['id']}/versions",
-        201,
-        json={k: v for k, v in vignette_body().items() if k != "code"},
-    )
-    assert second["question_ids"] == ALL_QUESTIONS
-
-
 async def test_the_admin_cannot_choose_the_questions():
     admin = await admin_api()
     body = vignette_body(question_ids=["Q1", "Q2", "Q3"])

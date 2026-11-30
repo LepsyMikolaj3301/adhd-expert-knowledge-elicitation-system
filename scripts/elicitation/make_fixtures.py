@@ -884,14 +884,6 @@ def edge_cases() -> dict[str, dict]:
             "q4_why_without_shift",
             **{"responses.0.q4.shift": 0, "responses.0.q4.toward": None},
         ),
-        "gate_not_passed": variant(
-            "Q4 and Q6 answered but Q1 (a gate question) not",
-            "gate_not_passed",
-            **{
-                "responses.0.answers": {"Q4": "Low mood fits as well."},
-                "responses.0.quoted_fragments": [],
-            },
-        ),
         "duplicate_response": {
             "expected_error": "duplicate_response",
             "description": "two responses to the same vignette",

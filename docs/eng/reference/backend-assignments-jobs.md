@@ -141,9 +141,9 @@ The only writer of `Assignment.state`. The caller holds the row lock and commits
 
 All three models forbid extra fields. `PAYLOAD_FORMAT = 2` is stored in `Submission.payload_format`.
 
-Draft checks (`check_draft`, lenient about completeness): `question_not_asked`, `answer_to_rating_question`, `chip_numbers` (citations are numbered 1..n in order), `highlight_not_in_vignette` (422).
+Draft checks (`check_draft`, lenient about completeness): `answer_to_rating_question`, `chip_numbers` (citations are numbered 1..n in order), `highlight_not_in_vignette` (422).
 
-Submission checks (`clean_submission`, raises the first problem found, all as 422): `question_not_asked` and `answer_to_rating_question`; every question of kind `open` has a non-blank answer (`empty_answer`); `chip_numbers` and `highlight_not_in_vignette`; every chip `⟦hN⟧` in an answer points at a citation (`unknown_chip`); every citation has a direction (`highlight_no_direction`); a rating and `insufficient_information` are exclusive (`rating_conflict`); when Q6 is asked, one of them is required (`submission_incomplete`). For Q4: `submission_incomplete` for a missing scale point, hypothesis, direction or explanation, plus `q4_why_without_shift`, `toward_without_change` and `other_without_name`. The returned payload has answers and Q4 text trimmed.
+Submission checks (`clean_submission`, raises the first problem found, all as 422): `answer_to_rating_question`; every question of kind `open` has a non-blank answer (`empty_answer`); `chip_numbers` and `highlight_not_in_vignette`; every chip `⟦hN⟧` in an answer points at a citation (`unknown_chip`); every citation has a direction (`highlight_no_direction`); a rating and `insufficient_information` are exclusive (`rating_conflict`); one of them is required (`submission_incomplete`). For Q4: `submission_incomplete` for a missing scale point, hypothesis, direction or explanation, plus `q4_why_without_shift`, `toward_without_change` and `other_without_name`. The returned payload has answers and Q4 text trimmed.
 
 The submission payload also stores `vignette_code`, `vignette_version`, `expert_pseudonym`, `started_at` and `submitted_at`; `Submission.vignette_hash` is the version's `content_hash`.
 

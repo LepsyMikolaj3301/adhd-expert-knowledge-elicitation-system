@@ -139,7 +139,7 @@ Schemat `chips` nie jest generowany automatycznie; schemat `chips` tworzy migrac
 
 ### Migracje
 
-Rewizje tworzą jeden łańcuch od `0001` (`down_revision = None`) do `0013`.
+Rewizje tworzą jeden łańcuch od `0001` (`down_revision = None`) do `0014`.
 
 | Rewizja | Plik | Zawartość |
 |---|---|---|
@@ -156,6 +156,7 @@ Rewizje tworzą jeden łańcuch od `0001` (`down_revision = None`) do `0013`.
 | 0011 | `0011_fragment_agreement.py` | Dodaje `chips.fragment_groups`, `chips.fragment_group_members` (dane pochodne: eksperci, którzy zaznaczyli ten sam fragment) i `chips.finding_units.embedding_model` (istniejące wiersze dostają `bge-m3`); downgrade niczego nie usuwa |
 | 0012 | `0012_privacy_acceptance.py` | Dodaje `users.privacy_version` i `users.privacy_accepted_at` (potwierdzenie informacji o prywatności) |
 | 0013 | `0013_drop_unit_review.py` | Usuwa tabele recenzji jednostek `unit_decisions`, `unit_comments`, `submission_votes`; downgrade tworzy je z powrotem puste |
+| 0014 | `0014_drop_question_ids.py` | Usuwa `vignette_versions.question_ids` (każda wersja zadaje Q1-Q6); downgrade dodaje kolumnę z powrotem wypełnioną Q1-Q6 |
 
 `alembic upgrade head` to `command` usługi `migrate` w obu plikach compose.
 

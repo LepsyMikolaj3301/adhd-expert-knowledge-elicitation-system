@@ -1,11 +1,10 @@
 """What an expert's answers look like, and the rules for saving and submitting them.
 
 Saving a draft is lenient about completeness: the questions can be answered in any order and
-changed until the answers are submitted. Submitting checks everything: every question asked must be
+changed until the answers are submitted. Submitting checks everything: every question must be
 answered.
 """
 
-import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -56,18 +55,10 @@ class AnswerPayload(BaseModel):
     insufficient_information: bool = False
 
 
-def _check_asked(payload: AnswerPayload, question_ids: list[str]) -> None:
+def _check_no_text_for_rating(payload: AnswerPayload) -> None:
     for question_id in payload.answers:
-        if question_id not in question_ids:
-            raise invalid("question_not_asked", f"{question_id} wasn't asked for this vignette.")
         if QUESTIONS[question_id].kind == "rating_1_5":
             raise invalid("answer_to_rating_question", f"{question_id} is answered with a rating.")
-    if payload.q4 is not None and "Q4" not in question_ids:
-        raise invalid("question_not_asked", "Q4 wasn't asked for this vignette.")
-    if (payload.rating is not None or payload.insufficient_information) and (
-        "Q6" not in question_ids
-    ):
-        raise invalid("question_not_asked", "Q6 wasn't asked for this vignette.")
 
 
 def _check_highlights(highlights: list[Highlight], text: str) -> None:
@@ -108,25 +99,18 @@ def _check_citations_complete(payload: AnswerPayload) -> None:
         )
 
 
-def check_draft(payload: AnswerPayload, question_ids: list[str], text: str) -> None:
-    _check_asked(payload, question_ids)
+def check_draft(payload: AnswerPayload, text: str) -> None:
+    _check_no_text_for_rating(payload)
     _check_highlights(payload.highlights, text)
-
-
-def count_words(text: str) -> int:
-    """Different words, so that "test test test" counts as one. A chip is not a word."""
-    return len(set(re.findall(r"\w+", CHIP_RE.sub(" ", text).lower())))
 
 
 def _incomplete(message: str) -> Exception:
     return invalid("submission_incomplete", message)
 
 
-def _clean_q4(payload: AnswerPayload, question_ids: list[str]) -> Q4Answer | None:
+def _clean_q4(payload: AnswerPayload) -> Q4Answer:
     why = payload.answers.get("Q4", "").strip()
     q4 = payload.q4
-    if "Q4" not in question_ids:
-        return None
     if q4 is None or q4.shift is None:
         raise _incomplete("Q4: pick a point on the scale.")
     hypothesis = (q4.hypothesis or "").strip()
@@ -148,9 +132,9 @@ def _clean_q4(payload: AnswerPayload, question_ids: list[str]) -> Q4Answer | Non
     )
 
 
-def clean_submission(payload: AnswerPayload, question_ids: list[str], text: str) -> AnswerPayload:
+def clean_submission(payload: AnswerPayload, text: str) -> AnswerPayload:
     """Check a draft for submission and return it trimmed, or raise the first problem found."""
-    _check_asked(payload, question_ids)
+    _check_no_text_for_rating(payload)
 
     answers: dict[QuestionId, str] = {}
     for question_id, answer in payload.answers.items():
@@ -158,8 +142,8 @@ def clean_submission(payload: AnswerPayload, question_ids: list[str], text: str)
             answers[question_id] = answer.strip()
 
     # Every open question must have an answer. How long it is, is the expert's call.
-    for question_id in question_ids:
-        if QUESTIONS[question_id].kind == "open" and question_id not in answers:
+    for question_id, question in QUESTIONS.items():
+        if question.kind == "open" and question_id not in answers:
             raise invalid("empty_answer", f"{question_id} needs an answer.")
 
     _check_highlights(payload.highlights, text)
@@ -167,13 +151,13 @@ def clean_submission(payload: AnswerPayload, question_ids: list[str], text: str)
 
     if payload.rating is not None and payload.insufficient_information:
         raise invalid("rating_conflict", 'Choose either a rating or "insufficient information".')
-    if "Q6" in question_ids and payload.rating is None and not payload.insufficient_information:
+    if payload.rating is None and not payload.insufficient_information:
         raise _incomplete("Q6 needs an answer.")
 
     return AnswerPayload(
         answers=answers,
         highlights=payload.highlights,
-        q4=_clean_q4(payload, question_ids),
+        q4=_clean_q4(payload),
         rating=payload.rating,
         insufficient_information=payload.insufficient_information,
     )

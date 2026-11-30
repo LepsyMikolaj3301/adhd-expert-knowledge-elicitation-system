@@ -37,8 +37,6 @@ class Highlight(_Model):
 
 class ChipResponse(Response):
     highlights: list[Highlight] = []
-    # The first this many were made before the what-if was seen. Gold only.
-    locked_highlights: int = Field(default=0, ge=0)
 
 
 class ChipDocument(ElicitationDocument):
@@ -83,7 +81,7 @@ def to_legacy(doc: ChipDocument) -> ElicitationDocument:
     for resp, raw in zip(doc.responses, data["responses"], strict=True):
         raw["answers"] = {q: render_chips(a, resp.highlights) for q, a in resp.answers.items()}
         raw["quoted_fragments"] = list(dict.fromkeys(h.text for h in resp.highlights))
-        del raw["highlights"], raw["locked_highlights"]
+        del raw["highlights"]
     return ElicitationDocument.model_validate(data)
 
 

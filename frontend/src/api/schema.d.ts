@@ -2002,8 +2002,6 @@ export interface components {
             published_at: string | null;
             /** Q4 Whatif */
             q4_whatif: string | null;
-            /** Question Ids */
-            question_ids: ("Q1" | "Q2" | "Q3" | "Q4" | "Q5" | "Q6")[];
             status: components["schemas"]["VersionStatus"];
             /** Text */
             text: string;

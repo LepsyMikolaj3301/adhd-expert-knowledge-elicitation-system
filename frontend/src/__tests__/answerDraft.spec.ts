@@ -11,7 +11,7 @@ const ROUND = { review_round: 1 }
 const FIFTEEN = 'one two three four five six seven eight nine ten eleven twelve thirteen four15 x15'
 const TEN = 'one two three four five six seven eight nine ten'
 
-const GATE: QuestionView[] = [
+const FIRST_THREE: QuestionView[] = [
   { id: 'Q1', kind: 'open', text: 'First?' },
   { id: 'Q2', kind: 'open', text: 'Second?' },
   { id: 'Q3', kind: 'open', text: 'Third?' },
@@ -35,7 +35,7 @@ function assignment(overrides: Partial<ExpertAssignment> = {}): ExpertAssignment
     ...ROUND,
     id: 'a1',
     state: 'in_progress',
-    allowed_actions: ['pass_gate', 'save_draft'],
+    allowed_actions: ['save_draft', 'submit'],
     updated_at: '2026-11-05T10:00:00Z',
     vignette: {
       code: 'V001',
@@ -45,7 +45,7 @@ function assignment(overrides: Partial<ExpertAssignment> = {}): ExpertAssignment
       patient_summary: 'A student.',
       word_count: 3,
       content_hash: 'x',
-      questions: GATE,
+      questions: FIRST_THREE,
     },
     draft: {
       version: 4,
@@ -64,7 +64,7 @@ function view(answers: Record<string, string>, extra: Partial<AnswerPayload> = {
 
 describe('stepProblem', () => {
   it('needs an open question to be answered, however short the answer', () => {
-    const q2 = GATE[1] as QuestionView
+    const q2 = FIRST_THREE[1] as QuestionView
     expect(stepProblem(q2, view({ Q2: '   ' }))).toBe('Q2 needs an answer.')
     expect(stepProblem(q2, view({ Q2: 'two words' }))).toBeNull()
     expect(stepProblem(q2, view({ Q2: TEN }))).toBeNull()
@@ -109,13 +109,13 @@ describe('firstOpenStep', () => {
   const answered = { Q1: FIFTEEN, Q2: TEN, Q3: TEN }
 
   it('goes to the first unanswered question', () => {
-    expect(firstOpenStep(GATE, view({}))).toBe('Q1')
-    expect(firstOpenStep(GATE, view({ Q1: FIFTEEN }))).toBe('Q2')
+    expect(firstOpenStep(FIRST_THREE, view({}))).toBe('Q1')
+    expect(firstOpenStep(FIRST_THREE, view({ Q1: FIFTEEN }))).toBe('Q2')
   })
 
   it('goes on past Q3, and ends on the review', () => {
-    const all = [...GATE, ...LATER]
-    expect(firstOpenStep(GATE, view(answered))).toBe('review')
+    const all = [...FIRST_THREE, ...LATER]
+    expect(firstOpenStep(FIRST_THREE, view(answered))).toBe('review')
     expect(firstOpenStep(all, view(answered))).toBe('Q4')
     expect(
       firstOpenStep(

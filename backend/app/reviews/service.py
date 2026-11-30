@@ -108,7 +108,7 @@ async def list_answers(
     round_ = await proofread.get_round(db, assignment.id, wanted)
     assert round_ is not None
     version, _ = await version_and_code(db, assignment.vignette_version_id)
-    rows = await proofread.revisions(db, assignment.id, wanted, version.question_ids)
+    rows = await proofread.revisions(db, assignment.id, wanted)
 
     comments: dict[str, list[CommentView]] = defaultdict(list)
     for comment, role, pseudonym in await db.execute(
@@ -452,10 +452,7 @@ async def submit_decisions(
     """
     check_transition(assignment.state, Action.APPROVE_ANSWERS, actor)
     _require_comments(decisions)
-    version, _ = await version_and_code(db, assignment.vignette_version_id)
-    rows = await proofread.revisions(
-        db, assignment.id, assignment.review_round, version.question_ids
-    )
+    rows = await proofread.revisions(db, assignment.id, assignment.review_round)
     given = [decision.question_id for decision in decisions]
     if len(set(given)) != len(given) or set(given) != {row.question_id for row in rows}:
         raise invalid("decisions_incomplete", "Decide every answer exactly once.")

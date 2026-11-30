@@ -112,8 +112,7 @@ async def lock(
 
 def _visible_questions(version: VignetteVersion) -> list[QuestionView]:
     views = []
-    for question_id in version.question_ids:
-        question = QUESTIONS[question_id]
+    for question in QUESTIONS.values():
         views.append(
             QuestionView(
                 id=question.id,
@@ -349,7 +348,7 @@ async def save_draft(
             details={"current_version": draft.version},
         )
     version, _ = await version_and_code(db, assignment.vignette_version_id)
-    check_draft(payload, version.question_ids, version.text)
+    check_draft(payload, version.text)
     draft.payload = payload.model_dump(mode="json")
     draft.version += 1
     draft.updated_at = utcnow()
@@ -360,9 +359,7 @@ async def submit(db: AsyncSession, assignment: Assignment, actor: Actor, viewer:
     check_transition(assignment.state, Action.SUBMIT, actor)
     draft = await _draft(db, assignment)
     version, code = await version_and_code(db, assignment.vignette_version_id)
-    clean = clean_submission(
-        AnswerPayload.model_validate(draft.payload), version.question_ids, version.text
-    )
+    clean = clean_submission(AnswerPayload.model_validate(draft.payload), version.text)
     now = utcnow()
     assignment.submitted_at = now
     db.add(
