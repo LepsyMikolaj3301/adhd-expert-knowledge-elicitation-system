@@ -7,7 +7,7 @@ import pytest
 
 from app.core.errors import DomainError
 from app.vignettes.importing import plan_import, read_whatifs
-from app.vignettes.schemas import VersionContent
+from app.vignettes.schemas import VignetteContent
 from app.vignettes.service import opening_words, validate_content
 
 TEXT = "I reorganised my entire desk instead of starting the report. I slept badly all week."
@@ -98,14 +98,14 @@ def test_a_blank_what_if_counts_as_missing(tmp_path):
 # --- the rules that span fields ----------------------------------------------------------------
 
 
-def content(**fields) -> VersionContent:
+def content(**fields) -> VignetteContent:
     base = {
         "text": TEXT,
         "framing": "email",
         "q4_whatif": "an exam",
         "design": {"planted_cues": [{"quote": CUE, "trait": "t", "strength": "weak"}]},
     }
-    return VersionContent.model_validate({**base, **fields})
+    return VignetteContent.model_validate({**base, **fields})
 
 
 def test_valid_content_passes():

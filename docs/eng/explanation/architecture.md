@@ -106,7 +106,7 @@ C4Component
   Container_Boundary(api, "rag-backend") {
     Component(auth, "auth", "FastAPI router and service", "Login, session cookie, invites, role dependencies")
     Component(users, "users", "FastAPI router and service", "Admin user management, person cards")
-    Component(vig, "vignettes", "FastAPI router and service", "Vignette versions: draft, published, retired")
+    Component(vig, "vignettes", "FastAPI router and service", "Vignettes: draft, published, retired; codes, copies")
     Component(asg, "assignments", "FastAPI router, service, state machine", "Per-expert workflow, drafts, submissions")
     Component(rev, "reviews", "FastAPI router and service", "Peer review, comments, votes, admin decisions")
     Component(kn, "knowledge", "FastAPI router and service", "Admin list, search and removal of knowledge units")
@@ -242,7 +242,7 @@ and review pages), asks for the password over the page. The component catalogue 
 
 - **One database holds all state.** Assignments, the job queue, sessions, audit events, vignettes
   and the ingested knowledge units are tables of one Postgres instance in two schemas, `app`
-  (SQLAlchemy models, Alembic autogenerate) and `chips` (created by migration 0003 with plain SQL,
+  (SQLAlchemy models, Alembic autogenerate) and `chips` (created by the migrations with plain SQL,
   written by raw SQL in `knowledge/ingest.py` and read by `expert-knowledge-rag`). The only
   volume that carries application data on the VM is `postgres-data`; `infra/azure/backup.sh`
   writes a daily `pg_dump` of it and keeps seven days.

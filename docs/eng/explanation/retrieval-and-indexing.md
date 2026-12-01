@@ -29,6 +29,8 @@ The backend stores units, cue keys and sessions and fits BM25 over them. Dotted 
 
 The dense vector is the bge-m3 embedding of the unit text (`vector(1024)` columns in `chips`). The sparse vector holds BM25 weights, so that a plain inner product between a stored vector and a query vector equals the BM25 score. This lets one pgvector column and one operator (`<#>`, negative inner product) express BM25 inside Postgres. Terms are hashed into 2^20 dimensions, so no vocabulary table exists; a hash collision only merges two terms (docstring of `bm25.py`). Migration 0003 creates the `sparsevec(1048576)` columns without a vector index, so a search is an exact scan.
 
+Ingestion replaces the whole session of an assignment (`session_id` = assignment id) in `chips` in one transaction under an advisory lock. In a knowledge revision the new round replaces the earlier one this way, so retrieval sees one or the other, never both or neither. The `vignette_version` columns of `chips` are always 1 for the app's data.
+
 BM25 needs corpus-wide statistics (`idf` and the average document length). The backend therefore refits the sparse vectors over everything in `chips` after an ingestion (`refresh_sparse` in `ingest.py`). A change of BM25 settings needs a refit but no new embedding, because the dense vector does not depend on the sparse settings.
 
 ### Retrieval: ranking, fusion and notes
@@ -91,7 +93,7 @@ The design gives up some things for simplicity. BM25 is refitted for the whole c
 - `packages/expert-knowledge-rag/src/expert_knowledge_rag/chains.py` - abstention and [E#] numbering
 - `scripts/rag/rag_common.py:1-35` - query embedder and BM25 settings of the scripts
 - `config/indexing.yaml` - embedding and sparse settings
-- `backend/migrations/versions/0003_pipeline.py:55,94` - vector and sparsevec columns of chips
+- `backend/migrations/versions/0014_initial.py:72,110` - vector and sparsevec columns of chips
 - `backend/app/indexing/config.py` - IndexingConfig reuses Bm25Config
 - `backend/app/indexing/__init__.py` - indexing package imports the core bm25 module
 - `backend/app/knowledge/ingest.py:285-377` - units, cue keys and the BM25 refit over chips

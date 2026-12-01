@@ -16,13 +16,14 @@ from app.jobs.errors import (  # noqa: F401  (PermanentJobError is also imported
     PermanentJobError,
 )
 from app.jobs.models import JobKind
-from app.knowledge import findings
+from app.knowledge import findings, revision
 from app.knowledge import ingest as ingest_module
 from app.knowledge.models import AnswerFindings, KnowledgeUnit, UnitStatus
 from app.proofread import service as proofread_service
 from app.reviews.models import AnswerDecision, DecisionValue
 from app.users.models import User
-from app.vignettes.service import version_and_code
+from app.vignettes.models import CHIPS_VIGNETTE_VERSION
+from app.vignettes.service import get_vignette
 
 # What a job does has two parts. `PREPARE[kind](assignment_id)` is the slow part (models, network):
 # it runs with no transaction and no lock open, and returns what `HANDLERS[kind]` needs. The
@@ -47,7 +48,7 @@ async def process(db: AsyncSession, assignment: Assignment, prepared: Any = None
     assert expert is not None
     if submission is None or round_ is None:
         raise NoFindings
-    version, code = await version_and_code(db, assignment.vignette_version_id)
+    vignette = await get_vignette(db, assignment.vignette_id)
     approved = set(
         await db.scalars(
             select(AnswerDecision.question_id).where(
@@ -63,7 +64,7 @@ async def process(db: AsyncSession, assignment: Assignment, prepared: Any = None
         if row.question_id in approved
     ]
     payload = {**submission.payload, "answers": {row.question_id: row.final for row in rows}}
-    response = findings.response_from_submission(payload, code, version.version)
+    response = findings.response_from_submission(payload, vignette.code, CHIPS_VIGNETTE_VERSION)
     record = findings.record_from_lines(
         response,
         {row.question_id: row.lines for row in rows},
@@ -71,8 +72,8 @@ async def process(db: AsyncSession, assignment: Assignment, prepared: Any = None
         str(assignment.id),
         str(expert.id),
         None,  # experts have no role yet
-        version.framing,
-        version.design.get("population", "adult"),
+        vignette.framing,
+        vignette.design.get("population", "adult"),
     )
     record |= {
         # What the author was shown, as ids: the evaluation wants to know what was shown.
@@ -80,9 +81,11 @@ async def process(db: AsyncSession, assignment: Assignment, prepared: Any = None
             {"kind": f["kind"], "highlight": f["highlight"], "sentence": f.get("sentence")}
             for f in round_.flags
         ],
-        "track": version.design.get("track", "general"),
-        "origin": version.design.get("origin", "hand_written"),
+        "track": vignette.design.get("track", "general"),
+        "origin": vignette.design.get("origin", "hand_written"),
         "corrections": [],
+        # Which round's units this record cut: a revision rewrites it.
+        "review_round": assignment.review_round,
     }
     units = record["units"]
     if not units:
@@ -128,16 +131,19 @@ async def prepare_ingest(assignment_id: UUID) -> ingest_module.Ingestion:
 async def ingest(
     db: AsyncSession, assignment: Assignment, prepared: ingest_module.Ingestion
 ) -> None:
-    """Writes the approved units into the RAG tables and marks them ingested."""
+    """Writes the approved units into the RAG tables and marks them ingested. In a revision, the
+    write replaces the earlier round in the RAG tables, and `supersede` marks its units."""
     await ingest_module.write(db, prepared)
     await db.execute(
         update(KnowledgeUnit)
         .where(
             KnowledgeUnit.assignment_id == assignment.id,
+            KnowledgeUnit.review_round == assignment.review_round,
             KnowledgeUnit.status == UnitStatus.APPROVED,
         )
         .values(status=UnitStatus.INGESTED)
     )
+    await revision.supersede(db, assignment)
 
 
 async def refit(db: AsyncSession) -> None:

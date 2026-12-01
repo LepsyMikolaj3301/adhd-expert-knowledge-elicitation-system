@@ -12,7 +12,7 @@ from api_helpers import (
     decide_all,
     expert_api,
     highlight,
-    published_version,
+    published_vignette,
     run_jobs,
     to_review,
 )
@@ -36,7 +36,7 @@ async def four_experts():
     words as away, e4 does not mark it at all. e1-e3 mark the confounder as away, e4 too."""
     admin = await admin_api()
     experts = [await expert_api(f"e{n}@example.com") for n in range(1, 5)]
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     ids = await assign(admin, version, *experts)
     payloads = [
         payload("toward"),
@@ -169,7 +169,7 @@ async def test_the_admins_search_says_how_many_clinicians_marked_the_passage(mod
 async def test_a_second_expert_marking_the_same_passage_raises_k_and_n(models):
     admin = await admin_api()
     first, second = await expert_api("e1@example.com"), await expert_api("e2@example.com")
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     one, two = await assign(admin, version, first, second)
     cue = spans()[0]
 

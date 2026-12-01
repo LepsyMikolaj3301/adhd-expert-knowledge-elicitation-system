@@ -12,7 +12,7 @@ package WymaganiaElicytacji {
      *   Spelnianie        - który element struktury spełnia wymaganie (`satisfy`)
      * Wymagania wskazują elementy kontekstu i struktury, ale same nie są importowane przez inne
      * pakiety (zależność tylko w jedną stronę).
-     * Numery WYM-F-20, WYM-N-08, WYM-N-09, WYM-N-14 i WYM-N-20 są wolne (usunięte wymagania);
+     * Numery WYM-N-08, WYM-N-09, WYM-N-14 i WYM-N-20 są wolne (usunięte wymagania);
      * numerów nie przesuwano.
      */
 
@@ -57,14 +57,20 @@ package WymaganiaElicytacji {
             doc /* Winiety i ich przydział. */
 
             requirement <'WYM-F-03'> statusyWiniet : WymaganieSystemowe {
-                doc /* Winieta ma wersje o statusie draft -> published -> retired. */
+                doc /*
+                 * Winieta ma status draft -> published -> retired. Opublikowanej nie edytuje się;
+                 * zmiana tekstu to nowa winieta. Kod nadaje system, kolejno (V001, V002...).
+                 */
                 @Zaimplementowane;
                 @OdwolanieDoKodu { sciezka = "backend/app/vignettes/models.py"; }
                 frame sladowalnosc;
             }
 
             requirement <'WYM-F-04'> przydzialTylkoOpublikowanych : WymaganieSystemowe {
-                doc /* Przydzielić można tylko wersję opublikowaną; jedna wersja - wielu ekspertów. */
+                doc /*
+                 * Przydzielić można tylko winietę opublikowaną; jedna winieta - wielu ekspertów,
+                 * ekspert ma najwyżej jeden niezanulowany przydział do winiety.
+                 */
                 @Zaimplementowane;
                 @OdwolanieDoKodu { sciezka = "backend/app/assignments/service.py"; }
                 frame sladowalnosc;
@@ -228,6 +234,20 @@ package WymaganiaElicytacji {
                 frame sladowalnosc;
             }
 
+            requirement <'WYM-F-20'> aktualizacjaWiedzy : WymaganieSystemowe {
+                doc /*
+                 * Inżynier wiedzy otwiera rewizję odpowiedzi przydziału, który jest w bazie wiedzy.
+                 * Do ingestii nowej rundy wyszukiwanie zwraca poprzednią; po ingestii nowa zastępuje
+                 * ją w jednej transakcji, a poprzednia zostaje jako historia (superseded,
+                 * superseded_by). Odrzucenie rewizji zostawia w bazie poprzednią rundę.
+                 */
+                @Zaimplementowane;
+                @OdwolanieDoKodu { sciezka = "backend/app/knowledge/revision.py"; }
+                frame kontrolaNadBazaWiedzy;
+                frame sladowalnosc;
+                frame wiernoscWiedzy;
+            }
+
             requirement <'WYM-F-23'> wyszukiwanieWiedzy : WymaganieSystemowe {
                 doc /*
                  * Podgląd bazy wiedzy dla inżyniera wiedzy: wyszukiwanie jednostek tymi samymi
@@ -306,8 +326,14 @@ package WymaganiaElicytacji {
             }
 
             requirement <'WYM-N-10'> usuwanieDanychRodo : WymaganieSystemowe {
-                doc /* Usunięcie danych na dwóch poziomach: jedna jednostka; całe zgłoszenie lub ekspert z odpowiedziami. */
+                doc /*
+                 * Usunięcie danych na dwóch poziomach: jedna jednostka; całe zgłoszenie lub ekspert z
+                 * odpowiedziami. Ekspert z odpowiedziami: polecenie operatora `erase-expert`; konto
+                 * zostaje jako pseudonim bez danych osobowych (ślad audytu). Jedna jednostka i jedno
+                 * zgłoszenie: dziś tylko wycofanie z indeksu, tekst zostaje w tabelach `app`.
+                 */
                 @Planowane;
+                @OdwolanieDoKodu { sciezka = "backend/app/users/erasure.py"; }
                 frame prywatnoscEksperta;
             }
 
@@ -493,8 +519,8 @@ package WymaganiaElicytacji {
 
             ref requirement WYM_F_01 ::> dostepWgRol { doc /* Role admin i expert. */ }
             ref requirement WYM_F_02 ::> kontaTylkoZZaproszen :> WYM_F_01 { doc /* Konto eksperta tylko z zaproszenia. */ }
-            ref requirement WYM_F_03 ::> statusyWiniet { doc /* Wersje winiety: draft, published, retired. */ }
-            ref requirement WYM_F_04 ::> przydzialTylkoOpublikowanych :> WYM_F_03 :> WYM_F_02 { doc /* Przydział tylko opublikowanej wersji. */ }
+            ref requirement WYM_F_03 ::> statusyWiniet { doc /* Status winiety: draft, published, retired; kod nadaje system. */ }
+            ref requirement WYM_F_04 ::> przydzialTylkoOpublikowanych :> WYM_F_03 :> WYM_F_02 { doc /* Przydział tylko opublikowanej winiety, raz na eksperta. */ }
             ref requirement WYM_F_05 ::> ukrytyProjektWiniety :> WYM_F_01 { doc /* Pole design niewidoczne dla ekspertów. */ }
             ref requirement WYM_F_06 ::> wszystkiePytaniaWidoczne :> WYM_F_04 { doc /* Wszystkie pytania widoczne od razu. */ }
             ref requirement WYM_F_07 ::> cytatyZgodneZWinieta :> WYM_F_04 { doc /* Cytaty zgodne z tekstem winiety. */ }
@@ -510,6 +536,7 @@ package WymaganiaElicytacji {
             ref requirement WYM_F_17 ::> administratorDecyduje :> WYM_F_16 :> WYM_F_01 { doc /* Decyzja inżyniera wiedzy per pytanie. */ }
             ref requirement WYM_F_18 ::> budowaJednostek :> WYM_F_17 { doc /* Zatwierdzone odpowiedzi na jednostki. */ }
             ref requirement WYM_F_19 ::> ingestiaJednostek :> WYM_F_18 { doc /* Osadzenie i zapis jednostek w chips. */ }
+            ref requirement WYM_F_20 ::> aktualizacjaWiedzy :> WYM_F_19 :> WYM_F_17 { doc /* Rewizja wiedzy w bazie. */ }
             ref requirement WYM_F_21 ::> ponawianieNieudanychZadan :> WYM_F_12 { doc /* Ponowienie nieudanego zadania. */ }
             ref requirement WYM_F_22 ::> sladAudytowy :> WYM_F_12 { doc /* Zdarzenie audytowe przy każdym przejściu. */ }
             ref requirement WYM_F_23 ::> wyszukiwanieWiedzy :> WYM_F_19 { doc /* Podgląd i wyszukiwanie jednostek. */ }
@@ -568,6 +595,7 @@ package WymaganiaElicytacji {
         #refinement dependency PonowNieudaneZadanie to gotowoscMocyPrzedZadaniem;
         #refinement dependency ZarzadzajBazaWiedzy to wyszukiwanieWiedzy;
         #refinement dependency ZarzadzajBazaWiedzy to usuwanieWiedzy;
+        #refinement dependency ZaktualizujWiedze to aktualizacjaWiedzy;
         #refinement dependency UsunDaneEksperta to usuwanieDanychRodo;
     }
 
@@ -606,6 +634,7 @@ package WymaganiaElicytacji {
         satisfy administratorDecyduje by kontekstKliniki.hosting.system.api.reviews;
         satisfy wyszukiwanieWiedzy by kontekstKliniki.hosting.system.api.knowledge;
         satisfy usuwanieWiedzy by kontekstKliniki.hosting.system.api.knowledge;
+        satisfy aktualizacjaWiedzy by kontekstKliniki.hosting.system.api.assignments;
         satisfy gotowoscMocyPrzedZadaniem by kontekstKliniki.hosting.system.api.compute;
 
         // ---- worker
@@ -613,6 +642,7 @@ package WymaganiaElicytacji {
         satisfy budzetKontekstu by kontekstKliniki.hosting.system.worker.handlers.proofread;
         satisfy budowaJednostek by kontekstKliniki.hosting.system.worker.handlers.process;
         satisfy ingestiaJednostek by kontekstKliniki.hosting.system.worker.handlers.ingest;
+        satisfy aktualizacjaWiedzy by kontekstKliniki.hosting.system.worker.handlers.ingest;
         satisfy ograniczonePonawianieZadan by kontekstKliniki.hosting.system.worker.queue;
         satisfy skalowalneWorkery by kontekstKliniki.hosting.system.worker.queue;
         satisfy zadaniaCzekajaNaMoc by kontekstKliniki.hosting.system.worker.compute;

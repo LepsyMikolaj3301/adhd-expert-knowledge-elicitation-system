@@ -46,6 +46,8 @@ package DaneElicytacji {
         enum reject_all_answers;
         enum ingestion_succeeded;
         enum ingestion_failed;
+        enum revise;                // rewizja odpowiedzi, które są w bazie wiedzy
+        enum discard_revision;      // odrzucenie rewizji: w bazie zostaje poprzednia runda
     }
 
     enum def Actor {
@@ -76,26 +78,38 @@ package DaneElicytacji {
     }
 
     // =================================================================== klasy ORM
-    enum def VersionStatus {
-        doc /* Status wersji winiety; przydzielić można tylko wersję published. */
+    enum def VignetteStatus {
+        doc /* Status winiety; przydzielić można tylko winietę published, edytować tylko draft. */
         @OdwolanieDoKodu { sciezka = "backend/app/vignettes/models.py"; }
         enum draft;
         enum published;
         enum retired;
     }
-    part def Vignette {
-        doc /* Winieta (kod, np. V900); jej treść jest w wersjach. */
-        @OdwolanieDoKodu { sciezka = "backend/app/vignettes/models.py"; }
-        attribute code : String;
-    }
-    part def VignetteVersion {
+    enum def UnitStatus {
         doc /*
-         * Wersja winiety: tekst pacjenta, streszczenie i zadane pytania (Q1-Q6). Pole design
-         * (zaplanowane wskazówki, notatki punktacji; JSONB) nigdy nie trafia do ekspertów.
+         * Status jednostki wiedzy (KnowledgeUnit.status). Wyszukiwanie czyta tylko ingested.
+         * superseded: zastąpiona w rewizji (superseded_by wskazuje następczynię); removed: wycofana
+         * z bazy przez inżyniera wiedzy. pending i rejected zostały po dawnej recenzji jednostek;
+         * kod ich nie ustawia.
+         */
+        @OdwolanieDoKodu { sciezka = "backend/app/knowledge/models.py"; }
+        enum pending;
+        enum approved;
+        enum rejected;
+        enum ingested;
+        enum superseded;
+        enum removed;
+    }
+    part def Vignette {
+        doc /*
+         * Winieta: tekst pacjenta, streszczenie i zadane pytania (Q1-Q6). Kod nadaje system kolejno
+         * (V001, V002...), z sekwencji, bez ponownego użycia. Tekst nie zmienia się po publikacji:
+         * zmiana tekstu to nowa winieta (kopia), a stara zostaje retired razem ze swoją wiedzą. Pole
+         * design (zaplanowane wskazówki, notatki punktacji; JSONB) nigdy nie trafia do ekspertów.
          */
         @OdwolanieDoKodu { sciezka = "backend/app/vignettes/models.py"; }
-        attribute version : Integer;
-        attribute status : VersionStatus;
+        attribute code : String;
+        attribute status : VignetteStatus;
         attribute text : String;
         attribute content_hash : String;
         attribute framing : String;
@@ -105,10 +119,15 @@ package DaneElicytacji {
         attribute design : String;          // JSONB
     }
     part def Assignment {
-        doc /* Przydział: jeden ekspert na jednej wersji winiety; nośnik stanu przepływu. */
+        doc /*
+         * Przydział: jeden ekspert na jednej winiecie (najwyżej jeden niezanulowany); nośnik stanu
+         * przepływu. Rundy (review_round) obejmują poprawki przed ingestią i rewizje po niej;
+         * ingested_round to runda, której jednostki są w bazie wiedzy.
+         */
         @OdwolanieDoKodu { sciezka = "backend/app/assignments/models.py"; }
         attribute 'state' : State;
         attribute review_round : Integer;
+        attribute ingested_round : Integer[0..1];
     }
     part def Submission {
         doc /* Niezmienne zgłoszenie odpowiedzi (wyzwalacz w bazie), ze skrótem winiety. */
@@ -137,12 +156,16 @@ package DaneElicytacji {
         attribute findings_version : Integer;
     }
     part def KnowledgeUnit {
-        doc /* Jednostka wiedzy: słowa eksperta przy cytacie (`fragment`) albo cały przypadek (`case`). */
+        doc /*
+         * Jednostka wiedzy: słowa eksperta przy cytacie (`fragment`) albo cały przypadek (`case`).
+         * Jednostka zastąpiona w rewizji ma status superseded i wskazuje następczynię z nowej rundy.
+         */
         @OdwolanieDoKodu { sciezka = "backend/app/knowledge/models.py"; }
         attribute kind : String;
         attribute text : String;
         attribute content_hash : String;
-        attribute status : String;
+        attribute status : UnitStatus;
+        attribute review_round : Integer;
     }
     part def Job {
         doc /* Zadanie w tle: wiersz tabeli jobs (kolejka w Postgresie). */
@@ -171,7 +194,6 @@ package DaneElicytacji {
          */
         @OdwolanieDoKodu { sciezka = "backend/migrations/versions"; }
         part vignette : Vignette[*];
-        part vignette_version : VignetteVersion[*];
         part assignment : Assignment[*];
         part submission : Submission[*];
         part proofread_round : ProofreadRound[*];
@@ -182,8 +204,7 @@ package DaneElicytacji {
         part job : Job[*];
         part audit_event : AuditEvent[*];
 
-        connection wersjaWiniety connect vignette_version to vignette;        // 1..* do 1
-        connection przydzielonaWersja connect assignment to vignette_version; // 0..* do 1
+        connection przydzielonaWinieta connect assignment to vignette;        // 0..* do 1
         connection zgloszenie connect submission to assignment;               // 0..1 do 1
         connection rundaKorekty connect proofread_round to assignment;        // 0..* do 1
         connection tekstOdpowiedzi connect answer_revision to proofread_round; // 0..* do 1
@@ -191,6 +212,7 @@ package DaneElicytacji {
         connection ustalenia connect answer_findings to assignment;           // 0..1 do 1
         connection wiedzaZPrzydzialu connect knowledge_unit to assignment;    // 0..* do 1
         connection wiedzaZeZgloszenia connect knowledge_unit to submission;   // 0..* do 1
+        connection zastapionaPrzez connect knowledge_unit to knowledge_unit;  // superseded_by: 0..* do 0..1
         connection zadaniePrzydzialu connect job to assignment;               // 0..* do 0..1; refit: bez przydziału
     }
 }

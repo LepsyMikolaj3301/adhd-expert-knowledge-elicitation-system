@@ -23,7 +23,7 @@ from api_helpers import (
     expert_api,
     highlight,
     proofread,
-    published_version,
+    published_vignette,
     run_jobs,
     save_proofread,
     to_review,
@@ -81,7 +81,7 @@ async def round_of(assignment_id: str, review_round: int = 1) -> ProofreadRound:
 
 async def setup_one(models=None):
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     return admin, expert, assignment_id
 
 
@@ -397,7 +397,7 @@ async def test_answers_go_to_every_colleague_who_can_read_them():
 async def test_a_colleague_who_has_not_answered_yet_cannot_read_but_a_new_one_can():
     admin = await admin_api()
     e1, e2, e3 = [await expert_api(f"e{i}@example.com") for i in (1, 2, 3)]
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     first, second, third = await assign(admin, version, e1, e2, e3)
     await answer_and_submit(e1, first)
     await to_review(e1, first)

@@ -14,7 +14,7 @@ function unit(overrides: Partial<KnowledgeUnit> = {}): KnowledgeUnit {
     id: 'u1',
     assignment_id: 'a1',
     vignette_code: 'V001',
-    vignette_version: 1,
+    vignette_status: 'published',
     expert_id: 'x1',
     expert_pseudonym: 'E01',
     ordinal: 1,
@@ -125,6 +125,29 @@ afterEach(() => {
 })
 
 describe('Knowledge base: units', () => {
+  it('shows what a revision replaced, which can no longer be removed', async () => {
+    serve({
+      'GET /knowledge-units': () =>
+        jsonResponse(
+          200,
+          calls[calls.length - 1]!.url.includes('status=superseded')
+            ? [unit({ status: 'superseded', superseded_by: null })]
+            : [unit()],
+        ),
+      'GET /knowledge-units/index': () => jsonResponse(200, { state: 'up_to_date' }),
+    })
+    await open()
+    expect(calls[0]!.url).toContain('status=ingested')
+    await view().get('[data-testid="unit-status"]').setValue('superseded')
+    await flushPromises()
+    expect(calls.some((c) => c.url.includes('status=superseded'))).toBe(true)
+    await view().get('[data-testid="expert-toggle"]').trigger('click')
+    expect(view().get('[data-testid="unit-round"]').text()).toBe(
+      'round 1 · dropped in the revision',
+    )
+    expect(view().find('[data-testid="remove-unit"]').exists()).toBe(false)
+  })
+
   it('gives an overview of cases and their answers, with units shown per answer', async () => {
     serve({
       'GET /knowledge-units': () =>
@@ -141,7 +164,7 @@ describe('Knowledge base: units', () => {
     expect(view().findAll('[data-testid="case"]')).toHaveLength(2)
     expect(view().findAll('[data-testid="expert"]')).toHaveLength(3)
     expect(view().get('[data-testid="summary"]').text()).toBe(
-      '4 units from 3 accepted answers in 2 cases. Open an answer to see its units.',
+      '4 units from 3 answers in 2 cases. Open an answer to see its units.',
     )
     // An overview: no unit is shown until its answer is opened.
     expect(view().findAll('[data-testid="unit"]')).toHaveLength(0)
@@ -191,6 +214,18 @@ describe('Knowledge base: units', () => {
     expect(view().find('[data-testid="embedded"] details').exists()).toBe(false)
     expect(view().get('[data-testid="embed-text"]').text()).toBe(unit().embed_text)
     expect(view().find('[data-testid="embed-text-combined"]').exists()).toBe(false)
+  })
+
+  it('sends the admin to the assignment to revise it, from any unit in the base', async () => {
+    serve({
+      'GET /knowledge-units': () => jsonResponse(200, [unit({ id: 'u1' })]),
+      'GET /knowledge-units/index': () => jsonResponse(200, { state: 'up_to_date' }),
+    })
+    await open()
+    await view().get('[data-testid="expert-toggle"]').trigger('click')
+    const link = view().get('[data-testid="revise-unit"]')
+    expect(link.text()).toBe('Send for revision')
+    expect(link.attributes('href')).toBe(`/assignments?revise=${unit().assignment_id}`)
   })
 
   it('removes one unit after asking, and the index is refit in the background', async () => {

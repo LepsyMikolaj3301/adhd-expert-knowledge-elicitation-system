@@ -102,7 +102,7 @@ Zdarzenia przepływu pracy według przeglądającego:
 | `CaseCounts` | `open`, `in_review`, `done`, `stopped` |
 | `PersonView` | `PersonAdminCard` lub `PersonCard`, rozróżniane przez `audience` |
 | `HomeView` | `next_up`, `next_up_total`, `reviews_waiting`, `reviews_waiting_total`, `recent_reviews`, `activity`, `unread_activity`, `system` |
-| `NextUpItem` | `assignment_id`, `vignette_code`, `vignette_version`, `state`, `action`, `expert_pseudonym`, `updated_at` |
+| `NextUpItem` | `assignment_id`, `vignette_code`, `state`, `action`, `expert_pseudonym`, `updated_at` |
 | `ActivityItem` | `kind`, `assignment_id`, `vignette_code`, `at`, `unread`; opcjonalne `question_id`, `comment_id`, `speaker`, `excerpt`, `outcome` |
 | `SystemStatus` | `compute` (`ComputeStatus` lub null), `waiting`, `waiting_for_pc`, `oldest_waiting_minutes` (lub null), `stuck`, `failed_last_day` |
 | `ComputeStatus` | `missing: list[str]`, `checked_seconds_ago` |
@@ -139,6 +139,8 @@ Kody zgłaszane w omawianych tu plikach:
 | `cannot_deactivate_self` | 409 | `users.service.update_user` |
 | `compute_unavailable` | 503 | `compute.require_compute` |
 | `not_an_admin` | 422 | `app.cli` import-vignettes (wypisywany, nie jest odpowiedzią HTTP) |
+| `not_an_expert` | 409 | `app.cli` erase-expert (wypisywany, nie jest odpowiedzią HTTP) |
+| `jobs_in_progress` | 409 | `app.cli` erase-expert (wypisywany, nie jest odpowiedzią HTTP) |
 
 ## Ustawienia (`app.settings`)
 
@@ -227,7 +229,7 @@ Wpisy w `missing` to `ollama`, `model <name>` i `languagetool`. Nazwa modelu bez
 | `database_url()` | URL, z którym skonfigurowano silnik, lub `settings.database_url` |
 | `get_session()` i `DbSession` | zależność sesji w zakresie żądania; routery zatwierdzają transakcję jawnie |
 
-`app.models` importuje klasy ORM `AnswerComment`, `AnswerDecision`, `AnswerDraft`, `AnswerRevision`, `AnswerVote`, `AnswerFindings`, `Assignment`, `AuditEvent`, `AuthSession`, `Invite`, `Job`, `KnowledgeUnit`, `ProofreadRound`, `ReviewParticipant`, `Submission`, `User`, `Vignette` i `VignetteVersion`, tak aby `Base.metadata` zawierało każdą tabelę.
+`app.models` importuje klasy ORM `AnswerComment`, `AnswerDecision`, `AnswerDraft`, `AnswerRevision`, `AnswerVote`, `AnswerFindings`, `Assignment`, `AuditEvent`, `AuthSession`, `Invite`, `Job`, `KnowledgeUnit`, `ProofreadRound`, `ReviewParticipant`, `Submission`, `User` i `Vignette`, tak aby `Base.metadata` zawierało każdą tabelę.
 
 ## Pomocniki bezpieczeństwa (`app.core.security`)
 
@@ -290,9 +292,10 @@ Docstring modułu podaje wywołanie `python -m app.cli <command>`. Opcje wymieni
 | Polecenie | Opcje | Zachowanie |
 |---|---|---|
 | `create-admin` | `--email`, `--name` | Waliduje email przez `EmailStr` (ta sama reguła co przy logowaniu, więc zarezerwowane domeny, takie jak `.local`, są odrzucane), prosi o hasło przez `getpass`, sprawdza, że ma od 12 do 1024 znaków, tworzy użytkownika z rolą `admin` i tym hasłem oraz wypisuje `Created admin <pseudonym>`. Zduplikowany email wypisuje komunikat błędu `email_taken`. |
+| `erase-expert` | `EMAIL`, opcjonalnie `--yes` | Wywołuje `app.users.erasure.erase_expert`. Odmawia dla konta, które nie jest ekspertem (`not_an_expert`), i dla eksperta, którego przydziały mają zadania w kolejce lub w toku (`jobs_in_progress`). Wycofuje wiedzę eksperta z `chips` (`removal.withdraw_expert`, który dodaje do kolejki refit). Usuwa jego przydziały ze wszystkim, co na nich jest, a także jego głosy, udziały w recenzjach i komentarze pod odpowiedziami innych. Komentarz, na który ktoś odpowiedział, zostaje w wątku z treścią `[removed]`. Zostawia wiersz użytkownika z emailem `erased-<id>@invalid`, nazwą `Removed user`, bez hasła i z `is_active` false, i zapisuje zdarzenie `user_erased`. Bez `--yes` wycofuje transakcję i wypisuje `Would erase ...`. |
 | `export-openapi` | `--out PATH` | Zapisuje `create_app().openapi()` do `PATH` jako JSON z wcięciem 2 spacji i posortowanymi kluczami, zakończony znakiem nowego wiersza. |
 | `import-vignettes` | `--dir DIR`, `--whatifs FILE`, `--admin-email EMAIL` | Czyta teksty what-if z `FILE`, znajduje użytkownika po emailu zapisanym małymi literami i wymaga aktywnego administratora (`not_an_admin`, 422, w przeciwnym razie), wywołuje `app.vignettes.importing.import_vignettes` i zatwierdza transakcję. Wypisuje utworzone kody oraz, gdy występują, pominięte kody. Docstring stwierdza, że `DIR` zawiera pliki `V*.json` ładowane jako wersje robocze, że `FILE` odwzorowuje kody na teksty (`{"V001": "..."}`), że import jest atomowy (wszystko albo nic) i że kody, które już istnieją, są pomijane. |
-| `recompute-agreement` | brak | Bierze `BM25_LOCK`, odbudowuje `chips.fragment_groups` dla każdej wersji winiety, która ma zaznaczenia (`agreement.recompute_all`), zatwierdza transakcję i wypisuje `<n> groups`. Ingestia i wycofanie utrzymują grupy na bieżąco; to polecenie uzupełnia dane zaingestowane przed migracją 0011. |
+| `recompute-agreement` | brak | Bierze `BM25_LOCK`, odbudowuje `chips.fragment_groups` dla każdej winiety, która ma zaznaczenia (`agreement.recompute_all`), zatwierdza transakcję i wypisuje `<n> groups`. Ingestia i wycofanie utrzymują grupy na bieżąco; to polecenie odbudowuje wszystkie naraz. |
 
 ## Źródła w kodzie
 

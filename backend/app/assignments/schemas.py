@@ -22,19 +22,17 @@ class QuestionView(BaseModel):
 
 class ExpertVignette(BaseModel):
     code: str
-    version: int
     text: str
     framing: Framing
     patient_summary: str
     word_count: int
     content_hash: str
-    # The questions of this vignette version.
+    # The questions of this vignette.
     questions: list[QuestionView]
 
 
 class PeerVignette(BaseModel):
     code: str
-    version: int
     text: str
     framing: Framing
     patient_summary: str
@@ -69,11 +67,12 @@ class AdminAssignment(_AssignmentBase):
     expert_id: UUID
     expert_pseudonym: str
     vignette_code: str
-    vignette_version: int
-    vignette_version_id: UUID
+    vignette_id: UUID
     vignette: PeerVignette
     started_at: datetime | None
     submitted_at: datetime | None
+    # The round in the knowledge base; with a state other than `ingested`, a revision is under way.
+    ingested_round: int | None = None
 
 
 class PeerAssignment(_AssignmentBase):
@@ -93,8 +92,7 @@ class AssignmentSummary(BaseModel):
     # A background job is working on it, so the state is about to change: worth polling.
     job_running: bool
     vignette_code: str
-    vignette_version: int
-    vignette_version_id: UUID
+    vignette_id: UUID
     expert_id: UUID
     expert_pseudonym: str
     # What the case card shows on hover.

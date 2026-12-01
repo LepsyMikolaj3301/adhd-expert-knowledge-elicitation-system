@@ -13,7 +13,7 @@ from app.assignments.states import JOB_STATES, TERMINAL_STATES, Action, Actor, S
 from app.core.errors import DomainError
 from app.jobs.models import JobKind
 
-EXPECTED_TABLES = 18
+EXPECTED_TABLES = 17
 A, E, R, S = Actor.ADMIN, Actor.ASSIGNEE, Actor.REVIEWER, Actor.SYSTEM
 
 WORKFLOW = {
@@ -37,6 +37,10 @@ WORKFLOW = {
     (State.INGESTING, Action.INGESTION_SUCCEEDED): (State.INGESTED, {S}),
     (State.INGESTING, Action.INGESTION_FAILED): (State.INGESTION_FAILED, {S}),
     (State.INGESTION_FAILED, Action.RETRY_INGESTION): (State.INGESTING, {A}),
+    # A revision of ingested answers; the earlier round stays in the knowledge base meanwhile.
+    (State.INGESTED, Action.REVISE): (State.PROOFREAD_CHECK, {A}),
+    (State.PROOFREAD_CHECK, Action.DISCARD_REVISION): (State.INGESTED, {A}),
+    (State.PEER_REVIEW, Action.DISCARD_REVISION): (State.INGESTED, {A}),
 }
 
 
@@ -62,7 +66,7 @@ def test_table_has_no_extra_rules():
 
 
 def test_terminal_states_have_no_way_out():
-    assert {State.INGESTED, State.REJECTED, State.CANCELLED} == TERMINAL_STATES
+    assert {State.REJECTED, State.CANCELLED} == TERMINAL_STATES
     assert not [key for key in TRANSITIONS if key[0] in TERMINAL_STATES]
 
 

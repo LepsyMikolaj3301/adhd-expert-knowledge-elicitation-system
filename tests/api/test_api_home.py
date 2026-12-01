@@ -12,7 +12,7 @@ from api_helpers import (
     assign,
     decide_all,
     expert_api,
-    published_version,
+    published_vignette,
     reach_review,
     run_jobs,
     to_review,
@@ -76,8 +76,8 @@ async def test_a_new_account_has_an_empty_home():
 
 async def test_next_up_for_an_expert_follows_their_cases_most_recent_first():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [a] = await assign(admin, await published_version(admin), expert)
-    [b] = await assign(admin, await published_version(admin), expert)
+    [a] = await assign(admin, await published_vignette(admin), expert)
+    [b] = await assign(admin, await published_vignette(admin), expert)
     feed = await home(expert)
     assert [(i["assignment_id"], i["action"]) for i in feed["next_up"]] == [
         (b, "start"),
@@ -92,12 +92,12 @@ async def test_next_up_for_an_expert_follows_their_cases_most_recent_first():
         (b, "start"),
     ]
     assert feed["next_up"][0]["state"] == "in_progress"
-    assert feed["next_up"][0]["vignette_code"] and feed["next_up"][0]["vignette_version"] == 1
+    assert feed["next_up"][0]["vignette_code"] == "V001"
 
 
 async def test_a_submitted_case_waits_for_the_check_and_then_leaves_the_list():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [a] = await assign(admin, await published_version(admin), expert)
+    [a] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, a)
     assert (await home(expert))["next_up"] == [], "being proofread: nothing for the expert to do"
     await run_jobs()
@@ -110,15 +110,15 @@ async def test_a_submitted_case_waits_for_the_check_and_then_leaves_the_list():
 async def test_next_up_shows_five_and_counts_all():
     admin, expert = await admin_api(), await expert_api("e@example.com")
     for _ in range(7):
-        await assign(admin, await published_version(admin), expert)
+        await assign(admin, await published_vignette(admin), expert)
     feed = await home(expert)
     assert len(feed["next_up"]) == 5 and feed["next_up_total"] == 7
 
 
 async def test_next_up_for_the_admin_is_what_needs_a_retry(monkeypatch):
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [a] = await assign(admin, await published_version(admin), expert)
-    [other] = await assign(admin, await published_version(admin), expert)
+    [a] = await assign(admin, await published_vignette(admin), expert)
+    [other] = await assign(admin, await published_vignette(admin), expert)
     assert (await home(admin))["next_up"] == [], "an assigned case is not the admin's to do"
     await answer_and_submit(expert, a)
 

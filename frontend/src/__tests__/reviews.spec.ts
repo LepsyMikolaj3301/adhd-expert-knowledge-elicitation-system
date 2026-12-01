@@ -44,7 +44,6 @@ function review(overrides: Partial<ReviewItem> = {}): ReviewItem {
   return {
     assignment_id: 'a1',
     vignette_code: 'V001',
-    vignette_version: 1,
     state: 'peer_review',
     relation: 'reviewer',
     opened: true,
@@ -227,7 +226,6 @@ describe('ReviewView', () => {
     allowed_actions: ['comment', 'vote'],
     vignette: {
       code: 'V001',
-      version: 1,
       framing: 'email',
       text: 'The patient text.',
       word_count: 3,
@@ -448,7 +446,6 @@ describe('ReviewView', () => {
         review_round: 1,
         vignette: {
           code: 'V001',
-          version: 1,
           text: 'The patient text.',
           framing: 'personal_journal',
           patient_summary: 'A student.',
@@ -456,8 +453,7 @@ describe('ReviewView', () => {
         },
         expert_id: 'e1',
         expert_pseudonym: 'E01',
-        vignette_version: 1,
-        vignette_version_id: 'v1',
+        vignette_id: 'v1',
         allowed_actions: ['comment', 'decide_answers'],
       })
     })
@@ -489,7 +485,6 @@ describe('an admin reading a review', () => {
         review_round: 1,
         vignette: {
           code: 'V001',
-          version: 1,
           text: 'The whole patient text.',
           framing: 'personal_journal',
           patient_summary: 'A student.',
@@ -497,8 +492,7 @@ describe('an admin reading a review', () => {
         },
         expert_id: 'e1',
         expert_pseudonym: 'E01',
-        vignette_version: 1,
-        vignette_version_id: 'v1',
+        vignette_id: 'v1',
         allowed_actions: ['comment', 'decide_answers'],
       })
     })
@@ -522,7 +516,6 @@ describe('an admin reading a review', () => {
         review_round: 1,
         vignette: {
           code: 'V001',
-          version: 1,
           text: 'The patient text.',
           framing: 'email',
           patient_summary: 'A student.',
@@ -530,8 +523,7 @@ describe('an admin reading a review', () => {
         },
         expert_id: 'e1',
         expert_pseudonym: 'E01',
-        vignette_version: 1,
-        vignette_version_id: 'v1',
+        vignette_id: 'v1',
         allowed_actions: ['comment'],
       })
     })
@@ -558,7 +550,6 @@ describe('HomeView', () => {
             assignment_id: 'a9',
             action: 'check',
             vignette_code: 'V009',
-            vignette_version: 1,
             state: 'proofread_check',
             updated_at: '',
             expert_pseudonym: null,

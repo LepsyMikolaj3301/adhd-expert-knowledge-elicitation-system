@@ -7,7 +7,7 @@ diataxis: explanation
 
 Język: **Polski** · [English](../../eng/explanation/assignment-lifecycle.md)
 
-Przydział to jeden ekspert odpowiadający na jedną opublikowaną wersję winiety. Jego życie biegnie od przydzielenia przez administratora, przez odpowiadanie, korektę, recenzję koleżeńską i przetwarzanie, do ingestu zatwierdzonych odpowiedzi jako jednostek wiedzy albo do odrzucenia lub anulowania. Strona wyjaśnia, jak współgrają elementy, które prowadzą przydział przez ten cykl, i dlaczego mają taki kształt: jedna maszyna stanów, kolejka zadań oparta na Postgresie, która wykonuje wolną pracę, oraz recenzja, którą zamyka wyłącznie administrator. Tabele stanów, tras i stałych są w [backend-assignments-jobs.md](../reference/backend-assignments-jobs.md) i [backend-reviews.md](../reference/backend-reviews.md); nie są tu powtarzane.
+Przydział to jeden ekspert odpowiadający na jedną opublikowaną winietę. Jego życie biegnie od przydzielenia przez administratora, przez odpowiadanie, korektę, recenzję koleżeńską i przetwarzanie, do ingestu zatwierdzonych odpowiedzi jako jednostek wiedzy albo do odrzucenia lub anulowania. Odpowiedzi, które są już w bazie wiedzy, administrator może odesłać do rewizji. Strona wyjaśnia, jak współgrają elementy, które prowadzą przydział przez ten cykl, i dlaczego mają taki kształt: jedna maszyna stanów, kolejka zadań oparta na Postgresie, która wykonuje wolną pracę, oraz recenzja, którą zamyka wyłącznie administrator. Tabele stanów, tras i stałych są w [backend-assignments-jobs.md](../reference/backend-assignments-jobs.md) i [backend-reviews.md](../reference/backend-reviews.md); nie są tu powtarzane.
 
 ## Jak to się składa w całość
 
@@ -35,11 +35,13 @@ stateDiagram-v2
   ingesting --> ingested: zadanie zakończone sukcesem
   ingesting --> ingestion_failed: zadanie zakończone błędem
   ingestion_failed --> ingesting: retry
-  ingested --> [*]
+  ingested --> proofread_check: revise
+  proofread_check --> ingested: discard_revision
+  peer_review --> ingested: discard_revision
   rejected --> [*]
 ```
 
-Diagram pokazuje przejścia z `TRANSITIONS`, z pominięciem `cancel`: administrator może anulować z `assigned`, `in_progress`, `proofread_check` i `peer_review`, a `cancelled` jest trzecim stanem końcowym obok `ingested` i `rejected`. Anulowany przydział jest pomijany w unikalnym indeksie na (version, expert), więc ekspert może dostać tę samą wersję ponownie.
+Diagram pokazuje przejścia z `TRANSITIONS`, z pominięciem `cancel`: administrator może anulować z `assigned`, `in_progress`, `proofread_check` i `peer_review`, a `cancelled` jest drugim stanem końcowym obok `rejected`. `ingested` nie jest stanem końcowym: wychodzi z niego rewizja (niżej). Ekspert ma najwyżej jeden nieanulowany przydział do winiety (częściowy indeks unikalny na (vignette, expert)); anulowany przydział jest w nim pomijany, więc ekspert może dostać tę samą winietę ponownie.
 
 ### Jedne stany przesuwają ludzie, inne workery
 
@@ -65,7 +67,7 @@ Modele do korekty i embeddingu mogą działać na innej maszynie niż API (`app/
 
 ### Odpowiadanie i składanie
 
-Szkic eksperta żyje w `answer_drafts`, osobno od wiersza przydziału, ponieważ autozapis go nadpisuje. Każdy zapis niesie wersję, na której się opiera; nieaktualna wersja daje 409 `draft_conflict`, co chroni przed drugą kartą przeglądarki. Zapis szkicu jest pobłażliwy co do kompletności, aby na pytania można było odpowiadać w dowolnej kolejności; złożenie sprawdza wszystko. Zgłoszenie to osobny wiersz `submissions`, zamrożony (docstring modelu mówi, że trigger bazy danych odrzuca aktualizacje), i zapisuje hash wersji winiety, do której odnoszą się odpowiedzi.
+Szkic eksperta żyje w `answer_drafts`, osobno od wiersza przydziału, ponieważ autozapis go nadpisuje. Każdy zapis niesie wersję, na której się opiera; nieaktualna wersja daje 409 `draft_conflict`, co chroni przed drugą kartą przeglądarki. Zapis szkicu jest pobłażliwy co do kompletności, aby na pytania można było odpowiadać w dowolnej kolejności; złożenie sprawdza wszystko. Zgłoszenie to osobny wiersz `submissions`, zamrożony (docstring modelu mówi, że trigger bazy danych odrzuca aktualizacje), i zapisuje hash tekstu winiety, do którego odnoszą się odpowiedzi.
 
 ### Korekta i sprawdzenie przez autora
 
@@ -75,7 +77,7 @@ W `proofread_check` autor edytuje poprawiony tekst i powiązania. Przekazanie do
 
 ### Recenzja koleżeńska
 
-Przeczytanie odpowiedzi koleżanki lub kolegi wpływa na własne odpowiedzi, a kod traktuje to jako centralne ograniczenie recenzji. Każdy aktywny ekspert może czytać zgłoszenie w recenzji, z wyjątkiem jego autora i każdego, kto musi jeszcze odpowiedzieć na winietę (na dowolnej wersji). Reguła jest sprawdzana przy każdym żądaniu, zamiast być ustalana w chwili złożenia, więc ekspert, który dołącza później, również widzi recenzję. Czytanie jest jawne: recenzent otwiera recenzję, zanim serwer wyśle jakikolwiek tekst, a utworzony wtedy wiersz `review_participants` wyklucza go z późniejszego przydziału tej winiety (`reviewer_contaminated`). `GET` sam z siebie nigdy więc nie powoduje wykluczenia.
+Przeczytanie odpowiedzi koleżanki lub kolegi wpływa na własne odpowiedzi, a kod traktuje to jako centralne ograniczenie recenzji. Każdy aktywny ekspert może czytać zgłoszenie w recenzji, z wyjątkiem jego autora i każdego, kto musi jeszcze odpowiedzieć na tę winietę. Reguła jest sprawdzana przy każdym żądaniu, zamiast być ustalana w chwili złożenia, więc ekspert, który dołącza później, również widzi recenzję. Czytanie jest jawne: recenzent otwiera recenzję, zanim serwer wyśle jakikolwiek tekst, a utworzony wtedy wiersz `review_participants` wyklucza go z późniejszego przydziału tej winiety (`reviewer_contaminated`). `GET` sam z siebie nigdy więc nie powoduje wykluczenia.
 
 Recenzenci i inne osoby dyskutują i głosują, ale decyzja należy do administratora. Głosy mają charakter doradczy i można je zmieniać do zamknięcia recenzji. Głos niesie rundę, na którą patrzył recenzent, a głos na odpowiedź, która od tego czasu została zmieniona, jest odrzucany (`stale_round`), zamiast trafić na tekst, którego nikt nie czytał. Komentarzy nigdy się nie edytuje, ponieważ decyzje opierają się na tym, co powiedziano. Stanowisko wobec komentarza zajmują tylko recenzenci, bo autor opowiadający się po jednej ze stron wobec własnej pracy byłby głosem na nią.
 
@@ -83,7 +85,15 @@ Administrator decyduje o każdej odpowiedzi dokładnie raz. Zatwierdzenie jest z
 
 ### Przetwarzanie i ingest
 
-Zadanie `process` buduje rekord findings ze zgłoszenia i z końcowych linii zatwierdzonych odpowiedzi, zapisuje jednostki wiedzy ze statusem `approved`, a przejście przenosi przydział do `ingesting`. Według docstringu handlera nikt nie czyta jednostek przed ingestem. Zadanie `ingest` liczy embeddingi jednostek w swoim przygotowaniu, następnie zapisuje je w tabelach wyszukiwania i ustawia ich status na `ingested`, a przydział osiąga stan końcowy `ingested`. Administrator może sprawdzić, jak zatwierdzone odpowiedzi zostały przypisane, w widoku findings, którego autor nigdy nie widzi.
+Zadanie `process` buduje rekord findings ze zgłoszenia i z końcowych linii zatwierdzonych odpowiedzi, zapisuje jednostki wiedzy ze statusem `approved`, a przejście przenosi przydział do `ingesting`. Według docstringu handlera nikt nie czyta jednostek przed ingestem. Zadanie `ingest` liczy embeddingi jednostek w swoim przygotowaniu, następnie zapisuje je w tabelach wyszukiwania i ustawia ich status na `ingested`, a przydział osiąga stan `ingested`. Administrator może sprawdzić, jak zatwierdzone odpowiedzi zostały przypisane, w widoku findings, którego autor nigdy nie widzi.
+
+### Rewizja wiedzy w bazie
+
+Odpowiedzi, które są już w bazie wiedzy, administrator może odesłać autorowi (`POST /assignments/{id}/revise`, `knowledge/revision.py`), z komentarzem przy co najmniej jednej odpowiedzi. `review_round` rośnie, przydział wraca do `proofread_check`, a nowa runda zaczyna się od tekstu i powiązań rundy, która jest w bazie (`ingested_round`), a nie od ostatniej, bo ta mogła zostać odrzucona. Dalej runda przechodzi całą zwykłą ścieżkę: sprawdzenie przez autora, recenzję, decyzję o każdej odpowiedzi, cięcie na jednostki i ingest.
+
+Do ingestu nowej rundy w bazie zostaje poprzednia: jednostki rundy `ingested_round` mają status `ingested`, a tabele `chips` się nie zmieniają, więc wyszukiwanie nigdy nie widzi wiedzy eksperta brakującej ani podwójnej. `ingest.load` czyta tylko jednostki bieżącej rundy. Ingest zapisuje nową rundę, zastępując całą sesję w `chips` w jednej transakcji pod tą samą blokadą doradczą, a następnie `revision.supersede` oznacza jednostki poprzedniej rundy jako `superseded`. Każda wskazuje (`superseded_by`) jednostkę nowej rundy przy tym samym cytacie (jednostka `case` wskazuje jednostkę `case`), albo nic, gdy w nowej rundzie cytatu już nie ma. Zdarzenie `knowledge_revised` zapisuje, ile jednostek zostało bez zmian, zastąpionych, porzuconych i dodanych.
+
+W trakcie rewizji przydział jest „w rewizji” (`Assignment.in_revision`: `ingested_round` jest ustawione, a stan nie jest `ingested`). Wtedy `cancel` i odrzucenie wszystkich odpowiedzi nie prowadzą do `cancelled` ani `rejected`, bo zostawiłyby w bazie wiedzę z przydziału, który już nie istnieje. Kończą rewizję akcją `discard_revision` i przydział wraca do `ingested` z poprzednią rundą w bazie. `allowed_actions` pokazuje wtedy `discard_revision` zamiast `cancel`. Wycofanie całej wiedzy eksperta odrzuca też jego rewizje w `proofread_check` i `peer_review`. Gdy rewizja jest właśnie cięta albo wgrywana, wycofanie odmawia (`revision_in_progress`), bo ingest przywróciłby wiedzę.
 
 ## Ograniczenia i kompromisy
 
@@ -93,6 +103,8 @@ Zadanie `process` buduje rekord findings ze zgłoszenia i z końcowych linii zat
 - Dostęp do recenzji jest oceniany przy każdym żądaniu, a czytanie jest zapisywane jawnie. Koszt to dodatkowy krok `review/open` dla recenzentów oraz to, że ekspertowi, który otworzył recenzję winiety, nie można przydzielić tej winiety.
 - Zatwierdzenie jest związane z hashem treści, a głos z rundą. Koszt to to, że edycja po prośbie o zmiany rozpoczyna dyskusję i głosowanie od początku w nowej rundzie.
 - Liczba recenzentów na przydział nie jest ograniczona w przejrzanych modułach.
+- Rewizja przechodzi pełną ścieżkę, także dla odpowiedzi bez zmian. Koszt to ponowna recenzja i decyzja, ale każda decyzja jest związana z hashem tego, co trafi do bazy.
+- `AnswerFindings` jest jednym rekordem na przydział, nadpisywanym przy cięciu nowej rundy. Koszt to to, że widok jednostki zastąpionej nie pokazuje, do których pytań należały jej zdania.
 
 ## Powiązane strony
 
@@ -109,7 +121,8 @@ Zadanie `process` buduje rekord findings ze zgłoszenia i z końcowych linii zat
 - `backend/app/assignments/state_machine.py` - tabela przejść, jeden zapisujący, kolejkowanie zadań, sprawdzenie maszyny obliczeniowej
 - `backend/app/assignments/states.py` - stany, stany zadań, stany końcowe i komentarz o odpytywaniu
 - `backend/app/assignments/service.py` - przydzielanie, sprawdzenie skażenia, szkice, złożenie, ponowienie, widoki osi czasu
-- `backend/app/assignments/models.py` - tabele szkiców i zgłoszeń, częściowy indeks unikalny aktywnych przydziałów
+- `backend/app/assignments/models.py` - tabele szkiców i zgłoszeń, częściowy indeks unikalny aktywnych przydziałów, `ingested_round` i `in_revision`
+- `backend/app/knowledge/revision.py` - rewizja, odrzucenie rewizji, zastąpienie jednostek poprzedniej rundy
 - `backend/app/assignments/answers.py` - pobłażliwe sprawdzenia szkiców i ścisłe sprawdzenia złożenia
 - `backend/app/jobs/queue.py` - zapytanie pobierające, dzierżawa i próby
 - `backend/app/jobs/worker.py` - podział prepare/handler, heartbeat, ścieżki ponowienia i błędu

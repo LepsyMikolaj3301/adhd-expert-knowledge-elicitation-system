@@ -14,13 +14,12 @@ describe('CaseCard', () => {
     version: 2,
     patientSummary: 'A student before an exam.',
     framing: 'email',
-    wordCount: 130,
     opening: 'I could not sleep…',
   }
 
   it('shows the summary and the opening of the text only after a click', async () => {
     const wrapper = mount(CaseCard, { props })
-    expect(wrapper.text()).toBe('Case V001 v2')
+    expect(wrapper.text()).toBe('Case V001')
     expect(wrapper.find('[data-testid="case-summary"]').exists()).toBe(false)
 
     await wrapper.trigger('mouseenter')
@@ -29,7 +28,10 @@ describe('CaseCard', () => {
     await wrapper.get('[data-testid="case-trigger"]').trigger('click')
     expect(wrapper.get('[data-testid="case-summary"]').text()).toBe('A student before an exam.')
     expect(wrapper.get('[data-testid="case-opening"]').text()).toBe('I could not sleep…')
-    expect(wrapper.text()).toContain('Email | 130 words')
+    expect(wrapper.get('[data-testid="case-framing"]').text()).toContain('Email')
+    expect(wrapper.text()).not.toContain('words')
+    const html = wrapper.html()
+    expect(html.indexOf('case-summary')).toBeLessThan(html.indexOf('case-opening'))
 
     await wrapper.get('[data-testid="case-trigger"]').trigger('click')
     expect(wrapper.find('[data-testid="case-summary"]').exists()).toBe(false)

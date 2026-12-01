@@ -7,7 +7,7 @@ import {
   ApiError,
   type AssignmentSummary,
   type User,
-  type VersionAdminView,
+  type VignetteAdminView,
 } from '@/api/client'
 import ConfirmDialog from '@/components/answering/ConfirmDialog.vue'
 import CaseCard from '@/components/CaseCard.vue'
@@ -16,12 +16,12 @@ import { describeAdminError } from '@/copy'
 const props = defineProps<{ assignments: AssignmentSummary[] }>()
 const emit = defineEmits<{ done: []; cancel: [] }>()
 
-type Case = VersionAdminView & { code: string }
+type Case = VignetteAdminView
 
 const users = ref<User[]>([])
 const cases = ref<Case[]>([])
 const expertId = ref('')
-const versionId = ref('')
+const vignetteId = ref('')
 const error = ref('')
 const loading = ref(true)
 
@@ -32,7 +32,7 @@ const held = computed(
     new Set(
       props.assignments
         .filter((a) => a.expert_id === expertId.value && a.state !== 'cancelled')
-        .map((a) => a.vignette_version_id),
+        .map((a) => a.vignette_id),
     ),
 )
 
@@ -45,13 +45,13 @@ function explain(e: unknown): string {
 }
 
 async function submit() {
-  if (!expertId.value || !versionId.value) {
+  if (!expertId.value || !vignetteId.value) {
     error.value = 'Pick an expert and a case.'
     return
   }
   try {
-    await api.POST('/api/v1/vignette-versions/{version_id}/assignments', {
-      params: { path: { version_id: versionId.value } },
+    await api.POST('/api/v1/vignettes/{vignette_id}/assignments', {
+      params: { path: { vignette_id: vignetteId.value } },
       body: { expert_ids: [expertId.value] },
     })
     emit('done')
@@ -67,11 +67,8 @@ onMounted(async () => {
       api.GET('/api/v1/vignettes'),
     ])
     users.value = people.data ?? []
-    // The latest published version of each vignette is the one to hand out.
-    cases.value = (vignettes.data ?? []).flatMap((v) => {
-      const latest = [...v.versions].reverse().find((x) => x.status === 'published')
-      return latest ? [{ ...latest, code: v.code }] : []
-    })
+    // Only a published vignette can be handed out.
+    cases.value = (vignettes.data ?? []).filter((v) => v.status === 'published')
   } catch (e) {
     error.value = explain(e)
   } finally {
@@ -80,7 +77,7 @@ onMounted(async () => {
 })
 // A case the newly chosen expert already has can't stay picked.
 watch(expertId, () => {
-  if (held.value.has(versionId.value)) versionId.value = ''
+  if (held.value.has(vignetteId.value)) vignetteId.value = ''
 })
 </script>
 
@@ -110,13 +107,11 @@ watch(expertId, () => {
         <ul class="mt-1 space-y-1.5">
           <li v-for="c in cases" :key="c.id" data-testid="case-option">
             <label class="flex items-center gap-2" :class="held.has(c.id) ? 'text-muted' : ''">
-              <input v-model="versionId" type="radio" :value="c.id" :disabled="held.has(c.id)" />
+              <input v-model="vignetteId" type="radio" :value="c.id" :disabled="held.has(c.id)" />
               <CaseCard
                 :code="c.code"
-                :version="c.version"
                 :patient-summary="c.patient_summary"
                 :framing="c.framing"
-                :word-count="c.word_count"
                 :opening="openingWords(c.text)"
               />
               <span v-if="held.has(c.id)" class="text-xs">already assigned</span>

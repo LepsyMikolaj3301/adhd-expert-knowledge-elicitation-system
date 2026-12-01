@@ -4,14 +4,14 @@ Wygenerowane z `src/model/02_Wymagania.sysml` przez `./tabela_wymagan.py`; nie e
 Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadane modelu
 (`@Zaimplementowane`, `@Propozycja`, `@Planowane`; — = bez znacznika).
 
-## Wymagania funkcjonalne (24)
+## Wymagania funkcjonalne (25)
 
 | ID | Obszar | Nazwa | Wymaganie | Potrzeby | Status |
 |---|---|---|---|---|---|
 | WYM-F-01 | Dostęp | `dostepWgRol` | System rozróżnia role admin i expert; każde wywołanie API sprawdza uprawnienia roli. | ZAG-05, ZAG-04 | zaimplementowane |
 | WYM-F-02 | Dostęp | `kontaTylkoZZaproszen` | Konto eksperta powstaje tylko z zaproszenia inżyniera wiedzy (ważnego 7 dni, INVITE_TTL). | ZAG-04 | zaimplementowane |
-| WYM-F-03 | Winiety | `statusyWiniet` | Winieta ma wersje o statusie draft -> published -> retired. | ZAG-06 | zaimplementowane |
-| WYM-F-04 | Winiety | `przydzialTylkoOpublikowanych` | Przydzielić można tylko wersję opublikowaną; jedna wersja - wielu ekspertów. | ZAG-06 | zaimplementowane |
+| WYM-F-03 | Winiety | `statusyWiniet` | Winieta ma status draft -> published -> retired. Opublikowanej nie edytuje się; zmiana tekstu to nowa winieta. Kod nadaje system, kolejno (V001, V002...). | ZAG-06 | zaimplementowane |
+| WYM-F-04 | Winiety | `przydzialTylkoOpublikowanych` | Przydzielić można tylko winietę opublikowaną; jedna winieta - wielu ekspertów, ekspert ma najwyżej jeden niezanulowany przydział do winiety. | ZAG-06 | zaimplementowane |
 | WYM-F-05 | Winiety | `ukrytyProjektWiniety` | Pole `design` (zaplanowane wskazówki, notatki punktacji) nigdy nie trafia do ekspertów ani recenzentów. | ZAG-02 | zaimplementowane |
 | WYM-F-06 | Odpowiadanie | `wszystkiePytaniaWidoczne` | Ekspert widzi od razu wszystkie pytania Q1-Q6. | ZAG-03 | zaimplementowane |
 | WYM-F-07 | Odpowiadanie | `cytatyZgodneZWinieta` | Cytaty (chipy) są numerowane od 1 bez przerw, ich zakres odpowiada dokładnie tekstowi winiety, a każdy chip [n] w odpowiedzi wskazuje istniejący cytat. | ZAG-01 | zaimplementowane |
@@ -29,6 +29,7 @@ Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadan
 | WYM-F-17 | Korekta i recenzja | `administratorDecyduje` | Recenzenci komentują i głosują, ale tylko inżynier wiedzy (admin) decyduje, per pytanie: approve, reject albo request_changes - wtedy zaczyna się nowa runda. | ZAG-04 | zaimplementowane |
 | WYM-F-18 | Baza wiedzy | `budowaJednostek` | Zatwierdzone odpowiedzi są cięte na jednostki wiedzy (`fragment` przy cytacie, `case` - cały przypadek). | ZAG-01 | zaimplementowane |
 | WYM-F-19 | Baza wiedzy | `ingestiaJednostek` | Jednostki są osadzane (bge-m3 + BM25) i zapisywane w bazie wiedzy (schemat chips). | ZAG-06 | zaimplementowane |
+| WYM-F-20 | Baza wiedzy | `aktualizacjaWiedzy` | Inżynier wiedzy otwiera rewizję odpowiedzi przydziału, który jest w bazie wiedzy. Do ingestii nowej rundy wyszukiwanie zwraca poprzednią; po ingestii nowa zastępuje ją w jednej transakcji, a poprzednia zostaje jako historia (superseded, superseded_by). Odrzucenie rewizji zostawia w bazie poprzednią rundę. | ZAG-04, ZAG-06, ZAG-01 | zaimplementowane |
 | WYM-F-23 | Baza wiedzy | `wyszukiwanieWiedzy` | Podgląd bazy wiedzy dla inżyniera wiedzy: wyszukiwanie jednostek tymi samymi retrieverami co RAG kliniki (pytanie albo tekst pacjenta), k = 1..20. | ZAG-04 | zaimplementowane |
 | WYM-F-24 | Baza wiedzy | `usuwanieWiedzy` | Inżynier wiedzy usuwa jednostkę albo całą wiedzę eksperta; indeks BM25 jest przeliczany (zadanie refit). | ZAG-04 | zaimplementowane |
 | WYM-F-25 | Baza wiedzy | `udostepnienieBazyWiedzy` | Baza wiedzy (schemat chips) jest dostępna dla zewnętrznego RAG przez bibliotekę expert-knowledge-rag (retrievery LangChain), tylko do odczytu: każde wywołanie działa w transakcji READ ONLY. Zapisuje do niej tylko system elicytacji. | ZAG-08 | zaimplementowane |
@@ -41,7 +42,7 @@ Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadan
 | WYM-N-04 | Bezpieczeństwo i prywatność | `ochronaLogowania` | Po 5 nieudanych logowaniach konto jest blokowane na 15 min (MAX_FAILED_LOGINS, LOCKOUT); ta sama odpowiedź dla każdego błędu logowania. | ZAG-05 | zaimplementowane |
 | WYM-N-05 | Bezpieczeństwo i prywatność | `czasZyciaSesji` | Sesja wygasa po 12 h (SESSION_TTL_HOURS). | ZAG-05 | zaimplementowane |
 | WYM-N-06 | Bezpieczeństwo i prywatność | `pseudonimizacja` | Zgłoszenia i baza wiedzy identyfikują eksperta pseudonimem, nie nazwiskiem. | ZAG-05 | zaimplementowane |
-| WYM-N-10 | Bezpieczeństwo i prywatność | `usuwanieDanychRodo` | Usunięcie danych na dwóch poziomach: jedna jednostka; całe zgłoszenie lub ekspert z odpowiedziami. | ZAG-05 | planowane |
+| WYM-N-10 | Bezpieczeństwo i prywatność | `usuwanieDanychRodo` | Usunięcie danych na dwóch poziomach: jedna jednostka; całe zgłoszenie lub ekspert z odpowiedziami. Ekspert z odpowiedziami: `erase-expert` (`backend/app/users/erasure.py`). | ZAG-05 | planowane (częściowo) |
 | WYM-N-21 | Bezpieczeństwo i prywatność | `anonimowaWinieta` | Tekst winiety (wypowiedzi pacjenta) nie zawiera danych pozwalających zidentyfikować pacjenta. Obowiązek inżyniera wiedzy przy pisaniu winiety; kod tego nie sprawdza. | ZAG-07 | propozycja |
 | WYM-N-02 | Modele językowe | `budzetKontekstu` | Każde wywołanie LLM mieści się w oknie kontekstu małego modelu (num_ctx). | ZAG-01 | zaimplementowane |
 | WYM-N-16 | Modele językowe | `gotowoscMocyPrzedZadaniem` | Gdy komputer z modelami nie jest gotowy, żądanie osoby, które zakolejkowałoby zadanie wymagające modeli, dostaje 503 compute_unavailable (z listą braków), zanim cokolwiek się zmieni: przydział zostaje w swoim stanie, zadanie nie powstaje. API nie czeka na sieć pod blokadą wiersza - czyta ostatnią sondę. | ZAG-03 | zaimplementowane |

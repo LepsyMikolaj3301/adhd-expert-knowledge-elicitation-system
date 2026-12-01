@@ -7,7 +7,7 @@ diataxis: explanation
 
 Language: **English** · [Polski](../../pl/explanation/assignment-lifecycle.md)
 
-An assignment is one expert answering one published vignette version. Its life runs from the admin's assignment, through answering, proofreading, peer review and processing, to ingestion of the approved answers as knowledge units, or to a rejection or cancellation. This page explains how the pieces that carry an assignment along fit together and why they are shaped as they are: a single state machine, a Postgres-backed job queue that does the slow work, and a review that only the admin closes. The tables of states, routes and constants are in [backend-assignments-jobs.md](../reference/backend-assignments-jobs.md) and [backend-reviews.md](../reference/backend-reviews.md); they are not repeated here.
+An assignment is one expert answering one published vignette. Its life runs from the admin's assignment, through answering, proofreading, peer review and processing, to ingestion of the approved answers as knowledge units, or to a rejection or cancellation. The admin can send answers that are already in the knowledge base back for a revision. This page explains how the pieces that carry an assignment along fit together and why they are shaped as they are: a single state machine, a Postgres-backed job queue that does the slow work, and a review that only the admin closes. The tables of states, routes and constants are in [backend-assignments-jobs.md](../reference/backend-assignments-jobs.md) and [backend-reviews.md](../reference/backend-reviews.md); they are not repeated here.
 
 ## How it fits together
 
@@ -35,11 +35,13 @@ stateDiagram-v2
   ingesting --> ingested: job succeeded
   ingesting --> ingestion_failed: job failed
   ingestion_failed --> ingesting: retry
-  ingested --> [*]
+  ingested --> proofread_check: revise
+  proofread_check --> ingested: discard_revision
+  peer_review --> ingested: discard_revision
   rejected --> [*]
 ```
 
-The diagram shows the transitions of `TRANSITIONS`, with `cancel` omitted: the admin can cancel from `assigned`, `in_progress`, `proofread_check` and `peer_review`, and `cancelled` is the third terminal state next to `ingested` and `rejected`. A cancelled assignment is left out of the unique index on (version, expert), so the expert can be assigned the same version again.
+The diagram shows the transitions of `TRANSITIONS`, with `cancel` omitted: the admin can cancel from `assigned`, `in_progress`, `proofread_check` and `peer_review`, and `cancelled` is the second terminal state next to `rejected`. `ingested` is not terminal: a revision leaves it (below). An expert has at most one assignment on a vignette that isn't cancelled (a partial unique index on (vignette, expert)); a cancelled one is left out of it, so the expert can be assigned the same vignette again.
 
 ### People move some states, workers move others
 
@@ -65,7 +67,7 @@ The models for proofreading and embedding can run on another machine than the AP
 
 ### Answering and submitting
 
-The expert's draft lives in `answer_drafts`, apart from the assignment row, because autosave overwrites it. Each save carries the version it is based on; a stale version gives 409 `draft_conflict`, which protects against a second browser tab. Saving a draft is lenient about completeness so that questions can be answered in any order; submitting checks everything. The submission is a separate `submissions` row, frozen (the model docstring says a database trigger rejects updates), and it stores the hash of the vignette version the answers refer to.
+The expert's draft lives in `answer_drafts`, apart from the assignment row, because autosave overwrites it. Each save carries the version it is based on; a stale version gives 409 `draft_conflict`, which protects against a second browser tab. Saving a draft is lenient about completeness so that questions can be answered in any order; submitting checks everything. The submission is a separate `submissions` row, frozen (the model docstring says a database trigger rejects updates), and it stores the hash of the vignette text the answers refer to.
 
 ### Proofreading and the author's check
 
@@ -75,7 +77,7 @@ In `proofread_check` the author edits the proofread text and the links. Submitti
 
 ### Peer review
 
-Reading a colleague's answers colours one's own, and the code treats that as the central constraint of the review. Every active expert may read a submission under review, except its author and anyone who still has to answer the vignette (on any version). The rule is checked on each request instead of being fixed at submission, so an expert who joins later sees the review as well. Reading is explicit: a reviewer opens the review before any text is sent, and the `review_participants` row this creates excludes them from being assigned that vignette later (`reviewer_contaminated`). A `GET` therefore never causes the exclusion by itself.
+Reading a colleague's answers colours one's own, and the code treats that as the central constraint of the review. Every active expert may read a submission under review, except its author and anyone who still has to answer that vignette. The rule is checked on each request instead of being fixed at submission, so an expert who joins later sees the review as well. Reading is explicit: a reviewer opens the review before any text is sent, and the `review_participants` row this creates excludes them from being assigned that vignette later (`reviewer_contaminated`). A `GET` therefore never causes the exclusion by itself.
 
 Reviewers and others discuss and vote, but the decision is the admin's. Votes are advisory and can be changed until the review closes. A vote carries the round the reviewer looked at, and a vote for an answer that has since been edited is refused (`stale_round`) instead of landing on text nobody read. Comments are never edited, because decisions rest on what was said. Only reviewers take a stance on a comment, since the author taking a side on their own work would be a vote for it.
 
@@ -83,7 +85,15 @@ The admin decides each answer exactly once. An approval is recorded with a hash 
 
 ### Processing and ingestion
 
-The `process` job builds a findings record from the submission and the approved answers' final lines, writes the knowledge units with status `approved`, and the transition moves the assignment to `ingesting`. Nobody reads the units before ingestion, according to the handler's docstring. The `ingest` job embeds the units in its preparation, then writes them into the retrieval tables and sets their status to `ingested`, and the assignment reaches the terminal state `ingested`. The admin can inspect how the approved answers were filed through the findings view, which the author never sees.
+The `process` job builds a findings record from the submission and the approved answers' final lines, writes the knowledge units with status `approved`, and the transition moves the assignment to `ingesting`. Nobody reads the units before ingestion, according to the handler's docstring. The `ingest` job embeds the units in its preparation, then writes them into the retrieval tables and sets their status to `ingested`, and the assignment reaches the state `ingested`. The admin can inspect how the approved answers were filed through the findings view, which the author never sees.
+
+### Revising knowledge in the base
+
+The admin can send answers that are already in the knowledge base back to their author (`POST /assignments/{id}/revise`, `knowledge/revision.py`), with a comment on at least one answer. `review_round` goes up, the assignment goes back to `proofread_check`, and the new round starts from the text and links of the round in the base (`ingested_round`), not from the last one, which may have been discarded. From there the round takes the whole usual path: the author's check, the review, a decision on each answer, cutting into units and ingestion.
+
+Until the new round is ingested, the knowledge base keeps the earlier one: the units of round `ingested_round` stay `ingested` and the `chips` tables don't change, so retrieval never sees the expert's knowledge missing or twice. `ingest.load` reads the units of the current round only. Ingestion writes the new round by replacing the whole session in `chips` in one transaction, under the same advisory lock, and `revision.supersede` then marks the earlier round's units `superseded`. Each points (`superseded_by`) at the new round's unit on the same citation (the `case` unit at the `case` unit), or at nothing when the new round no longer cites it. A `knowledge_revised` event records how many units were unchanged, replaced, dropped and added.
+
+While this goes on, the assignment is in a revision (`Assignment.in_revision`: `ingested_round` is set and the state isn't `ingested`). Then `cancel` and rejecting every answer don't lead to `cancelled` or `rejected`, which would leave knowledge in the base from an assignment that no longer exists. They end the revision with `discard_revision`, and the assignment is `ingested` again with the earlier round in the base. `allowed_actions` then shows `discard_revision` in place of `cancel`. Withdrawing an expert's knowledge also discards their revisions in `proofread_check` and `peer_review`. While a revision is being cut or ingested, the withdrawal refuses (`revision_in_progress`), since the ingestion would put the knowledge back.
 
 ## Constraints and trade-offs
 
@@ -93,6 +103,8 @@ The `process` job builds a findings record from the submission and the approved 
 - Review access is evaluated on every request and reading is recorded explicitly. The price is an extra `review/open` step for reviewers, and that an expert who opened a review of a vignette cannot be assigned that vignette.
 - Approval is tied to a content hash and a vote to a round. The price is that an edit after a change request restarts discussion and voting in the new round.
 - The number of reviewers per assignment is not limited in the reviewed modules.
+- A revision takes the full path, also for unchanged answers. The cost is a second review and decision, but every decision is bound to the hash of what goes into the base.
+- `AnswerFindings` is one record per assignment, overwritten when a new round is cut. The cost is that a superseded unit's view no longer shows which questions its sentences belonged to.
 
 ## Related pages
 
@@ -109,7 +121,8 @@ The `process` job builds a findings record from the submission and the approved 
 - `backend/app/assignments/state_machine.py` - transition table, single writer, job queuing, compute check
 - `backend/app/assignments/states.py` - states, job states, terminal states and the polling comment
 - `backend/app/assignments/service.py` - assigning, contamination check, drafts, submit, retry, timeline views
-- `backend/app/assignments/models.py` - draft and submission tables, partial unique index on active assignments
+- `backend/app/assignments/models.py` - draft and submission tables, partial unique index on active assignments, `ingested_round` and `in_revision`
+- `backend/app/knowledge/revision.py` - revision, discarding a revision, superseding the earlier round's units
 - `backend/app/assignments/answers.py` - lenient draft checks and strict submission checks
 - `backend/app/jobs/queue.py` - claim query, lease and attempts
 - `backend/app/jobs/worker.py` - prepare/handler split, heartbeat, retry and failure paths

@@ -9,7 +9,7 @@ from api_helpers import (
     admin_api,
     assign,
     expert_api,
-    published_version,
+    published_vignette,
     vignette_body,
 )
 from sqlalchemy import select
@@ -19,13 +19,6 @@ from app.auth import service as auth_service
 from app.core.db import session_factory
 from app.core.security import verify_password
 from app.users.models import User
-
-CONTENT_FIELDS = ("text", "framing", "q4_whatif", "patient_summary", "design")
-
-
-def content() -> dict:
-    return {k: v for k, v in vignette_body().items() if k in CONTENT_FIELDS}
-
 
 # --- who may call what -------------------------------------------------------------------------
 
@@ -49,11 +42,12 @@ async def test_more_routes_are_for_the_admin_only(method, path):
 UNKNOWN = [
     ("PATCH", "/users/{id}", {"display_name": "New"}),
     ("POST", "/users/{id}/invite", None),
-    ("POST", "/vignettes/{id}/versions", content),
-    ("PATCH", "/vignette-versions/{id}", {"text": "New text."}),
-    ("POST", "/vignette-versions/{id}/publish", None),
-    ("POST", "/vignette-versions/{id}/retire", None),
-    ("POST", "/vignette-versions/{id}/assignments", {"expert_ids": [str(uuid4())]}),
+    ("GET", "/vignettes/{id}", None),
+    ("PATCH", "/vignettes/{id}", {"text": "New text."}),
+    ("POST", "/vignettes/{id}/publish", None),
+    ("POST", "/vignettes/{id}/retire", None),
+    ("POST", "/vignettes/{id}/duplicate", None),
+    ("POST", "/vignettes/{id}/assignments", {"expert_ids": [str(uuid4())]}),
     ("GET", "/assignments/{id}", None),
     ("GET", "/assignments/{id}/submission", None),
     ("GET", "/assignments/{id}/events", None),
@@ -80,7 +74,7 @@ async def test_an_admin_asking_for_something_that_does_not_exist_gets_a_404(meth
         "/assignments?limit=0",
         "/assignments?limit=501",
         "/assignments?offset=-1",
-        "/assignments?vignette_version_id=nope",
+        "/assignments?vignette_id=nope",
     ],
 )
 async def test_a_malformed_path_or_query_is_a_422_not_a_crash(path):
@@ -92,7 +86,7 @@ async def test_a_malformed_path_or_query_is_a_422_not_a_crash(path):
 
 async def test_the_list_can_be_filtered_by_state_and_paged():
     admin = await admin_api()
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     experts = [await expert_api(f"e{n}@example.com") for n in range(3)]
     ids = await assign(admin, version, *experts)
     await experts[0].ok("POST", f"/assignments/{ids[0]}/start")
@@ -115,7 +109,7 @@ async def test_the_list_can_be_filtered_by_state_and_paged():
 
 async def test_the_submission_and_the_findings_do_not_exist_before_they_are_made():
     admin = await admin_api()
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     expert = await expert_api("e@example.com")
     (assignment_id,) = await assign(admin, version, expert)
     await expert.ok("POST", f"/assignments/{assignment_id}/start")
@@ -130,15 +124,11 @@ async def test_the_submission_and_the_findings_do_not_exist_before_they_are_made
 async def test_a_draft_cannot_be_retired():
     admin = await admin_api()
     vignette = await admin.ok("POST", "/vignettes", 201, json=vignette_body())
-    version_id = vignette["versions"][0]["id"]
-    await admin.fails(
-        "POST", f"/vignette-versions/{version_id}/retire", 409, "version_not_published"
-    )
-    await admin.ok("POST", f"/vignette-versions/{version_id}/publish")
-    await admin.ok("POST", f"/vignette-versions/{version_id}/retire")
-    await admin.fails(
-        "POST", f"/vignette-versions/{version_id}/retire", 409, "version_not_published"
-    )
+    vignette_id = vignette["id"]
+    await admin.fails("POST", f"/vignettes/{vignette_id}/retire", 409, "vignette_not_published")
+    await admin.ok("POST", f"/vignettes/{vignette_id}/publish")
+    await admin.ok("POST", f"/vignettes/{vignette_id}/retire")
+    await admin.fails("POST", f"/vignettes/{vignette_id}/retire", 409, "vignette_not_published")
 
 
 # --- accounts ----------------------------------------------------------------------------------

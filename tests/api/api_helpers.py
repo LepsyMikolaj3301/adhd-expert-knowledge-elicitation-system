@@ -18,13 +18,10 @@ VIGNETTE_TEXT = f"{CUE} and then {CONFOUNDER}. {FILLER}"
 DESIGN_SECRET = "planted-design-secret"
 WHATIF = "the-whatif-secret happened earlier that day"
 
-_counter = {"n": 0}
 
-
-def vignette_body(code: str | None = None, **overrides: Any) -> dict[str, Any]:
-    _counter["n"] += 1
+def vignette_body(**overrides: Any) -> dict[str, Any]:
+    """A new vignette's content. The server gives the code."""
     body: dict[str, Any] = {
-        "code": code or f"V{_counter['n'] + 100:03d}",
         "text": VIGNETTE_TEXT,
         "framing": "personal_journal",
         "q4_whatif": WHATIF,
@@ -92,16 +89,15 @@ async def expert_api(email: str) -> Api:
     return await login_as(Role.EXPERT, email)
 
 
-async def published_version(admin: Api, **overrides: Any) -> dict[str, Any]:
+async def published_vignette(admin: Api, **overrides: Any) -> dict[str, Any]:
     vignette = await admin.ok("POST", "/vignettes", 201, json=vignette_body(**overrides))
-    version = vignette["versions"][0]
-    return await admin.ok("POST", f"/vignette-versions/{version['id']}/publish")
+    return await admin.ok("POST", f"/vignettes/{vignette['id']}/publish")
 
 
-async def assign(admin: Api, version: dict[str, Any], *experts: Api) -> list[str]:
+async def assign(admin: Api, vignette: dict[str, Any], *experts: Api) -> list[str]:
     created = await admin.ok(
         "POST",
-        f"/vignette-versions/{version['id']}/assignments",
+        f"/vignettes/{vignette['id']}/assignments",
         201,
         json={"expert_ids": [expert.user_id for expert in experts]},
     )
@@ -192,7 +188,7 @@ async def to_review(expert: Api, assignment_id: str) -> dict[str, Any]:
 
 async def reach_review(admin: Api, *experts: Api) -> tuple[list[str], dict[str, Any]]:
     """Assign one published version to the experts, then take each one up to review."""
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     ids = await assign(admin, version, *experts)
     for expert, assignment_id in zip(experts, ids, strict=True):
         await answer_and_submit(expert, assignment_id)
@@ -220,7 +216,7 @@ async def two_experts():
     """e1 and e2 have both finished, so both are in review and each can read the other's."""
     admin = await admin_api()
     e1, e2 = await expert_api("e1@example.com"), await expert_api("e2@example.com")
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     first, second = await assign(admin, version, e1, e2)
     await answer_and_submit(e1, first)
     await to_review(e1, first)

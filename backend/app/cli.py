@@ -5,6 +5,14 @@ python -m app.cli export-openapi --out ../frontend/openapi.json
 python -m app.cli import-vignettes --dir DIR --whatifs FILE --admin-email a@example.com
     Loads the V*.json files in DIR as drafts, with the what-ifs from FILE ({"V001": "..."}).
     All or nothing; codes that already exist are skipped. Drafts still have to be published.
+python -m app.cli delete-vignette CODE [--yes]
+    Deletes a vignette with its assignments and everything on them (answers, reviews, jobs).
+    Refuses one whose knowledge is in the knowledge base. Without --yes, only says what it would
+    delete and changes nothing.
+python -m app.cli erase-expert EMAIL [--yes]
+    Erases an expert (GDPR): withdraws their knowledge, deletes their assignments with everything
+    on them and their comments and votes on colleagues' answers, and strips the account down to
+    its pseudonym. Without --yes, only says what it would erase and changes nothing.
 python -m app.cli recompute-agreement
     Rebuilds the groups of experts who marked the same passage (chips.fragment_groups) for every
     vignette version. Ingestion and removal keep them up to date; this fills in older data.
@@ -26,8 +34,10 @@ from app.core.errors import DomainError, invalid
 from app.knowledge.agreement import recompute_all
 from app.knowledge.ingest import BM25_LOCK
 from app.main import create_app
+from app.users.erasure import Erased, erase_expert
 from app.users.models import Role, User
 from app.users.service import create_user
+from app.vignettes.deletion import Deleted, delete_vignette
 from app.vignettes.importing import ImportResult, import_vignettes, read_whatifs
 
 
@@ -58,6 +68,53 @@ async def _recompute_agreement() -> int:
         groups = await recompute_all(db)
         await db.commit()
         return groups
+
+
+async def _delete_vignette(code: str, commit: bool) -> Deleted:
+    async with session_factory()() as db:
+        deleted = await delete_vignette(db, code)
+        if commit:
+            await db.commit()
+        else:
+            await db.rollback()
+        return deleted
+
+
+def _run_delete_vignette(args: argparse.Namespace) -> int:
+    try:
+        deleted = asyncio.run(_delete_vignette(args.code, args.yes))
+    except DomainError as exc:
+        print(exc.message, file=sys.stderr)
+        return 1
+    what = f"{deleted.code} with {deleted.assignments} assignment(s)"
+    print(f"Deleted {what}" if args.yes else f"Would delete {what}. Run again with --yes.")
+    return 0
+
+
+async def _erase_expert(email: str, commit: bool) -> Erased:
+    async with session_factory()() as db:
+        erased = await erase_expert(db, email)
+        if commit:
+            await db.commit()
+        else:
+            await db.rollback()
+        return erased
+
+
+def _run_erase_expert(args: argparse.Namespace) -> int:
+    try:
+        erased = asyncio.run(_erase_expert(args.email, args.yes))
+    except DomainError as exc:
+        print(exc.message, file=sys.stderr)
+        return 1
+    what = (
+        f"{erased.pseudonym}: {erased.assignments} assignment(s), "
+        f"{erased.units_withdrawn} unit(s) withdrawn from the knowledge base, "
+        f"{erased.comments_deleted} comment(s) on colleagues' answers deleted and "
+        f"{erased.comments_blanked} with replies blanked"
+    )
+    print(f"Erased {what}" if args.yes else f"Would erase {what}. Run again with --yes.")
+    return 0
 
 
 def openapi_json() -> str:
@@ -115,6 +172,12 @@ def main(argv: list[str] | None = None) -> int:
     importing.add_argument("--dir", type=Path, required=True)
     importing.add_argument("--whatifs", type=Path, required=True)
     importing.add_argument("--admin-email", required=True)
+    deleting = commands.add_parser("delete-vignette")
+    deleting.add_argument("code")
+    deleting.add_argument("--yes", action="store_true")
+    erasing = commands.add_parser("erase-expert")
+    erasing.add_argument("email")
+    erasing.add_argument("--yes", action="store_true")
     commands.add_parser("recompute-agreement")
     args = parser.parse_args(argv)
 
@@ -123,6 +186,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "import-vignettes":
         return _run_import(args)
+    if args.command == "delete-vignette":
+        return _run_delete_vignette(args)
+    if args.command == "erase-expert":
+        return _run_erase_expert(args)
     if args.command == "recompute-agreement":
         print(f"{asyncio.run(_recompute_agreement())} groups")
         return 0

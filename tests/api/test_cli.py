@@ -5,8 +5,18 @@ import json
 from pathlib import Path
 
 import pytest
-from api_helpers import CUE, PASSWORD, VIGNETTE_TEXT, Api, admin_api, expert_api
+from api_helpers import (
+    CUE,
+    PASSWORD,
+    VIGNETTE_TEXT,
+    Api,
+    admin_api,
+    expert_api,
+    two_experts,
+    vignette_body,
+)
 from sqlalchemy import func, select
+from test_api_pipeline import ingested_single
 
 from app import cli
 from app.audit.models import AuditEvent
@@ -108,19 +118,20 @@ async def test_import_creates_drafts_that_ask_all_six_questions(tmp_path, capsys
     listed = await admin.ok("GET", "/vignettes")
     assert [v["code"] for v in listed] == ["V001", "V002"]
     for vignette in listed:
-        [version] = vignette["versions"]
-        assert version["status"] == "draft"
-        assert version["version"] == 1
-        assert version["q4_whatif"] == f"the writer did {vignette['code']}"
-        assert version["design"]["origin"] == "llm"
-        assert version["text"] == VIGNETTE_TEXT
+        assert vignette["status"] == "draft"
+        assert vignette["q4_whatif"] == f"the writer did {vignette['code']}"
+        assert vignette["design"]["origin"] == "llm"
+        assert vignette["text"] == VIGNETTE_TEXT
+    # A vignette made in the app afterwards follows the imported codes.
+    made = await admin.ok("POST", "/vignettes", 201, json=vignette_body())
+    assert made["code"] == "V003"
     async with session_factory()() as db:
         events = await db.scalar(
             select(func.count())
             .select_from(AuditEvent)
             .where(AuditEvent.action == "vignette_created")
         )
-    assert events == 2
+    assert events == 3, "two imported, one made in the app"
     assert "V001" in capsys.readouterr().out
 
 
@@ -190,10 +201,72 @@ async def test_the_chip_vignettes_import_with_their_what_ifs(capsys):
     listed = await admin.ok("GET", "/vignettes")
     assert len(listed) == 14
     for vignette in listed:
-        [version] = vignette["versions"]
-        assert version["q4_whatif"]
+        assert vignette["q4_whatif"]
     # The A/B pair keeps its design: the same what-if, and arm B still says what it changes.
-    by_code = {v["code"]: v["versions"][0] for v in listed}
+    by_code = {v["code"]: v for v in listed}
     assert by_code["V013"]["variant"]["arm"] == "A"
     assert by_code["V014"]["variant"]["change"]
     assert by_code["V013"]["q4_whatif"] == by_code["V014"]["q4_whatif"]
+
+
+# --- delete-vignette ---------------------------------------------------------------------------
+
+
+async def _delete(*args: str) -> int:
+    return await asyncio.to_thread(cli.main, ["delete-vignette", *args])
+
+
+async def _vignette_count() -> int:
+    async with session_factory()() as db:
+        return await db.scalar(select(func.count()).select_from(Vignette)) or 0
+
+
+async def _only_code() -> str:
+    async with session_factory()() as db:
+        return await db.scalar(select(Vignette.code))
+
+
+async def _in_review_with_comment():
+    """A vignette whose answers are in review, with a reviewer's comment and vote on them."""
+    admin, e1, _, _, second = await two_experts()
+    await e1.ok("POST", f"/assignments/{second}/review/open", 204)
+    await e1.ok(
+        "POST",
+        f"/assignments/{second}/answers/Q1/comments",
+        201,
+        json={"body": "Look again at this.", "stance": "question"},
+    )
+    await e1.ok(
+        "PUT", f"/assignments/{second}/answers/Q1/vote", json={"vote": "approve", "review_round": 1}
+    )
+    return admin, await _only_code()
+
+
+async def test_without_yes_nothing_is_deleted(capsys):
+    _, code = await _in_review_with_comment()
+    assert await _delete(code) == 0
+    assert "Would delete" in capsys.readouterr().out
+    assert await _vignette_count() == 1
+
+
+async def test_a_vignette_in_review_is_deleted_with_everything_on_it(capsys):
+    _, code = await _in_review_with_comment()
+    assert await _delete(code, "--yes") == 0
+    assert "2 assignment(s)" in capsys.readouterr().out
+    assert await _vignette_count() == 0
+    async with session_factory()() as db:
+        events = list(
+            await db.scalars(select(AuditEvent).where(AuditEvent.action == "vignette_deleted"))
+        )
+    assert [e.meta["code"] for e in events] == [code]
+
+
+async def test_a_vignette_with_knowledge_in_the_base_is_refused(models, capsys):
+    await ingested_single(models)
+    assert await _delete(await _only_code(), "--yes") == 1
+    assert "Withdraw it first" in capsys.readouterr().err
+    assert await _vignette_count() == 1
+
+
+async def test_an_unknown_code_is_reported(capsys):
+    assert await _delete("V999", "--yes") == 1

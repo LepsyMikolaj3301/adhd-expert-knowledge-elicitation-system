@@ -9,7 +9,7 @@ from api_helpers import (
     assign,
     decide_all,
     expert_api,
-    published_version,
+    published_vignette,
     run_jobs,
     to_review,
 )
@@ -32,7 +32,7 @@ async def _refit_jobs() -> list[Job]:
 
 
 async def _ingest(admin, expert) -> str:
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, assignment_id)
     await to_review(expert, assignment_id)
     await decide_all(admin, assignment_id)

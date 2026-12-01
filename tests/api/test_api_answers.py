@@ -18,7 +18,7 @@ from api_helpers import (
     decide_all,
     expert_api,
     highlight,
-    published_version,
+    published_vignette,
     run_jobs,
     save,
     to_review,
@@ -33,7 +33,7 @@ from app.knowledge.models import KnowledgeUnit
 async def _started(**version_overrides):
     admin = await admin_api()
     expert = await expert_api("e@example.com")
-    version = await published_version(admin, **version_overrides)
+    version = await published_vignette(admin, **version_overrides)
     [assignment_id] = await assign(admin, version, expert)
     await expert.ok("POST", f"/assignments/{assignment_id}/start")
     return admin, expert, assignment_id
@@ -118,7 +118,7 @@ async def test_simultaneous_autosaves_never_lose_a_conflict():
 async def test_draft_needs_in_progress():
     admin = await admin_api()
     expert = await expert_api("e@example.com")
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     [assignment_id] = await assign(admin, version, expert)
     await expert.fails(
         "PUT",
@@ -305,7 +305,7 @@ async def test_the_submission_keeps_citations_and_chips():
 async def test_units_show_quotes_instead_of_chip_tokens():
     admin = await admin_api()
     expert = await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     answers = {**FULL_PAYLOAD["answers"], "Q5": f"⟦h1⟧ {Q5_ANSWER}"}
     await answer_and_submit(expert, assignment_id, {**FULL_PAYLOAD, "answers": answers})
     await to_review(expert, assignment_id)
@@ -318,16 +318,16 @@ async def test_units_show_quotes_instead_of_chip_tokens():
     assert f"Q5: «I reorganised my entire desk instead of starting…» {Q5_ANSWER}" in text
 
 
-async def test_the_admin_can_list_the_assignments_of_one_version():
+async def test_the_admin_can_list_the_assignments_of_one_vignette():
     admin = await admin_api()
     expert = await expert_api("e@example.com")
-    first = await published_version(admin)
-    second = await published_version(admin)
+    first = await published_vignette(admin)
+    second = await published_vignette(admin)
     [wanted] = await assign(admin, first, expert)
     await assign(admin, second, expert)
-    rows = await admin.ok("GET", "/assignments", params={"vignette_version_id": first["id"]})
+    rows = await admin.ok("GET", "/assignments", params={"vignette_id": first["id"]})
     assert [row["id"] for row in rows] == [wanted]
-    assert rows[0]["vignette_version_id"] == first["id"]
+    assert rows[0]["vignette_id"] == first["id"]
 
 
 async def test_q1_asks_for_fragments_in_either_direction():
@@ -396,7 +396,7 @@ async def test_expert_list_keeps_a_stable_order():
     admin = await admin_api()
     expert = await expert_api("e@example.com")
     for _ in range(4):
-        await assign(admin, await published_version(admin), expert)
+        await assign(admin, await published_vignette(admin), expert)
     first = await expert.ok("GET", "/assignments")
     assert len(first) == 4
     await expert.ok("POST", f"/assignments/{first[2]['id']}/start")

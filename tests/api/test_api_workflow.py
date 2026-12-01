@@ -13,7 +13,7 @@ from api_helpers import (
     assign,
     decide_all,
     expert_api,
-    published_version,
+    published_vignette,
     reach_review,
     run_jobs,
 )
@@ -63,7 +63,7 @@ EVERY_ANSWER = ("Q1", "Q2", "Q3", "Q4", "Q5")
 
 async def test_full_path_with_admin_approval_alone():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     [assignment_id] = await assign(admin, version, expert)
     assert await _state(expert, assignment_id) == "assigned"
 
@@ -99,7 +99,7 @@ async def test_full_path_with_admin_approval_alone():
 
 async def test_the_proofread_check_waits_for_the_author():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, assignment_id)
     await run_jobs()
     assert await run_jobs() == 0, "nothing runs while the author checks"
@@ -113,7 +113,7 @@ async def test_the_proofread_check_waits_for_the_author():
 
 async def test_failed_job_retries_then_fails_and_admin_retry_recovers(monkeypatch, caplog):
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, assignment_id)
 
     calls = {"n": 0}
@@ -179,7 +179,7 @@ async def test_ingestion_failure_and_retry(monkeypatch):
 
 async def test_two_workers_never_run_the_same_job(monkeypatch):
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, assignment_id)
     calls = {"n": 0}
 
@@ -196,7 +196,7 @@ async def test_two_workers_never_run_the_same_job(monkeypatch):
 
 async def test_job_of_a_crashed_worker_is_retried_after_its_lease(monkeypatch):
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, assignment_id)
     async with session_factory()() as db:
         await db.execute(
@@ -217,7 +217,7 @@ async def test_job_of_a_crashed_worker_is_retried_after_its_lease(monkeypatch):
 
 async def test_crashing_on_the_last_attempt_fails_the_job():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, assignment_id)
     async with session_factory()() as db:
         await db.execute(
@@ -242,7 +242,7 @@ async def _until(condition, seconds: float = 5.0) -> None:
 
 async def test_the_worker_survives_a_database_outage_and_resumes(monkeypatch, caplog):
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, assignment_id)
     monkeypatch.setattr(worker, "POLL_SECONDS", 0.01)
 
@@ -371,8 +371,8 @@ async def test_two_admins_deciding_at_once_only_one_wins():
 
 async def test_assignment_rules():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    version = await published_version(admin)
-    url = f"/vignette-versions/{version['id']}/assignments"
+    version = await published_vignette(admin)
+    url = f"/vignettes/{version['id']}/assignments"
     await admin.fails("POST", url, 422, "invalid_assignee", json={"expert_ids": [admin.user_id]})
     [assignment_id] = await assign(admin, version, expert)
     await admin.fails("POST", url, 409, "already_assigned", json={"expert_ids": [expert.user_id]})
@@ -384,7 +384,7 @@ async def test_assignment_rules():
 
 async def test_cancel_is_admin_only_and_only_before_submission():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await expert.fails("POST", f"/assignments/{assignment_id}/cancel", 403, "forbidden")
     await answer_and_submit(expert, assignment_id)
     await admin.fails("POST", f"/assignments/{assignment_id}/cancel", 409, "illegal_transition")
@@ -409,7 +409,7 @@ async def test_experts_who_may_not_read_get_404_on_everything_about_an_assignmen
     free, midcase = await expert_api("f@example.com"), await expert_api("m@example.com")
     [in_review], version = await reach_review(admin, author)
     await assign(admin, version, midcase)
-    [not_yet] = await assign(admin, await published_version(admin), author)
+    [not_yet] = await assign(admin, await published_vignette(admin), author)
 
     async def refused(stranger, assignment_id):
         for suffix in ASSIGNMENT_READS:
@@ -585,7 +585,7 @@ async def test_author_timeline_hides_the_discussion_and_no_event_holds_text():
 
 async def test_allowed_actions_in_the_lists():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     assert (await expert.ok("GET", "/assignments"))[0]["allowed_actions"] == ["start"]
     assert (await admin.ok("GET", "/assignments"))[0]["allowed_actions"] == ["cancel"]
     await expert.ok("POST", f"/assignments/{assignment_id}/start")
@@ -600,7 +600,7 @@ async def test_allowed_actions_in_the_lists():
 
 async def test_list_says_when_a_job_is_running():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, assignment_id)
     [row] = await expert.ok("GET", "/assignments")
     assert (row["state"], row["job_running"]) == ("proofreading", True)
@@ -623,7 +623,7 @@ async def test_the_admin_sees_the_patient_text_and_can_cancel_a_case_in_review()
 async def test_a_pseudonym_card_shows_the_admin_more_than_anyone_else():
     admin, expert = await admin_api(), await expert_api("who@example.com")
     other = await expert_api("other@example.com")
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     await assign(admin, version, expert)
     full = await admin.ok("GET", f"/users/by-pseudonym/{expert.pseudonym}")
     assert full["display_name"] and full["cases"]["open"] == 1

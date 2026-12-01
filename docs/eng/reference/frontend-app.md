@@ -160,14 +160,14 @@ Error body handling: when the response body is JSON with string `code` and `mess
 | `LoginView` | Email and password form; calls `auth.login`, then goes to `safeNextPath(route.query.next)`. |
 | `AcceptInviteView` | Checks the invite token on mount, shows no form for a dead link, and sets the password through `auth.acceptInvite`, then goes home. |
 | `HomeView` | Next cases, reviews waiting, recent reviews and the activity feed from `useHomeStore`; retry button for failed jobs; admin system status panel; section cards. |
-| `AssignmentsView` | Assignment list with filters on status, expert and case; admin actions retry and cancel; create-assignment dialog; expert action labels. |
+| `AssignmentsView` | Assignment list with filters on status, expert and case; admin actions retry, cancel, revise knowledge in the base and discard a revision; create-assignment dialog; expert action labels. |
 | `AnswerView` | The answering screen for one assignment: steps, quotes with directions, proofreading step, submit. Uses `useAnswerDraft`; warns on `beforeunload` while the draft is not saved. |
 | `IntroView` | The instructions page; "continue" calls `acknowledgeIntro` and goes to `next` or `/assignments`. |
 | `AboutView` | The About page built from `HOME`, `INTRO`, `CASES_INTRO` and `REVIEWS_INTRO`; expert and admin see different sections. |
 | `ReviewsView` | Review list with an Open/Closed toggle and filters on case and author. Experts see groups (waiting for the vote, voted, own submissions); admins see one list, oldest first. |
 | `ReviewView` | One review: answers, quotes, discussion, votes, decisions; shows a gate when the server answers `review_not_opened`. |
-| `AdminVignettesView` | Admin table of vignettes with latest version, status and word count. |
-| `VignetteEditView` | Admin form to create a vignette or edit a draft version; read-only for a version that is not a draft; uses `admin/vignetteForm.ts`. |
+| `AdminVignettesView` | Admin table of vignettes with status and word count. |
+| `VignetteEditView` | Admin form to create a vignette or edit a draft; published and retired ones are read-only. The server gives the code on saving. "Duplicate as new vignette" makes a copy with a new code and opens it; uses `admin/vignetteForm.ts`. |
 | `ExpertsView` | Admin user list; invite, re-invite, rename, activate and deactivate. The invite link is shown once; leaving the page asks for confirmation. |
 | `KnowledgeView` | Two tabs, Units and Test search, selected by the `tab` query parameter (`search`, otherwise units). |
 | `AccountView` | Name, email, role and pseudonym; sign-out button. |
@@ -187,7 +187,7 @@ Error body handling: when the response body is JSON with string `code` and `mess
 | `NEWS_STEP` | 5 | `views/HomeView.vue` | Feed items shown first and added per "Show more". |
 | `SHOWN` | 3 | `views/HomeView.vue` | Items shown in the next-cases, reviews-waiting and recent-reviews lists. |
 
-`VignetteEditView` also sets `maxlength` attributes of 32, 64, 600, 20000 and 1000 characters on its inputs (`VignetteEditView.vue:289-371`).
+`VignetteEditView` also sets `maxlength` attributes on its inputs (`VignetteEditView.vue`).
 
 ## Vignette form helpers (`admin/vignetteForm.ts`)
 

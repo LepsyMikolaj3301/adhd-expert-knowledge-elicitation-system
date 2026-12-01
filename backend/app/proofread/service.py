@@ -29,9 +29,9 @@ from app.proofread.schemas import (
 )
 from app.settings import settings
 from app.users.models import User
-from app.vignettes.models import VignetteVersion
+from app.vignettes.models import CHIPS_VIGNETTE_VERSION, Vignette
 from app.vignettes.questions import QUESTION_IDS, QUESTIONS, QuestionId, render_question
-from app.vignettes.service import version_and_code
+from app.vignettes.service import get_vignette
 
 # --- reading --------------------------------------------------------------------------------
 
@@ -88,7 +88,7 @@ def line_views(lines: list[dict]) -> list[AnswerLine]:
 def _view(
     assignment: Assignment,
     actor: Actor,
-    version: VignetteVersion,
+    vignette: Vignette,
     round_: ProofreadRound,
     rows: list[AnswerRevision],
 ) -> ProofreadView:
@@ -109,7 +109,7 @@ def _view(
         items=[
             ProofreadItem(
                 question_id=row.question_id,
-                question=render_question(QUESTIONS[row.question_id], version.q4_whatif),
+                question=render_question(QUESTIONS[row.question_id], vignette.q4_whatif),
                 original=row.original,
                 proposed=row.proposed,
                 final=row.final,
@@ -132,9 +132,9 @@ async def view(
     round_ = await get_round(db, assignment.id, wanted)
     if round_ is None:
         raise not_found("Proofread")
-    version, _ = await version_and_code(db, assignment.vignette_version_id)
+    vignette = await get_vignette(db, assignment.vignette_id)
     rows = await revisions(db, assignment.id, wanted)
-    return _view(assignment, actor, version, round_, rows)
+    return _view(assignment, actor, vignette, round_, rows)
 
 
 # --- the author's edits ---------------------------------------------------------------------
@@ -182,7 +182,7 @@ async def save(
             "These answers were saved elsewhere. Reload them before continuing.",
             details={"current_version": round_.version},
         )
-    version, _ = await version_and_code(db, assignment.vignette_version_id)
+    vignette = await get_vignette(db, assignment.vignette_id)
     rows = await revisions(db, assignment.id, assignment.review_round)
     by_question = {row.question_id: row for row in rows}
     if unknown := [q for q in [*body.answers, *body.overrides] if q not in by_question]:
@@ -199,13 +199,13 @@ async def save(
         overrides = body.overrides.get(row.question_id, {})
         row.final = text
         if findings.is_filed(row.question_id):
-            row.lines = links.relink(row.lines, text, overrides, highlights, version.text)
+            row.lines = links.relink(row.lines, text, overrides, highlights, vignette.text)
     round_.highlights = highlights
     filed = {row.question_id: row.lines for row in rows if findings.is_filed(row.question_id)}
     round_.flags = findings.check(highlights, links.as_sentences(filed))
     round_.version += 1
     round_.updated_at = utcnow()
-    return _view(assignment, actor, version, round_, rows)
+    return _view(assignment, actor, vignette, round_, rows)
 
 
 async def submit_for_review(
@@ -243,11 +243,16 @@ async def submit_for_review(
 
 
 async def open_next_round(
-    db: AsyncSession, assignment: Assignment, feedback: list[dict[str, str]]
+    db: AsyncSession,
+    assignment: Assignment,
+    feedback: list[dict[str, str]],
+    source_round: int | None = None,
 ) -> None:
-    """The admin sent the answers back: a new round starts from the last one's text and links.
-    `assignment.review_round` is already the new round."""
-    previous = await get_round(db, assignment.id, assignment.review_round - 1)
+    """The admin sent the answers back: a new round starts from the text and links of
+    `source_round`, the last one by default. A revision starts from the ingested round, which a
+    discarded revision may not be. `assignment.review_round` is already the new round."""
+    source = source_round or assignment.review_round - 1
+    previous = await get_round(db, assignment.id, source)
     assert previous is not None
     db.add(
         ProofreadRound(
@@ -266,7 +271,7 @@ async def open_next_round(
     rows = await db.scalars(
         select(AnswerRevision).where(
             AnswerRevision.assignment_id == assignment.id,
-            AnswerRevision.review_round == assignment.review_round - 1,
+            AnswerRevision.review_round == source,
         )
     )
     db.add_all(
@@ -294,11 +299,11 @@ async def prepare(assignment_id: UUID) -> dict[str, Any]:
         assignment = await db.get(Assignment, assignment_id)
         submission = await db.get(Submission, assignment_id)
         assert assignment is not None and submission is not None
-        version, code = await version_and_code(db, assignment.vignette_version_id)
-        payload, vignette = submission.payload, version.text
-        q4_whatif = version.q4_whatif
+        source = await get_vignette(db, assignment.vignette_id)
+        payload, vignette, code = submission.payload, source.text, source.code
+        q4_whatif = source.q4_whatif
 
-    response = findings.response_from_submission(payload, code, version.version)
+    response = findings.response_from_submission(payload, code, CHIPS_VIGNETTE_VERSION)
     quotes = {h.chip: h.text for h in response.highlights}
     answers: dict[str, str] = payload.get("answers", {})
     items, passes = [], {}

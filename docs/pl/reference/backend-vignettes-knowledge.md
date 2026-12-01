@@ -7,7 +7,7 @@ diataxis: reference
 
 Język: **Polski** · [English](../../eng/reference/backend-vignettes-knowledge.md)
 
-`app.vignettes` zawiera teksty winiet pisane przez administratorów, ich wersje i stały zestaw pytań oraz obsługuje endpointy administratora pod `/api/v1/vignettes` i `/api/v1/vignette-versions`. `app.knowledge` dzieli zatwierdzone odpowiedzi na jednostki wiedzy, tworzy ich embeddingi, zapisuje je w schemacie `chips` i obsługuje endpointy administratora pod `/api/v1/knowledge-units`. Oba routery są zamontowane w `backend/app/main.py` pod prefiksem `/api/v1`; każdy poniższy endpoint wymaga użytkownika-administratora (`AdminUser`).
+`app.vignettes` zawiera teksty winiet pisane przez administratorów i stały zestaw pytań oraz obsługuje endpointy administratora pod `/api/v1/vignettes`. Winieta to jeden tekst: szkic można edytować, opublikowanej nie, a zmiana tekstu to nowa winieta (kopia z nowym kodem). `app.knowledge` dzieli zatwierdzone odpowiedzi na jednostki wiedzy, tworzy ich embeddingi, zapisuje je w schemacie `chips` i obsługuje endpointy administratora pod `/api/v1/knowledge-units`. Oba routery są zamontowane w `backend/app/main.py` pod prefiksem `/api/v1`; każdy poniższy endpoint wymaga użytkownika-administratora (`AdminUser`).
 
 Powiązane strony: [przydziały i zadania](backend-assignments-jobs.md), [recenzje](backend-reviews.md), [indeksowanie i korekta](backend-indexing-proofread.md), [wspólne pakiety](packages.md), [wyszukiwanie i indeksowanie](../explanation/retrieval-and-indexing.md), [architektura](../explanation/architecture.md).
 
@@ -18,20 +18,21 @@ Treści błędów używają poniższych kodów. Błędy `invalid(...)` zwracają
 | Metoda i ścieżka | Body / query | Wynik | Błędy |
 |---|---|---|---|
 | `GET /vignettes/questions` | brak | lista `QuestionTemplate` (`id`, `kind`, `text`) dla Q1-Q6; Q4 zachowuje placeholder `{whatif}` | brak poza uwierzytelnieniem |
-| `GET /vignettes` | brak | lista `VignetteAdminView` uporządkowana według `code`; każdy element zawiera wszystkie swoje wersje uporządkowane według numeru wersji | brak poza uwierzytelnieniem |
-| `POST /vignettes` (201) | `VignetteCreate` | `VignetteAdminView` z winietą i wersją 1 jako szkicem; akcja audytu `vignette_created` | 409 `vignette_code_taken`; 422 kody reguł treści |
-| `POST /vignettes/{vignette_id}/versions` (201) | `VersionContent` | `VersionAdminView` z kolejnym numerem wersji, wybieranym pod blokadą wiersza winiety; akcja audytu `version_created` | 404 `not_found`; 422 kody reguł treści |
-| `PATCH /vignette-versions/{version_id}` | `VersionUpdate` | `VersionAdminView`; aktualizacja jest scalana z zapisaną treścią i walidowana ponownie | 409 `version_not_draft`; 422 `validation_error` (details `fields`); 422 kody reguł treści |
-| `POST /vignette-versions/{version_id}/publish` | brak | `VersionAdminView` ze statusem `published` i `published_at`; akcja audytu `version_published` | 409 `version_not_draft`; 422 `word_count_out_of_range`, `summary_missing`, `construct_word_in_text` |
-| `POST /vignette-versions/{version_id}/retire` | brak | `VersionAdminView` ze statusem `retired`; akcja audytu `version_retired`; wstrzymuje nowe przydziały, a już utworzone przydziały działają na tej wersji | 409 `version_not_published` |
+| `GET /vignettes` | brak | lista `VignetteAdminView` uporządkowana według `code` | brak poza uwierzytelnieniem |
+| `POST /vignettes` (201) | `VignetteContent` | `VignetteAdminView`: szkic z kodem z sekwencji `app.vignette_code_seq` (`V001`, `V002`…; numer nigdy nie wraca); akcja audytu `vignette_created`. Klient nie podaje kodu (pole `code` daje 422) | 422 kody reguł treści |
+| `GET /vignettes/{vignette_id}` | brak | `VignetteAdminView` | 404 `not_found` |
+| `PATCH /vignettes/{vignette_id}` | `VignetteUpdate` | `VignetteAdminView`; aktualizacja jest scalana z zapisaną treścią i walidowana ponownie | 409 `vignette_not_draft` (opublikowanej nie edytuje się: trzeba ją skopiować); 422 `validation_error` (details `fields`); 422 kody reguł treści |
+| `POST /vignettes/{vignette_id}/publish` | brak | `VignetteAdminView` ze statusem `published` i `published_at`; akcja audytu `vignette_published` | 409 `vignette_not_draft`; 422 `word_count_out_of_range`, `summary_missing`, `construct_word_in_text` |
+| `POST /vignettes/{vignette_id}/retire` | brak | `VignetteAdminView` ze statusem `retired`; akcja audytu `vignette_retired`; wstrzymuje nowe przydziały, a już utworzone przydziały i wiedza w bazie zostają | 409 `vignette_not_published` |
+| `POST /vignettes/{vignette_id}/duplicate` (201) | brak | `VignetteAdminView`: nowy szkic z treścią kopiowanej winiety i kolejnym kodem; akcja audytu `vignette_duplicated` z `meta.copied_from` | 404 `not_found` |
 
-`publish`, `retire` i `PATCH` blokują wiersz wersji, zanim odczytają jej status.
+`publish`, `retire` i `PATCH` blokują wiersz winiety, zanim odczytają jej status.
 
 ## Winiety: reguły walidacji
 
 ### Reguły treści (`validate_content`)
 
-`validate_content(content: VersionContent) -> None` działa przy tworzeniu, dodawaniu wersji i aktualizacji, w podanej kolejności. Każda porażka to 422 ze stałym kodem.
+`validate_content(content: VignetteContent) -> None` działa przy tworzeniu, kopiowaniu i aktualizacji, w podanej kolejności. Każda porażka to 422 ze stałym kodem.
 
 | Kod | Warunek |
 |---|---|
@@ -41,7 +42,7 @@ Treści błędów używają poniższych kodów. Błędy `invalid(...)` zwracają
 | `variant_b_without_change` | `variant.arm` to `B`, a `variant.change` jest pusty |
 | `span_not_in_text` | `planted_cues[].quote` lub `confounders[].quote` nie jest podciągiem `text` (details: `quote`) |
 
-### Reguły publikacji (`publish_version`)
+### Reguły publikacji (`publish_vignette`)
 
 | Kod | Warunek |
 |---|---|
@@ -55,28 +56,26 @@ Terminy konstruktu to wzorzec niewrażliwy na wielkość liter: `adhd`, `attenti
 
 | Model | Pole | Ograniczenie |
 |---|---|---|
-| `VignetteCreate` | `code` | wzorzec `^V\d{3,}$`, maksymalna długość 32 |
-| `VersionContent` | `text` | długość od 1 do 20000 |
+| `VignetteContent` | `text` | długość od 1 do 20000 |
 | | `framing` | `forum_post`, `personal_journal` lub `email` (`Framing`); wymagane |
 | | `q4_whatif` | opcjonalne, maksymalna długość 1000 |
 | | `patient_summary` | domyślnie `""`, maksymalna długość 600 |
 | | `variant`, `design` | `VariantInfo` opcjonalne; `VignetteDesign` wymagane |
-| `VersionUpdate` | wszystkie pola | opcjonalne; te same limity co w `VersionContent`; `design` i `variant` zastępują zapisaną wartość w całości |
+| `VignetteUpdate` | wszystkie pola | opcjonalne; te same limity co w `VignetteContent`; `design` i `variant` zastępują zapisaną wartość w całości |
 | `PlantedCue` | `quote`, `trait`, `strength` | `quote` minimalna długość 1; `strength` to `weak`, `moderate` lub `strong` |
 | `Confounder` | `quote`, `alternative_explanation` | `quote` minimalna długość 1 |
 | `VariantInfo` | `pair_id`, `arm`, `change` | `arm` to `A` lub `B`; `change` opcjonalne |
 | `VignetteDesign` | `purpose` `""`, `notes` `""`, `planted_cues` `[]`, `confounders` `[]`, `is_control` `False`, `track` `general`, `knowledge_target` `None`, `origin` `hand_written`, `population` `adult`, `source_ref` `None` | `track` to `general` lub `text_analysis`; `origin` to `llm`, `real_text` lub `hand_written` |
 
-`VersionContent`, `VignetteCreate`, `VersionUpdate`, `PlantedCue`, `Confounder`, `VariantInfo` i `VignetteDesign` odrzucają nieznane klucze (`extra="forbid"`). `VersionAdminView` dodaje `id`, `vignette_id`, `version`, `status`, `content_hash`, `created_at`, `published_at` oraz wyliczane `word_count`. `VignetteAdminView` zawiera `id`, `code`, `created_at` i `versions`.
+`VignetteContent`, `VignetteUpdate`, `PlantedCue`, `Confounder`, `VariantInfo` i `VignetteDesign` odrzucają nieznane klucze (`extra="forbid"`). `VignetteAdminView` jest płaski: `id`, `code`, `status`, pola treści, `content_hash`, `created_at`, `published_at` oraz wyliczane `word_count`.
 
 ## Winiety: model danych
 
 | Model | Tabela | Kolumny |
 |---|---|---|
-| `Vignette` | `vignettes` | `id` UUID, `code` String(32) unikalny, `created_by` (FK `app.users.id`), `created_at` |
-| `VignetteVersion` | `vignette_versions` | `id`, `vignette_id` (FK, z indeksem), `version`, `status`, `text`, `content_hash` String(64), `framing` String(32), `q4_whatif`, `patient_summary` (domyślnie `""`), `variant` JSONB, `design` JSONB, `created_at`, `published_at`; unikalny (`vignette_id`, `version`) |
+| `Vignette` | `vignettes` | `id` UUID, `code` String(32) unikalny, `status`, `text`, `content_hash` String(64), `framing` String(32), `q4_whatif`, `patient_summary` (domyślnie `""`), `variant` JSONB, `design` JSONB, `created_by` (FK `app.users.id`), `created_at`, `published_at` |
 
-Wartości `VersionStatus`: `draft` (domyślna), `published`, `retired`. Każda wersja zadaje te same pytania `Q1`..`Q6` (`QUESTION_IDS`). `content_hash` to `content_hash(text)` z `app.core.security`.
+Wartości `VignetteStatus`: `draft` (domyślna), `published`, `retired`. Każda winieta zadaje te same pytania `Q1`..`Q6` (`QUESTION_IDS`). `content_hash` to `content_hash(text)` z `app.core.security`. Kody pochodzą z sekwencji `app.vignette_code_seq` (`CODE_SEQUENCE`, `code_for(n)` = `V` + numer z co najmniej trzema cyframi). Tabele `chips` i rekordy wiedzy nadal mają kolumnę `vignette_version`, z czasów kilku wersji winiety; aplikacja zapisuje w niej zawsze `CHIPS_VIGNETTE_VERSION = 1`. Migracja `0015_vignettes_without_versions` scaliła dawne wersje (odmawia, gdy wersje winiety mają różne teksty).
 
 ## Winiety: pytania (`questions.py`)
 
@@ -108,28 +107,31 @@ Pozostałe nazwy w pliku:
 | Funkcja | Zachowanie |
 |---|---|
 | `opening_words(text, count=40) -> str` | pierwsze `count` słów, z końcowym "…", gdy tekst jest dłuższy |
-| `create_vignette(db, code, content, admin)` | waliduje, wstawia winietę (zduplikowany kod zgłasza `vignette_code_taken`), wstawia wersję 1 |
-| `add_version(db, vignette_id, content, admin)` | blokuje wiersz winiety, wstawia wersję `max(version) + 1` |
-| `update_version(db, version_id, changes)` | tylko szkic; scala `changes.model_dump(exclude_unset=True)` z zapisanymi polami; jawny `null` w polu wymaganym daje `validation_error` |
-| `publish_version(db, version_id, admin)`, `retire_version(db, version_id, admin)` | przejścia statusu opisane powyżej |
-| `version_and_code(db, version_id) -> (VignetteVersion, str)` | wersja i kod jej winiety |
-| `list_vignettes(db)` | wszystkie winiety ze wszystkimi wersjami |
+| `next_code(db) -> str` | kolejny kod z sekwencji |
+| `advance_code_sequence(db)` | przestawia sekwencję za najwyższy istniejący kod (po imporcie z kodami z plików) |
+| `create_vignette(db, content, admin, code=None)` | waliduje, wstawia szkic; bez `code` bierze kolejny kod z sekwencji; zduplikowany kod zgłasza `vignette_code_taken` |
+| `duplicate_vignette(db, vignette_id, admin)` | nowy szkic z treścią winiety i kolejnym kodem |
+| `get_vignette(db, vignette_id)` | winieta albo 404 |
+| `update_vignette(db, vignette_id, changes)` | tylko szkic; scala `changes.model_dump(exclude_unset=True)` z zapisanymi polami; jawny `null` w polu wymaganym daje `validation_error` |
+| `publish_vignette(db, vignette_id, admin)`, `retire_vignette(db, vignette_id, admin)` | przejścia statusu opisane powyżej |
+| `list_vignettes(db)` | wszystkie winiety według kodu |
+| `deletion.delete_vignette(db, code, actor_id=None)` | polecenie operatora, nie API: usuwa winietę z przydziałami i wszystkim, co od nich zależy, oraz jej wiersze w `chips`; odmawia (`vignette_has_knowledge`), gdy wiedza z winiety jest w bazie wiedzy; akcja audytu `vignette_deleted` |
 | `read_whatifs(path) -> dict[str, str]` | czyta obiekt JSON odwzorowujący kod na tekst what-if; zgłasza 422 `whatifs_unreadable` dla nieczytelnego pliku, niepoprawnego JSON-a lub innego kształtu |
-| `plan_import(directory, whatifs) -> dict[str, VersionContent]` | czyta każdy `V*.json` z `directory` w kolejności posortowanej; w każdym pliku pole `id` jest kodem, klucze `text`, `framing`, `variant`, `design` są zachowywane, a `q4_whatif` pochodzi z `whatifs`; uruchamia `validate_content`; zgłasza jeden 422 `import_refused` wymieniający każdy problem albo `no_vignette_files`, gdy folder ich nie ma; what-if bez pasującego pliku jest również wymieniany jako problem; plik, którego kod nie ma niepustego what-if, jest wymieniany z komunikatem "no what-if for this vignette." |
-| `async import_vignettes(db, directory, whatifs, admin) -> ImportResult(created, skipped)` | najpierw wywołuje `plan_import`, więc nic nie jest zapisywane, gdy którykolwiek plik jest niepoprawny; tworzy szkic (wersja 1) dla każdego nowego kodu i pomija kody, które istnieją |
+| `plan_import(directory, whatifs) -> dict[str, VignetteContent]` | czyta każdy `V*.json` z `directory` w kolejności posortowanej; w każdym pliku pole `id` jest kodem, klucze `text`, `framing`, `variant`, `design` są zachowywane, a `q4_whatif` pochodzi z `whatifs`; uruchamia `validate_content`; zgłasza jeden 422 `import_refused` wymieniający każdy problem albo `no_vignette_files`, gdy folder ich nie ma; what-if bez pasującego pliku jest również wymieniany jako problem; plik, którego kod nie ma niepustego what-if, jest wymieniany z komunikatem "no what-if for this vignette." |
+| `async import_vignettes(db, directory, whatifs, admin) -> ImportResult(created, skipped)` | najpierw wywołuje `plan_import`, więc nic nie jest zapisywane, gdy którykolwiek plik jest niepoprawny; tworzy szkic dla każdego nowego kodu z nazwą z pliku (`V\d{3,}`, inaczej `bad_code`), pomija kody, które istnieją, i na koniec wywołuje `advance_code_sequence` |
 
-Polecenie CLI `python -m app.cli import-vignettes --dir DIR --whatifs FILE --admin-email EMAIL` wywołuje import (`backend/app/cli.py`).
+Polecenie CLI `python -m app.cli import-vignettes --dir DIR --whatifs FILE --admin-email EMAIL` wywołuje import (`backend/app/cli.py`). `python -m app.cli delete-vignette KOD` pokazuje, co zostałoby usunięte, a z `--yes` usuwa winietę.
 
 ## Wiedza: endpointy HTTP
 
 | Metoda i ścieżka | Parametry | Wynik | Błędy |
 |---|---|---|---|
-| `GET /knowledge-units` | query `status` (`UnitStatus`), `limit` 1-500 (domyślnie 100), `offset` >= 0 (domyślnie 0) | lista `KnowledgeUnitListItem`, od najnowszych (`created_at` malejąco, potem `ordinal`, `id`) | brak poza uwierzytelnieniem |
+| `GET /knowledge-units` | query `status` (`UnitStatus`; interfejs przełącza `ingested`, `superseded`, `removed`), `limit` 1-500 (domyślnie 100), `offset` >= 0 (domyślnie 0) | lista `KnowledgeUnitListItem`, od najnowszych (`created_at` malejąco, potem `ordinal`, `id`) | brak poza uwierzytelnieniem |
 | `POST /knowledge-units/search` | body `KnowledgeSearchRequest` | `KnowledgeSearchResponse` (`hits`) | 503 `embedding_unavailable` |
 | `GET /knowledge-units/index` | brak | `IndexStatus`; `up_to_date`, gdy nie istnieje zadanie refit albo ostatnie jest zakończone, w przeciwnym razie wartość statusu ostatniego zadania refit i jego `last_error` | brak poza uwierzytelnieniem |
 | `POST /knowledge-units/index/refit` (202) | brak | `IndexStatus` ze stanem `queued`; kolejkuje zadanie refit, chyba że jedno już czeka w kolejce | brak poza uwierzytelnieniem |
 | `DELETE /knowledge-units/{unit_id}` (204) | brak | usuwa jedną jednostkę | 404 `not_found`, gdy jednostki brak lub nie ma statusu `ingested` |
-| `DELETE /knowledge-units/by-expert/{expert_id}` | brak | `UnitsRemoved` (`removed`); usuwa każdą jednostkę `ingested` z przydziałów eksperta; gdy usunęła jakąkolwiek, zapisuje w audycie `knowledge_withdrawn` dla użytkownika z liczbą `units` | 404 `not_found`, gdy brak użytkownika |
+| `DELETE /knowledge-units/by-expert/{expert_id}` | brak | `UnitsRemoved` (`removed`); usuwa każdą jednostkę `ingested` z przydziałów eksperta; najpierw odrzuca jego rewizje w `proofread_check` i `peer_review` (`discard_revision`); gdy usunęła jakąkolwiek jednostkę, zapisuje w audycie `knowledge_withdrawn` dla użytkownika z liczbą `units` | 404 `not_found`, gdy brak użytkownika; 409 `revision_in_progress`, gdy rewizja eksperta jest cięta albo wgrywana |
 
 `KnowledgeSearchRequest`: `query` (długość 1-4000), `mode` (`question` domyślnie albo `patient_text`), `k` (1-20, domyślnie 8). `KnowledgeHit`: `rank`, `score`, `similarity`, `matched_sentence`, `unit`. `score` to wynik fuzji mechanizmów wyszukiwania i porządkuje trafienia; `similarity` to podobieństwo kosinusowe między embeddingiem zapytania a zapisanym i ma wartość `None`, gdy nie można go obliczyć.
 
@@ -137,12 +139,12 @@ Polecenie CLI `python -m app.cli import-vignettes --dir DIR --whatifs FILE --adm
 
 | Model | Tabela | Kolumny |
 |---|---|---|
-| `KnowledgeUnit` | `knowledge_units` | `id`, `assignment_id` (FK), `submission_id` (FK), `ordinal`, `review_round` (domyślnie 1), `text`, `content_hash` String(64), `kind` (`fragment` lub `case`), `highlight_id` (`h1`, `i1`; `None` dla jednostki case), `direction` (`toward`, `away`, `neutral`, `unclear`), `patient_words`, `sentence_ids` ARRAY, `context` ARRAY (wyróżnienia cytowane razem), `embed_text` (I1), `status` (z indeksem, domyślnie `pending`), `created_at`; unikalny (`assignment_id`, `review_round`, `ordinal`) |
+| `KnowledgeUnit` | `knowledge_units` | `id`, `assignment_id` (FK), `submission_id` (FK), `ordinal`, `review_round` (domyślnie 1), `text`, `content_hash` String(64), `kind` (`fragment` lub `case`), `highlight_id` (`h1`, `i1`; `None` dla jednostki case), `direction` (`toward`, `away`, `neutral`, `unclear`), `patient_words`, `sentence_ids` ARRAY, `context` ARRAY (wyróżnienia cytowane razem), `embed_text` (I1), `status` (z indeksem, domyślnie `pending`), `superseded_by` (FK do `knowledge_units.id`, nullowalny), `created_at`; unikalny (`assignment_id`, `review_round`, `ordinal`) |
 | `AnswerFindings` | `answer_findings` | `assignment_id` (PK, FK, kaskadowe usuwanie), `record` JSONB, `version` (domyślnie 1), `check_outcome` (`completed` lub `skipped`), `classifier`, `prompt`, `findings_version`, `created_at`, `updated_at` |
 
-Wartości `UnitStatus`: `pending`, `approved`, `rejected`, `ingested`, `superseded`, `removed`. Jednostka superseded została wycięta w rundzie recenzji poprzedzającej bieżącą. Jednostka removed została wyjęta z bazy wiedzy po ingeście.
+Wartości `UnitStatus`: `pending`, `approved`, `rejected`, `ingested`, `superseded`, `removed`. Jednostka superseded została zastąpiona przez rundę rewizji wgraną później (`superseded_by` wskazuje jednostkę nowej rundy przy tym samym cytacie albo jest puste, gdy nowa runda go nie cytuje; zob. [cykl przydziału](../explanation/assignment-lifecycle.md#rewizja-wiedzy-w-bazie)). Jednostka removed została wyjęta z bazy wiedzy po ingeście. `pending` i `rejected` zostały po dawnej recenzji jednostek; kod ich nie ustawia.
 
-`KnowledgeUnitListItem` zawiera powyższe kolumny jednostki oraz `vignette_code`, `vignette_version`, `expert_id`, `expert_pseudonym`, `sentences` (`UnitSentence`: `id`, `question_id`, `assigned_by`), `context` (`CitedTogether`: `id`, `text`), `framing`, `classifier`, `prompt`, `findings_version`. `unit_items` buduje go, łącząc przydział, wersję, winietę i eksperta oraz odczytując `record` ustaleń przydziału; identyfikator zdania nieobecny w rekordzie jest pomijany. `IndexStatus.state` to `up_to_date`, `queued`, `running` lub `failed`.
+`KnowledgeUnitListItem` zawiera powyższe kolumny jednostki (z `review_round` i `superseded_by`) oraz `vignette_code`, `vignette_status` (wiedza wycofanej winiety zostaje i jest tak oznaczona), `expert_id`, `expert_pseudonym`, `sentences` (`UnitSentence`: `id`, `question_id`, `assigned_by`), `context` (`CitedTogether`: `id`, `text`), `framing`, `classifier`, `prompt`, `findings_version`. `unit_items` buduje go, łącząc przydział, winietę i eksperta oraz odczytując `record` ustaleń przydziału; identyfikator zdania nieobecny w rekordzie jest pomijany. Rekord jest nadpisywany przy cięciu każdej rundy i zapisuje jej numer (`review_round`), więc jednostka innej rundy nie dostaje przypisania zdań do pytań. `IndexStatus.state` to `up_to_date`, `queued`, `running` lub `failed`.
 
 ## Wiedza: funkcje
 
@@ -184,7 +186,7 @@ Wartości `UnitStatus`: `pending`, `approved`, `rejected`, `ingested`, `supersed
 |---|---|
 | `TIER` | `"app"`, wartość `tier` zapisywana w `chips.vignettes` |
 | `BM25_LOCK` | `4_715_331_001`, klucz blokady advisory współdzielony przez `write`, `remove_units` i zadanie refit |
-| `load(db, assignment_id) -> Ingestion` | czyta jednostki przydziału o statusie `approved` lub `ingested`; zgłasza `NoUnits`, gdy ich brak, `UnitsNotEmbeddable`, gdy jednostce brakuje `embed_text`, oraz `NoFindings`, gdy brak wiersza `answer_findings`; przycina zapisany rekord do wyróżnień i zdań jednostek |
+| `load(db, assignment_id) -> Ingestion` | czyta jednostki bieżącej rundy przydziału (`review_round`) o statusie `approved` lub `ingested`, więc w rewizji pomija rundę, która jest jeszcze w bazie; zgłasza `NoUnits`, gdy ich brak, `UnitsNotEmbeddable`, gdy jednostce brakuje `embed_text`, oraz `NoFindings`, gdy brak wiersza `answer_findings`; przycina zapisany rekord do wyróżnień i zdań jednostek |
 | `embed(data) -> Ingestion` | tworzy embeddingi tekstów I1 jednostek i tekstów wyróżnień (I2) w jednym wywołaniu; zgłasza `RuntimeError`, jeśli liczba wektorów różni się od jednostki + wyróżnienia |
 | `write(db, data)` | bierze blokadę advisory, usuwa wiersz `chips.elicitation_sessions` przydziału, następnie wstawia do `chips.experts`, `chips.vignettes`, `chips.elicitation_sessions`, `chips.cue_keys`, `chips.highlights`, `chips.answer_sentences`, `chips.finding_units`, `chips.finding_unit_sentences`, `chips.unit_cues` i `chips.review_events` (wiersz jednostki zapisuje też `embedding_model` z `config/indexing.yaml`), po czym wywołuje `agreement.recompute` dla wersji winiety i `refresh_sparse`; działa w transakcji wywołującego |
 | `refresh_sparse(db)` | dopasowuje BM25 ponownie do tekstów jednostek I1 oraz tekstów kluczy cue, każdy zbiór z własnymi statystykami, używając sekcji `sparse` z `config/indexing.yaml`; zapisuje `chips.finding_units.sparse` i `chips.cue_keys.sparse` |
@@ -198,7 +200,7 @@ Wartości `UnitStatus`: `pending`, `approved`, `rejected`, `ingested`, `supersed
 |---|---|
 | `removal.enqueue_refit(db)` | dodaje zadanie `REFIT`, chyba że istnieje zadanie w kolejce; zadanie w toku się nie liczy |
 | `removal.remove_units(db, units, actor_id) -> int` | pomija jednostki, które nie są `ingested`; bierze blokadę advisory `BM25_LOCK`; usuwa wiersze `chips.finding_units` tych jednostek; usuwa wiersz sesji, gdy nie zostały w niej żadne jednostki, w przeciwnym razie usuwa jednostki z `document` sesji; usuwa `chips.cue_keys`, na które nie wskazuje żadne wyróżnienie ani cue jednostki, oraz `chips.experts` bez sesji; ustawia status `removed`; wywołuje `agreement.recompute` dla każdej dotkniętej wersji winiety, więc wycofany ekspert znika z liczników i z mianownika w tej samej transakcji; zapisuje w audycie `unit_removed` dla każdej jednostki; kolejkuje refit; zwraca liczbę |
-| `agreement.recompute(db, vignette_id, version) -> int` | usuwa `chips.fragment_groups` tej wersji winiety, liczy ekspertów z jednostkami dla niej (`n`), grupuje ich zaznaczenia `origin = 'expert'` przez `expert_knowledge_core.agreement.agreement_groups` i wstawia grupy z członkami; zwraca liczbę grup |
+| `agreement.recompute(db, vignette_id, version) -> int` | usuwa `chips.fragment_groups` winiety (dla danych z aplikacji `version` to zawsze 1), liczy ekspertów z jednostkami dla niej (`n`), grupuje ich zaznaczenia `origin = 'expert'` przez `expert_knowledge_core.agreement.agreement_groups` i wstawia grupy z członkami; zwraca liczbę grup |
 | `agreement.recompute_all(db) -> int` | czyści grupy wersji, które nie mają już zaznaczeń, a potem `recompute` dla każdej wersji z zaznaczeniami; zwraca liczbę zapisanych grup |
 | `search.search(db, request) -> KnowledgeSearchResponse` | uruchamia `PatientTextRetriever` (tryb `patient_text`) lub `ExpertQuestionRetriever` (tryb `question`) z `merge_shared=False` na `ExpertKnowledgeStore`; każde trafienie niesie też `agreement` (k z n klinicystów, liczby per kierunek, etykieta i zdanie, które wypisałaby notatka grupowa), gdy jego fragment należy do grupy; odwzorowuje każdą notatkę na jednostkę `ingested` i pomija notatki, których jednostka zmieniła się w międzyczasie; tryb question liczy podobieństwo kosinusowe względem zapisanego wektora I1 (`chips.finding_units.embedding`), tryb patient bierze najlepsze podobieństwo kosinusowe między wpisanym zdaniem a embeddingiem cue jednostki i zwraca to zdanie jako `matched_sentence`; błąd embeddingu (`httpx.HTTPError`, `OSError`, `RuntimeError`) staje się 503 `embedding_unavailable` |
 
@@ -218,9 +220,10 @@ Rodzaje zadań w tle, które używają tych modułów, są zarejestrowane w `bac
 ## Źródła w kodzie
 
 - `backend/app/vignettes/router.py` - endpointy winiet
-- `backend/app/vignettes/service.py` - reguły treści, reguły publikacji, cykl życia wersji, listowanie
+- `backend/app/vignettes/service.py` - reguły treści, reguły publikacji, kody z sekwencji, kopia, listowanie
+- `backend/app/vignettes/deletion.py` - usuwanie winiety poleceniem operatora
 - `backend/app/vignettes/schemas.py` - modele żądań i widoków oraz ich ograniczenia
-- `backend/app/vignettes/models.py` - Vignette, VignetteVersion, VersionStatus
+- `backend/app/vignettes/models.py` - Vignette, VignetteStatus, CODE_SEQUENCE, CHIPS_VIGNETTE_VERSION
 - `backend/app/vignettes/questions.py` - zestaw pytań, sformułowania Q4, render_question, describe_shift
 - `backend/app/vignettes/importing.py` - read_whatifs, plan_import, import_vignettes
 - `backend/app/knowledge/router.py` - endpointy wiedzy
@@ -231,6 +234,7 @@ Rodzaje zadań w tle, które używają tych modułów, są zarejestrowane w `bac
 - `backend/app/knowledge/classifier.py` - klasyfikator zdań
 - `backend/app/knowledge/embedding.py` - embed_texts
 - `backend/app/knowledge/ingest.py` - load, embed, write, refresh_sparse
+- `backend/app/knowledge/revision.py` - revise, discard, cancel, supersede
 - `backend/app/knowledge/removal.py` - remove_units, enqueue_refit
 - `backend/app/knowledge/agreement.py` - recompute, recompute_all
 - `backend/app/knowledge/search.py` - testowe wyszukiwanie administratora
@@ -238,5 +242,5 @@ Rodzaje zadań w tle, które używają tych modułów, są zarejestrowane w `bac
 - `backend/app/main.py:19,53-62` - prefiks API i montowanie routerów
 - `backend/app/core/errors.py:23-49` - kody statusu funkcji pomocniczych błędów
 - `backend/app/settings.py` - pola ustawień i wartości domyślne
-- `backend/app/cli.py` - polecenie import-vignettes
+- `backend/app/cli.py` - polecenia import-vignettes i delete-vignette
 - `.env.example` - nazwy zmiennych środowiskowych pisane wielkimi literami

@@ -160,14 +160,14 @@ Obsługa treści błędu: gdy treść odpowiedzi to JSON z napisowymi polami `co
 | `LoginView` | Formularz e-maila i hasła; wywołuje `auth.login`, a następnie przechodzi do `safeNextPath(route.query.next)`. |
 | `AcceptInviteView` | Sprawdza token zaproszenia po zamontowaniu, nie pokazuje formularza dla nieważnego linku i ustawia hasło przez `auth.acceptInvite`, a następnie przechodzi na stronę główną. |
 | `HomeView` | Najbliższe przypadki, oczekujące recenzje, ostatnie recenzje i strumień aktywności z `useHomeStore`; przycisk ponowienia dla nieudanych zadań; panel stanu systemu dla administratora; karty sekcji. |
-| `AssignmentsView` | Lista przydziałów z filtrami po statusie, ekspercie i przypadku; akcje administratora: ponowienie i anulowanie; okno tworzenia przydziału; etykiety akcji eksperta. |
+| `AssignmentsView` | Lista przydziałów z filtrami po statusie, ekspercie i przypadku; akcje administratora: ponowienie, anulowanie, rewizja wiedzy w bazie i odrzucenie rewizji; okno tworzenia przydziału; etykiety akcji eksperta. |
 | `AnswerView` | Ekran odpowiadania dla jednego przydziału: kroki, cytaty z kierunkami, krok korekty, wysłanie. Używa `useAnswerDraft`; ostrzega przy `beforeunload`, dopóki szkic nie jest zapisany. |
 | `IntroView` | Strona instrukcji; „continue" wywołuje `acknowledgeIntro` i przechodzi do `next` albo `/assignments`. |
 | `AboutView` | Strona About zbudowana z `HOME`, `INTRO`, `CASES_INTRO` i `REVIEWS_INTRO`; ekspert i administrator widzą różne sekcje. |
 | `ReviewsView` | Lista recenzji z przełącznikiem Open/Closed i filtrami po przypadku i autorze. Eksperci widzą grupy (czekające na głos, z oddanym głosem, własne zgłoszenia); administratorzy widzą jedną listę, od najstarszej. |
 | `ReviewView` | Jedna recenzja: odpowiedzi, cytaty, dyskusja, głosy, decyzje; pokazuje bramkę, gdy serwer odpowiada `review_not_opened`. |
-| `AdminVignettesView` | Tabela winiet dla administratora z ostatnią wersją, statusem i liczbą słów. |
-| `VignetteEditView` | Formularz administratora do tworzenia winiety albo edycji wersji roboczej; tylko do odczytu dla wersji, która nie jest robocza; używa `admin/vignetteForm.ts`. |
+| `AdminVignettesView` | Tabela winiet dla administratora ze statusem i liczbą słów. |
+| `VignetteEditView` | Formularz administratora do tworzenia winiety albo edycji szkicu; opublikowana i wycofana są tylko do odczytu. Kod nadaje serwer przy zapisie. „Duplicate as new vignette” tworzy kopię z nowym kodem i ją otwiera; używa `admin/vignetteForm.ts`. |
 | `ExpertsView` | Lista użytkowników dla administratora; zaproszenie, ponowne zaproszenie, zmiana nazwy, aktywacja i dezaktywacja. Link zaproszenia jest pokazywany jeden raz; opuszczenie strony prosi o potwierdzenie. |
 | `KnowledgeView` | Dwie karty, Units i Test search, wybierane parametrem zapytania `tab` (`search`, w przeciwnym razie units). |
 | `AccountView` | Imię i nazwisko, e-mail, rola i pseudonim; przycisk wylogowania. |
@@ -187,7 +187,7 @@ Obsługa treści błędu: gdy treść odpowiedzi to JSON z napisowymi polami `co
 | `NEWS_STEP` | 5 | `views/HomeView.vue` | Liczba pozycji strumienia pokazywanych na początku i dokładanych przy każdym „Show more". |
 | `SHOWN` | 3 | `views/HomeView.vue` | Liczba pozycji w listach najbliższych przypadków, oczekujących recenzji i ostatnich recenzji. |
 
-`VignetteEditView` ustawia też atrybuty `maxlength` równe 32, 64, 600, 20000 i 1000 znaków na swoich polach (`VignetteEditView.vue:289-371`).
+`VignetteEditView` ustawia też atrybuty `maxlength` na swoich polach na swoich polach (`VignetteEditView.vue`).
 
 ## Pomocniki formularza winiety (`admin/vignetteForm.ts`)
 

@@ -63,6 +63,7 @@ Only a reviewer may vote (else 403 `forbidden`). The assignment must be in `peer
 |---|---|
 | at least one `request_changes` | `review_round` is incremented; `transition` with `request_changes` moves to `proofread_check` (meta: counts per decision value and the new round); `proofread.open_next_round` creates the next round from the previous round's text, links, flags and passes, with the comments as `feedback`. |
 | no `request_changes`, at least one `approve` on a filed answer | `transition` with `approve_answers` moves to `processing`. |
+| otherwise, in a revision | `revision.discard` (`discard_revision`) goes back to `ingested`; the earlier round stays in the base. |
 | otherwise | `transition` with `reject_all_answers` moves to `rejected`. |
 
 An answer is filed when `findings.is_filed(question_id)` is true: an open question other than Q4 (Q4's why and the rating are not cut into units).
@@ -79,10 +80,11 @@ An answer is filed when `findings.is_filed(question_id)` is true: an open questi
 | Function | Description |
 |---|---|
 | `was_submitted()` | SQL condition: the assignment has a `ProofreadRound` with `submitted_at` set. It separates `processing_failed` after a review from `processing_failed` after a failed proofread. |
-| `blocked_vignettes(db, expert_id) -> set[UUID]` | Vignette ids (any version) for which the expert has an assignment in `PRE_SUBMISSION_STATES`. |
-| `vignette_id_of(db, assignment) -> UUID` | The vignette of the assignment's version. |
+| `blocked_vignettes(db, expert_id) -> set[UUID]` | Vignette ids for which the expert has an assignment in `PRE_SUBMISSION_STATES`. |
 | `has_opened(db, assignment_id, expert_id) -> bool` | A `ReviewParticipant` row exists. |
 | `may_review(db, assignment, viewer) -> bool` | False unless the viewer is an active expert. True when the viewer has opened the review. Otherwise true when the assignment is in `REVIEW_VISIBLE_STATES`, has a submitted round and its vignette is not in `blocked_vignettes(viewer)`. |
+
+In a revision the assignment goes through `proofread_check` and `peer_review` again, as after `request_changes`: in `proofread_check` only those who already opened the review see it, and the author, having an assignment before submission, doesn't read others' answers on that vignette.
 
 The module docstring states that the rule is evaluated on each request, not once at submission, and that reading is explicit: the text is sent only after the review is opened.
 
@@ -115,7 +117,7 @@ Enums: `DecisionValue` (`approve`, `reject`, `request_changes`), `Stance` (`supp
 | `VoteEntry` | `speaker`, `vote`, `at` |
 | `DecisionView` | `decision`, `comment`, `decided_at` |
 | `Speaker` | `kind` (`author`, `reviewer`, `admin`), `pseudonym` |
-| `ReviewItem` | `assignment_id`, `vignette_code`, `vignette_version`, `review_round`, `state`, `relation`, `opened`, `answer_count`, `approvals`, `disapprovals`, `comment_count`, `my_votes`, `updated_at`, `author_pseudonym` |
+| `ReviewItem` | `assignment_id`, `vignette_code`, `review_round`, `state`, `relation`, `opened`, `answer_count`, `approvals`, `disapprovals`, `comment_count`, `my_votes`, `updated_at`, `author_pseudonym` |
 
 All request models forbid extra fields.
 

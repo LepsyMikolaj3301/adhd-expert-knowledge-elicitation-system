@@ -138,14 +138,18 @@ package StrukturaElicytacji {
         }
 
         #ModulApi #ModulApiZarzadzania part def Vignettes {
-            doc /* Winiety i wersje (draft -> published -> retired), pytania Q1-Q6; pole design nie trafia do ekspertów. */
+            doc /*
+             * Winiety (draft -> published -> retired), kody nadawane kolejno z sekwencji, kopia jako
+             * nowa winieta (duplicate); pytania Q1-Q6; pole design nie trafia do ekspertów.
+             */
             @OdwolanieDoKodu { sciezka = "backend/app/vignettes"; }
         }
 
         #ModulApi #ModulApiSesji part def Assignments {
             doc /*
              * Przydziały, szkice (draft z numerem wersji), zgłoszenia (answers.py: check_draft,
-             * clean_submission), widoki z allowed_actions, start, cancel, retry. Każda akcja przepływu
+             * clean_submission), widoki z allowed_actions, start, cancel, retry, revise i
+             * discard-revision (rewizja wiedzy w bazie, knowledge/revision.py). Każda akcja przepływu
              * przechodzi przez state_machine.transition().
              */
             @OdwolanieDoKodu { sciezka = "backend/app/assignments"; }
@@ -243,7 +247,8 @@ package StrukturaElicytacji {
              * UnitsNotEmbeddable, NoFindings) i osadzenie bge-m3 w jednym wywołaniu: I1 tekst jednostki,
              * I2 słowa pacjenta cytatów. HANDLERS (pod blokadą przydziału,
              * w transakcji przejścia): pg_advisory_xact_lock (jedna ingestia naraz), zastąpienie wierszy
-             * sesji w chips, przeliczenie BM25 (refresh_sparse) dla całego schematu, jednostki -> ingested.
+             * sesji w chips, przeliczenie BM25 (refresh_sparse) dla całego schematu, jednostki -> ingested;
+             * w rewizji jednostki poprzedniej rundy -> superseded (superseded_by).
              */
             @OdwolanieDoKodu { sciezka = "backend/app/knowledge/ingest.py"; }
             port ollama : ~PortOllama;
@@ -373,12 +378,13 @@ package StrukturaElicytacji {
             connection decyzjeRecenzji connect reviews to assignments.state_machine;       // transition()
             connection oddanieDoRecenzji connect proofread to assignments.state_machine;   // transition()
             connection require_compute connect assignments to compute;                     // state_machine.py
-            connection przydzielanaWersja connect assignments to vignettes;                // version_and_code()
+            connection przydzielanaWinieta connect assignments to vignettes;               // get_vignette()
             connection dostepRecenzenta connect assignments to reviews;                    // access.may_review(), has_opened()
             connection tekstPoKorekcie connect reviews to proofread;
             connection zadaniaRecenzenta connect home to reviews;
             connection issue_invite connect users to auth;
-            connection kodWiniety connect knowledge to vignettes;                          // version_and_code()
+            connection kodWiniety connect knowledge to vignettes;                          // get_vignette()
+            connection rewizjaWiedzy connect knowledge to assignments.state_machine;       // revision.py: transition()
         }
 
         #Kontener #ModulWorkera part def Worker {

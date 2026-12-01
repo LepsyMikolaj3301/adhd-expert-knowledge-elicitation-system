@@ -11,7 +11,6 @@ export type Q4Answer = components['schemas']['Q4Answer']
 export type Citation = components['schemas']['Highlight']
 export type Direction = NonNullable<Citation['direction']>
 export type VignetteAdminView = components['schemas']['VignetteAdminView']
-export type VersionAdminView = components['schemas']['VersionAdminView']
 export type VignetteDesign = components['schemas']['VignetteDesign']
 export type ReviewItem = components['schemas']['ReviewItem']
 export type HomeData = components['schemas']['HomeView']

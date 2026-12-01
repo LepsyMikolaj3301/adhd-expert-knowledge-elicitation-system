@@ -15,9 +15,10 @@ There are two roles, set per user. **Admins** are application users, not develop
 vignettes, invite and assign experts, and decide what enters the knowledge base. **Experts** answer
 the vignettes assigned to them, and read, discuss and vote on colleagues' units.
 
-An assignment is one expert on one vignette version, and holds the workflow state. One version can
-go to many experts. A vignette itself only has `draft → published → retired`, and only `published`
-versions can be assigned.
+An assignment is one expert on one vignette, and holds the workflow state. One vignette can go to
+many experts, and one expert has at most one assignment on it that isn't cancelled. A vignette is one
+text with `draft → published → retired`; only `published` ones can be assigned. A new text is a new
+vignette (a copy with the next code, given by the server), not a new version.
 
 ## States
 
@@ -32,14 +33,21 @@ versions can be assigned.
 | `peer_review` | Open review: colleagues read, discuss and vote; only the admin decides on each unit | Everyone comments, reviewers vote, the admin decides or sends back | `ingesting`, `rejected`, `expert_check` |
 | `ingesting` | Background job: embeds the approved units | System | `ingested`, `ingestion_failed` |
 | `ingestion_failed` | The ingestion job failed | Admin retries | `ingesting` |
-| `ingested`, `rejected`, `cancelled` | Finished | Nobody | |
+| `ingested` | In the knowledge base | The admin may start a revision | `proofread_check` |
+| `rejected`, `cancelled` | Finished | Nobody | |
+
+**Revision.** From `ingested`, the admin can send the answers back to the author with comments; the
+new round goes through the check, the review and the decision again. The knowledge base keeps the
+earlier round until the new one is ingested, which replaces it in one transaction; the earlier units
+become `superseded`. Discarding the revision (also by `cancel`, or rejecting every answer) goes back
+to `ingested`.
 
 The rules live in one table, `TRANSITIONS` in `backend/app/assignments/state_machine.py`, and
 `transition()` there is the only code that changes a state. In one transaction, it updates the state,
 writes the audit event and queues the next job. Every response carries `allowed_actions`, so the
 frontend doesn't need its own copy of the rules.
 
-**Nothing reopens after submission.** A submission is immutable, and a database trigger enforces
+**Answering never reopens after submission.** A submission is immutable, and a database trigger enforces
 that. The expert check can correct which citations a sentence belongs to and each citation's
 direction, but never the answer text.
 

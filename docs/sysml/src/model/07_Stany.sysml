@@ -3,7 +3,7 @@ package StanyElicytacji {
      * Maszyny stanów (State Transition View). Nazwy stanów i sygnałów są po polsku;
      * odpowiednik w kodzie (State::*, Action::*) jest w `doc` stanu i sygnału, tabela w README.
      *   cyklZyciaPrzydzialu - cykl życia przydziału, 1:1 z TRANSITIONS w
-     *                         backend/app/assignments/state_machine.py (19 przejść tNN_<sygnał>,
+     *                         backend/app/assignments/state_machine.py (22 przejścia tNN_<sygnał>,
      *                         w kolejności z kodu; strażnik = aktor uprawniony do akcji)
      * Cykl życia zadania w kolejce: 07_StanyZadania. Maszyny są użyciami (`state`, nie `state def`),
      * bo tylko wtedy widok State wtyczki nie miesza przejść różnych maszyn. Stany końcowe nie mają
@@ -42,6 +42,8 @@ package StanyElicytacji {
         item def Odrzuc :> SygnalPrzeplywu { doc /* Action::reject_all_answers */ }
         item def Wgrano :> SygnalPrzeplywu { doc /* Action::ingestion_succeeded */ }
         item def BladIngestii :> SygnalPrzeplywu { doc /* Action::ingestion_failed */ }
+        item def Rewizja :> SygnalPrzeplywu { doc /* Action::revise */ }
+        item def OdrzucRewizje :> SygnalPrzeplywu { doc /* Action::discard_revision */ }
 
         // zadania
         item def Pobranie {
@@ -113,11 +115,18 @@ package StanyElicytacji {
          * sprawdza komputer z modelami; gdy nie jest gotowy: 503 compute_unavailable i przejście
          * nie zachodzi. Przejść systemu (np. t13) się nie sprawdza: worker sam wstrzymuje zadanie
          * (cyklZyciaZadania).
+         * Rewizja (t20) cofa przydział z bazy wiedzy do sprawdzania korekty w nowej rundzie; do
+         * ingestii nowej rundy baza zawiera poprzednią. W trakcie rewizji anulowanie i odrzucenie
+         * wszystkich odpowiedzi kończą się odrzuceniem rewizji (t21, t22; revision.cancel() i
+         * submit_decisions()), stąd strażnik `not wRewizji` na t07, t09 i t11.
          */
         @OdwolanieDoKodu { sciezka = "backend/app/assignments/state_machine.py"; }
 
         attribute ostatniNieudanyRodzaj : JobKind[0..1] {
             doc /* Job.kind najnowszego zadania tego przydziału w stanie nieudane (zapytanie w retry()). */
+        }
+        attribute wRewizji : Boolean {
+            doc /* Assignment.in_revision: ingested_round ustawione, a stan inny niż ingested (wiedza przydziału jest w bazie). */
         }
 
         entry; then przydzielony;
@@ -131,7 +140,10 @@ package StanyElicytacji {
             entry action zakolejkuj : ZakolejkujZadanie { in rodzaj = JobKind::proofread; }
         }
         state sprawdzanieKorekty {
-            doc /* State::proofread_check. Autor sprawdza korektę i powiązania; wraca tu po sygnale DoPoprawy (nowa runda). */
+            doc /*
+             * State::proofread_check. Autor sprawdza korektę i powiązania; wraca tu po sygnale
+             * DoPoprawy (nowa runda przed ingestią) albo Rewizja (nowa runda po ingestii).
+             */
         }
         state recenzja {
             doc /* State::peer_review. Komentarze i głosy recenzentów; decyduje inżynier wiedzy (admin). */
@@ -146,13 +158,15 @@ package StanyElicytacji {
             entry action zakolejkuj : ZakolejkujZadanie { in rodzaj = JobKind::ingest; }
         }
         state bladIngestii { doc /* State::ingestion_failed */ }
-        state wBazieWiedzy { doc /* State::ingested */ }
+        state wBazieWiedzy {
+            doc /* State::ingested. Nie jest stanem końcowym: rewizja wraca do sprawdzania korekty. */
+        }
         state odrzucony { doc /* State::rejected */ }
         state anulowany { doc /* State::cancelled */ }
 
-        // stany końcowe (TERMINAL_STATES): wBazieWiedzy, odrzucony, anulowany - bez przejść wyjściowych
+        // stany końcowe (TERMINAL_STATES): odrzucony, anulowany - bez przejść wyjściowych
 
-        // ---------------------------------------------------- TRANSITIONS (19)
+        // ---------------------------------------------------- TRANSITIONS (22)
         transition t01_rozpocznij
             first przydzielony
             accept s : Rozpocznij if s.'actor' == Actor::assignee
@@ -185,7 +199,7 @@ package StanyElicytacji {
 
         transition t07_anuluj
             first sprawdzanieKorekty
-            accept s : Anuluj if s.'actor' == Actor::admin
+            accept s : Anuluj if s.'actor' == Actor::admin and not wRewizji
             then anulowany;
 
         transition t08_doRecenzji
@@ -195,7 +209,7 @@ package StanyElicytacji {
 
         transition t09_anuluj
             first recenzja
-            accept s : Anuluj if s.'actor' == Actor::admin
+            accept s : Anuluj if s.'actor' == Actor::admin and not wRewizji
             then anulowany;
 
         transition t10_zatwierdz
@@ -205,7 +219,7 @@ package StanyElicytacji {
 
         transition t11_odrzuc
             first recenzja
-            accept s : Odrzuc if s.'actor' == Actor::admin
+            accept s : Odrzuc if s.'actor' == Actor::admin and not wRewizji
             then odrzucony;
 
         transition t12_doPoprawy
@@ -247,5 +261,20 @@ package StanyElicytacji {
             first bladIngestii
             accept s : PonowIngestie if s.'actor' == Actor::admin
             then ingestia;
+
+        transition t20_rewizja
+            first wBazieWiedzy
+            accept s : Rewizja if s.'actor' == Actor::admin
+            then sprawdzanieKorekty;
+
+        transition t21_odrzucRewizje
+            first sprawdzanieKorekty
+            accept s : OdrzucRewizje if s.'actor' == Actor::admin and wRewizji
+            then wBazieWiedzy;
+
+        transition t22_odrzucRewizje
+            first recenzja
+            accept s : OdrzucRewizje if s.'actor' == Actor::admin and wRewizji
+            then wBazieWiedzy;
     }
 }

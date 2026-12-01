@@ -26,7 +26,6 @@ class NextUpItem(BaseModel):
 
     assignment_id: UUID
     vignette_code: str
-    vignette_version: int
     state: State
     action: NextAction
     # Only the admin knows whose case it is.

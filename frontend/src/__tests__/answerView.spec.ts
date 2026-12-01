@@ -76,7 +76,6 @@ function assignment(
     updated_at: 'now',
     vignette: {
       code: 'V007',
-      version: 1,
       text: TEXT,
       framing: 'personal_journal',
       patient_summary: 'A student.',

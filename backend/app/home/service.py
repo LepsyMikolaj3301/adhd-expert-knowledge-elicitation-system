@@ -28,7 +28,7 @@ from app.reviews import access
 from app.reviews import service as reviews
 from app.reviews.models import AnswerComment, ReviewParticipant
 from app.users.models import Role, User
-from app.vignettes.models import Vignette, VignetteVersion
+from app.vignettes.models import Vignette
 
 NEXT_UP = 5
 WAITING = 5
@@ -70,9 +70,8 @@ async def _next_up(db: AsyncSession, viewer: User) -> tuple[list[NextUpItem], in
         where.append(Assignment.expert_id == viewer.id)
     total = await db.scalar(select(func.count()).select_from(Assignment).where(*where))
     rows = await db.execute(
-        select(Assignment, VignetteVersion.version, Vignette.code, User.pseudonym)
-        .join(VignetteVersion, VignetteVersion.id == Assignment.vignette_version_id)
-        .join(Vignette, Vignette.id == VignetteVersion.vignette_id)
+        select(Assignment, Vignette.code, User.pseudonym)
+        .join(Vignette, Vignette.id == Assignment.vignette_id)
         .join(User, User.id == Assignment.expert_id)
         .where(*where)
         .order_by(Assignment.updated_at.desc(), Assignment.id)
@@ -82,13 +81,12 @@ async def _next_up(db: AsyncSession, viewer: User) -> tuple[list[NextUpItem], in
         NextUpItem(
             assignment_id=assignment.id,
             vignette_code=code,
-            vignette_version=version,
             state=assignment.state,
             action=actions[assignment.state],
             expert_pseudonym=pseudonym if is_admin else None,
             updated_at=assignment.updated_at,
         )
-        for assignment, version, code, pseudonym in rows
+        for assignment, code, pseudonym in rows
     ]
     return items, total or 0
 
@@ -112,15 +110,14 @@ async def _workflow_activity(db: AsyncSession, viewer: User) -> list[tuple[datet
             and_(own, AuditEvent.action.in_(("assigned", *CHECK_READY))),
             and_(
                 AuditEvent.action.in_(REVIEW_OPENED),
-                or_(own, VignetteVersion.vignette_id.not_in(blocked)),
+                or_(own, Assignment.vignette_id.not_in(blocked)),
             ),
             and_(AuditEvent.action.in_(list(REVIEW_CLOSED)), or_(own, took_part)),
         )
     rows = await db.execute(
         select(AuditEvent, Vignette.code, Assignment.id)
         .join(Assignment, Assignment.id == AuditEvent.entity_id)
-        .join(VignetteVersion, VignetteVersion.id == Assignment.vignette_version_id)
-        .join(Vignette, Vignette.id == VignetteVersion.vignette_id)
+        .join(Vignette, Vignette.id == Assignment.vignette_id)
         .where(
             AuditEvent.entity_type == "assignment",
             or_(AuditEvent.actor_id.is_(None), AuditEvent.actor_id != viewer.id),
@@ -178,8 +175,7 @@ async def _comment_activity(db: AsyncSession, viewer: User) -> list[tuple[dateti
             in_my_thread,
         )
         .join(Assignment, Assignment.id == AnswerComment.assignment_id)
-        .join(VignetteVersion, VignetteVersion.id == Assignment.vignette_version_id)
-        .join(Vignette, Vignette.id == VignetteVersion.vignette_id)
+        .join(Vignette, Vignette.id == Assignment.vignette_id)
         .join(User, User.id == AnswerComment.author_id)
         .where(
             AnswerComment.author_id != viewer.id,

@@ -8,11 +8,9 @@ from app.vignettes import service
 from app.vignettes.questions import QUESTIONS
 from app.vignettes.schemas import (
     QuestionTemplate,
-    VersionAdminView,
-    VersionContent,
-    VersionUpdate,
     VignetteAdminView,
-    VignetteCreate,
+    VignetteContent,
+    VignetteUpdate,
 )
 
 router = APIRouter(tags=["vignettes"])
@@ -31,46 +29,47 @@ async def list_vignettes(db: DbSession, _: AdminUser) -> list[VignetteAdminView]
 
 @router.post("/vignettes", status_code=status.HTTP_201_CREATED)
 async def create_vignette(
-    body: VignetteCreate, db: DbSession, admin: AdminUser
+    body: VignetteContent, db: DbSession, admin: AdminUser
 ) -> VignetteAdminView:
-    content = VersionContent(**body.model_dump(exclude={"code"}))
-    vignette, version = await service.create_vignette(db, body.code, content, admin)
+    """A new draft. The server gives the code: the next free number, V001, V002, ..."""
+    vignette = await service.create_vignette(db, body, admin)
     await db.commit()
-    return VignetteAdminView(
-        id=vignette.id,
-        code=vignette.code,
-        created_at=vignette.created_at,
-        versions=[VersionAdminView.model_validate(version)],
-    )
+    return VignetteAdminView.model_validate(vignette)
 
 
-@router.post("/vignettes/{vignette_id}/versions", status_code=status.HTTP_201_CREATED)
-async def add_version(
-    vignette_id: UUID, body: VersionContent, db: DbSession, admin: AdminUser
-) -> VersionAdminView:
-    version = await service.add_version(db, vignette_id, body, admin)
+@router.get("/vignettes/{vignette_id}")
+async def get_vignette(vignette_id: UUID, db: DbSession, _: AdminUser) -> VignetteAdminView:
+    return VignetteAdminView.model_validate(await service.get_vignette(db, vignette_id))
+
+
+@router.patch("/vignettes/{vignette_id}")
+async def update_vignette(
+    vignette_id: UUID, body: VignetteUpdate, db: DbSession, _: AdminUser
+) -> VignetteAdminView:
+    vignette = await service.update_vignette(db, vignette_id, body)
     await db.commit()
-    return VersionAdminView.model_validate(version)
+    return VignetteAdminView.model_validate(vignette)
 
 
-@router.patch("/vignette-versions/{version_id}")
-async def update_version(
-    version_id: UUID, body: VersionUpdate, db: DbSession, _: AdminUser
-) -> VersionAdminView:
-    version = await service.update_version(db, version_id, body)
+@router.post("/vignettes/{vignette_id}/publish")
+async def publish_vignette(vignette_id: UUID, db: DbSession, admin: AdminUser) -> VignetteAdminView:
+    vignette = await service.publish_vignette(db, vignette_id, admin)
     await db.commit()
-    return VersionAdminView.model_validate(version)
+    return VignetteAdminView.model_validate(vignette)
 
 
-@router.post("/vignette-versions/{version_id}/publish")
-async def publish_version(version_id: UUID, db: DbSession, admin: AdminUser) -> VersionAdminView:
-    version = await service.publish_version(db, version_id, admin)
+@router.post("/vignettes/{vignette_id}/retire")
+async def retire_vignette(vignette_id: UUID, db: DbSession, admin: AdminUser) -> VignetteAdminView:
+    vignette = await service.retire_vignette(db, vignette_id, admin)
     await db.commit()
-    return VersionAdminView.model_validate(version)
+    return VignetteAdminView.model_validate(vignette)
 
 
-@router.post("/vignette-versions/{version_id}/retire")
-async def retire_version(version_id: UUID, db: DbSession, admin: AdminUser) -> VersionAdminView:
-    version = await service.retire_version(db, version_id, admin)
+@router.post("/vignettes/{vignette_id}/duplicate", status_code=status.HTTP_201_CREATED)
+async def duplicate_vignette(
+    vignette_id: UUID, db: DbSession, admin: AdminUser
+) -> VignetteAdminView:
+    """A new draft with this vignette's content and the next code: how a published text changes."""
+    copy = await service.duplicate_vignette(db, vignette_id, admin)
     await db.commit()
-    return VersionAdminView.model_validate(version)
+    return VignetteAdminView.model_validate(copy)

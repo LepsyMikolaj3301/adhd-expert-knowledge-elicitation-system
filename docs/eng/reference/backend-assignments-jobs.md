@@ -7,7 +7,7 @@ diataxis: reference
 
 Language: **English** · [Polski](../../pl/reference/backend-assignments-jobs.md)
 
-`app.assignments` holds the per-expert workflow of one published vignette version: HTTP routes, a state machine whose only writer of `Assignment.state` is `transition()`, the answer payload models and the tables `assignments`, `answer_drafts` and `submissions`. `app.jobs` is a Postgres-backed job queue with leases, the handlers of each job kind and the worker process (`python -m app.jobs.worker`) that drains it. Peer-review routes are in [backend-reviews.md](backend-reviews.md); the way the pieces fit together is in [assignment-lifecycle.md](../explanation/assignment-lifecycle.md).
+`app.assignments` holds the per-expert workflow of one published vignette: HTTP routes, a state machine whose only writer of `Assignment.state` is `transition()`, the answer payload models and the tables `assignments`, `answer_drafts` and `submissions`. `app.jobs` is a Postgres-backed job queue with leases, the handlers of each job kind and the worker process (`python -m app.jobs.worker`) that drains it. Peer-review routes are in [backend-reviews.md](backend-reviews.md); the way the pieces fit together is in [assignment-lifecycle.md](../explanation/assignment-lifecycle.md).
 
 All routes are mounted under `/api/v1` (`API_PREFIX`) with the tag `assignments`. Errors use the shape `{code, message, details}`; a `DomainError` defaults to HTTP 409, `not_found` is 404, `invalid` is 422 and `forbidden` is 403.
 
@@ -17,13 +17,15 @@ The "Who" column names the actor: `admin`, `assignee` (the expert the assignment
 
 | Route | Who | Behaviour |
 |---|---|---|
-| `POST /vignette-versions/{version_id}/assignments` | admin | Body `{expert_ids: UUID[1..500]}`. Returns 201 with a list of admin views. Errors: `version_not_published` (409), `invalid_assignee` (422, not an active expert), `reviewer_contaminated` (409, an expert has opened a review of this vignette), `already_assigned` (409, a non-cancelled assignment of the same version exists). |
-| `GET /assignments` | any | Query `state`, `vignette_version_id`, `limit` (1..500, default 100), `offset` (>= 0, default 0). The admin sees all assignments, newest `updated_at` first. An expert sees their own, in a stable pseudo-random order (`md5(expert_id \|\| vignette_id)`, then version). Each summary carries `allowed_actions` and `job_running`. |
+| `POST /vignettes/{vignette_id}/assignments` | admin | Body `{expert_ids: UUID[1..500]}`. Returns 201 with a list of admin views. Errors: `vignette_not_published` (409), `invalid_assignee` (422, not an active expert), `reviewer_contaminated` (409, an expert has opened a review of this vignette), `already_assigned` (409, the expert already has an assignment on this vignette that isn't cancelled). |
+| `GET /assignments` | any | Query `state`, `vignette_id`, `limit` (1..500, default 100), `offset` (>= 0, default 0). The admin sees all assignments, newest `updated_at` first. An expert sees their own, in a stable pseudo-random order (`md5(expert_id \|\| vignette_id)`). Each summary carries `allowed_actions` and `job_running`. |
 | `GET /assignments/{assignment_id}` | any | One view per audience (see Views). |
 | `GET /assignments/{assignment_id}/events` | assignee, admin | Audit timeline. Reviewers get 404. The assignee does not see `REVIEW_CHATTER` events and sees each actor as `you`, `admin`, `reviewer` or `system`. |
 | `GET /assignments/{assignment_id}/submission` | assignee, admin | The frozen submission. Reviewers and a missing submission give 404. |
 | `POST /assignments/{assignment_id}/start` | assignee | `assigned -> in_progress`. Sets `started_at` and inserts an `AnswerDraft` with an empty payload. |
-| `POST /assignments/{assignment_id}/cancel` | admin | Allowed from `assigned`, `in_progress`, `proofread_check` and `peer_review`; other states give 409 `illegal_transition`. |
+| `POST /assignments/{assignment_id}/cancel` | admin | Allowed from `assigned`, `in_progress`, `proofread_check` and `peer_review`; other states give 409 `illegal_transition`. In a revision it doesn't cancel the assignment but discards the revision (`discard_revision`, `meta.cancelled`). |
+| `POST /assignments/{assignment_id}/revise` | admin | Body `{comments: [{question_id, comment}]}`, at least one. Only in `ingested`: `review_round + 1`, `proofread_check`, a new round from the text and links of the round in the base, with the comments as the author's feedback. 422 `comment_required` (only blank comments), `unknown_question` (the answer isn't in the base). |
+| `POST /assignments/{assignment_id}/discard-revision` | admin | Ends the revision without ingesting it: `ingested`, the earlier round stays in the base. Outside a revision 409 `not_in_revision`. |
 | `PUT /assignments/{assignment_id}/draft` | assignee | Body `{version, payload}`. Only in `in_progress` (else 409 `not_editable`). A `version` that differs from the stored one gives 409 `draft_conflict` with `details.current_version`. Returns `{version, updated_at}` and increments the stored version. |
 | `POST /assignments/{assignment_id}/submit` | assignee | Only in `in_progress`. Validates the draft with `clean_submission`, inserts the `Submission` row and moves to `proofreading`, which queues a `proofread` job. |
 | `GET /assignments/{assignment_id}/findings` | admin | How the approved answers were filed: highlights, sentences, flags and `check_outcome`. Others and a missing record give 404 `not_found`. |
@@ -58,8 +60,8 @@ Routes that change an assignment lock its row (`lock_assignment`, `SELECT ... FO
 | `audience` | Model | Content beyond `id`, `state`, `review_round`, `allowed_actions`, `updated_at` |
 |---|---|---|
 | `expert` | `ExpertAssignment` | `vignette` (`ExpertVignette`, with `content_hash` and the visible `questions`), `draft`, `started_at`, `submitted_at` |
-| `peer` | `PeerAssignment` | `vignette` (`PeerVignette`: code, version, text, framing, patient summary, word count); no author identity |
-| `admin` | `AdminAssignment` | `expert_id`, `expert_pseudonym`, vignette code and version, `vignette_version_id`, `vignette`, `started_at`, `submitted_at` |
+| `peer` | `PeerAssignment` | `vignette` (`PeerVignette`: code, text, framing, patient summary, word count); no author identity |
+| `admin` | `AdminAssignment` | `expert_id`, `expert_pseudonym`, vignette code, `vignette_id`, `vignette`, `started_at`, `submitted_at`, `ingested_round` |
 
 `AssignmentSummary` (list items) has `job_running`, true when the state is in `JOB_STATES`. The event models are `EventAdminView` (`actor_id`, `meta`) and `EventAuthorView` (`actor` reduced to a role).
 
@@ -78,15 +80,15 @@ States, actions and actors are `StrEnum`s in `states.py`; the rules are in `stat
 | `PROCESSING_FAILED` | `processing_failed` | |
 | `INGESTING` | `ingesting` | job state |
 | `INGESTION_FAILED` | `ingestion_failed` | |
-| `INGESTED` | `ingested` | terminal |
+| `INGESTED` | `ingested` | left only by a revision |
 | `REJECTED` | `rejected` | terminal |
 | `CANCELLED` | `cancelled` | terminal |
 
-`TERMINAL_STATES` is `{ingested, rejected, cancelled}`. `JOB_STATES` is `{proofreading, processing, ingesting}`. `Actor` has `assignee`, `admin`, `reviewer` and `system`.
+`TERMINAL_STATES` is `{rejected, cancelled}`. `JOB_STATES` is `{proofreading, processing, ingesting}`. `Actor` has `assignee`, `admin`, `reviewer` and `system`.
 
 ### Transitions
 
-`TRANSITIONS` maps `(state, action)` to a `Rule(to, actors)`. It has 19 entries.
+`TRANSITIONS` maps `(state, action)` to a `Rule(to, actors)`. It has 22 entries.
 
 | From | Action | To | Actor |
 |---|---|---|---|
@@ -109,6 +111,11 @@ States, actions and actors are `StrEnum`s in `states.py`; the rules are in `stat
 | `ingesting` | `ingestion_succeeded` | `ingested` | system |
 | `ingesting` | `ingestion_failed` | `ingestion_failed` | system |
 | `ingestion_failed` | `retry_ingestion` | `ingesting` | admin |
+| `ingested` | `revise` | `proofread_check` | admin |
+| `proofread_check` | `discard_revision` | `ingested` | admin |
+| `peer_review` | `discard_revision` | `ingested` | admin |
+
+An assignment is in a revision (`Assignment.in_revision`) when `ingested_round` is set and the state isn't `ingested`. Then `allowed_actions` has `discard_revision` in place of `cancel`, and `submit_decisions` with nothing approved does `discard_revision` instead of `reject_all_answers`. See [assignment lifecycle](../explanation/assignment-lifecycle.md#revising-knowledge-in-the-base).
 
 `processing_failed` is entered both from a failed proofread job and from a failed process job; `retry` picks the action from the kind of the latest failed job (`RETRY_BY_JOB`).
 
@@ -145,7 +152,7 @@ Draft checks (`check_draft`, lenient about completeness): `answer_to_rating_ques
 
 Submission checks (`clean_submission`, raises the first problem found, all as 422): `answer_to_rating_question`; every question of kind `open` has a non-blank answer (`empty_answer`); `chip_numbers` and `highlight_not_in_vignette`; every chip `⟦hN⟧` in an answer points at a citation (`unknown_chip`); every citation has a direction (`highlight_no_direction`); a rating and `insufficient_information` are exclusive (`rating_conflict`); one of them is required (`submission_incomplete`). For Q4: `submission_incomplete` for a missing scale point, hypothesis, direction or explanation, plus `q4_why_without_shift`, `toward_without_change` and `other_without_name`. The returned payload has answers and Q4 text trimmed.
 
-The submission payload also stores `vignette_code`, `vignette_version`, `expert_pseudonym`, `started_at` and `submitted_at`; `Submission.vignette_hash` is the version's `content_hash`.
+The submission payload also stores `vignette_code`, `vignette_version` (always 1), `expert_pseudonym`, `started_at` and `submitted_at`; `Submission.vignette_hash` is the `content_hash` of the vignette's text.
 
 ## Findings view (`check.py`)
 
@@ -155,12 +162,12 @@ The submission payload also stores `vignette_code`, `vignette_version`, `expert_
 
 | Table (`Model`) | Columns |
 |---|---|
-| `assignments` (`Assignment`) | `id`, `vignette_version_id`, `expert_id`, `assigned_by`, `state`, `review_round` (default 1), `started_at`, `submitted_at`, `created_at`, `updated_at` |
+| `assignments` (`Assignment`) | `id`, `vignette_id`, `expert_id`, `assigned_by`, `state`, `review_round` (default 1), `ingested_round` (nullable), `started_at`, `submitted_at`, `created_at`, `updated_at` |
 | `answer_drafts` (`AnswerDraft`) | `assignment_id` (PK, cascade delete), `payload` JSONB, `version` (default 1), `updated_at` |
 | `submissions` (`Submission`) | `assignment_id` (PK), `payload` JSONB, `payload_format`, `vignette_hash` (64 chars), `submitted_at` |
 | `jobs` (`Job`) | `id`, `kind`, `assignment_id` (nullable), `status`, `attempts` (default 0), `locked_until`, `last_error` (200 chars), `created_at` |
 
-Indexes: `uq_assignments_active` is unique on (`vignette_version_id`, `expert_id`) where `state <> 'cancelled'`. `uq_jobs_active` is unique on (`assignment_id`, `kind`) where `status IN ('queued', 'running')`. `ix_jobs_claim` is on (`status`, `created_at`). The docstring of `Submission` states that a database trigger rejects UPDATE; the trigger is in the initial migration, which this page does not cover.
+Indexes: `uq_assignments_active` is unique on (`vignette_id`, `expert_id`) where `state <> 'cancelled'`. `uq_jobs_active` is unique on (`assignment_id`, `kind`) where `status IN ('queued', 'running')`. `ix_jobs_claim` is on (`status`, `created_at`). The docstring of `Submission` states that a database trigger rejects UPDATE; the trigger is in the initial migration, which this page does not cover.
 
 ## Job queue
 
@@ -206,7 +213,7 @@ Claims and runs one job; returns False when there was none.
 
 - `process(db, assignment, prepared=None)` loads the submission, the proofread round and the question ids whose `AnswerDecision` for the current round is `approve`, and builds an `AnswerFindings` record from the author's final lines (`findings.record_from_lines`). It stores the record on the `AnswerFindings` row (created with `version=1` when absent) with `check_outcome = "completed"`, and inserts one `KnowledgeUnit` per unit with status `approved`. It raises `NoFindings` when the submission or the round is missing and `NoUnits` when the record has no units.
 - `prepare_ingest(assignment_id)` loads what was approved (`ingest.load`) and embeds it (`ingest.embed`), outside the worker's transaction.
-- `ingest(db, assignment, prepared)` writes the prepared units with `ingest.write` and sets the assignment's `approved` units to `ingested`.
+- `ingest(db, assignment, prepared)` writes the prepared units with `ingest.write`, sets the current round's `approved` units to `ingested` and calls `revision.supersede`, which records `ingested_round` and, after a revision, marks the earlier round's units `superseded` and records a `knowledge_revised` event (counts `unchanged`, `replaced`, `dropped`, `added`).
 - `refit(db)` takes `pg_advisory_xact_lock(BM25_LOCK)` and calls `ingest.refresh_sparse`. The module comment says it refits BM25 over the whole knowledge base; the comment names the removal of units as the trigger.
 - `unit_content_hash(embed_text) -> str` hashes the embedded text.
 
@@ -241,6 +248,7 @@ Other limits: `AnswerText` 20 000 chars, `ShortText` 2 000 chars, `highlights` 2
 - `backend/app/assignments/service.py` - access checks, views, assigning, drafts, submit, retry, timeline, allowed_actions
 - `backend/app/assignments/state_machine.py` - TRANSITIONS, JOB_ON_ENTRY, transition, lock_assignment
 - `backend/app/assignments/states.py` - State, Action, Actor, TERMINAL_STATES, JOB_STATES
+- `backend/app/knowledge/revision.py` - revise, discard, cancel, supersede
 - `backend/app/assignments/models.py` - Assignment, AnswerDraft, Submission and the partial unique index
 - `backend/app/assignments/answers.py` - payload models, draft and submission checks, PAYLOAD_FORMAT
 - `backend/app/assignments/check.py` - findings view

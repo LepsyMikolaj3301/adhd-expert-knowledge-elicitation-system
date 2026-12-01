@@ -18,7 +18,7 @@ Propsy są deklarowane przez `defineProps`, zdarzenia przez `defineEmits`, a `de
 | `SectionCard` | `title`, `text`, `to`, `action`, `testid?` | slot domyślny | Karta strony głównej: nagłówek, tekst, opcjonalna zawartość slotu i przycisk-link routera z etykietą `action`. |
 | `LoadingSpinner` | `size?` (20), `label?` | brak | Obracający się SVG. Z `label` ma rolę `img` i `aria-label`, bez niego SVG jest ukryty przed technologiami asystującymi. |
 | `InfoPopover` | `mode`: `'hover'` lub `'click'` | zdarzenie `open`; slot `trigger` (otrzymuje `open`, `toggle`, `panelId`); slot domyślny to panel | Baza popovera. Tryb hover otwiera się po najechaniu myszą i po fokusie. Panel zamyka się po naciśnięciu myszy poza nim i po Escape. |
-| `CaseCard` | `code`, `version?`, `patientSummary`, `framing`, `wordCount`, `opening` | slot domyślny zastępuje tekst wyzwalacza | Przycisk, który otwiera popover po kliknięciu z etykietą ujęcia, liczbą słów, streszczeniem pacjenta (gdy niepuste) i początkowymi słowami. Domyślny tekst wyzwalacza to `Case {code} v{version}`. |
+| `CaseCard` | `code`, `patientSummary`, `framing`, `wordCount`, `opening` | slot domyślny zastępuje tekst wyzwalacza | Przycisk, który otwiera popover po kliknięciu z etykietą ujęcia, liczbą słów, streszczeniem pacjenta (gdy niepuste) i początkowymi słowami. Domyślny tekst wyzwalacza to `Case {code}`. |
 | `TermGrid` | `items`: `readonly { term: string; text: string }[]` | brak | Lista definicji, dwie kolumny od punktu przełamania `sm`. |
 | `SegmentedToggle` | `options`: `readonly { value: T; label: string }[]`, `label`, `disabled?`; `v-model` | brak | Generyczna (`T extends string`) grupa przycisków, w której jedna opcja jest wciśnięta. |
 | `StepFlow` | `steps: readonly string[]`, `current?: string`, `testid?: string` | brak | Uporządkowana lista etykiet kroków ze strzałkami; etykieta `current` jest obrysowana. |
@@ -60,10 +60,11 @@ Propsy są deklarowane przez `defineProps`, zdarzenia przez `defineEmits`, a `de
 |---|---|---|---|
 | `KnowledgeSearch` | brak | brak | Wyszukiwanie wśród jednostek wiedzy. Dwa tryby (`question`, `patient_text`) przez `SegmentedToggle`; pole zapytania ma `maxlength` 4000. Przełączenie trybu czyści wyniki i błędy. Wyniki są renderowane jako `UnitCard` z `showCase`. |
 | `KnowledgeUnits` | brak | brak | Lista bazy wiedzy pogrupowana według przypadku, a potem według odpowiedzi eksperta; jednostki odpowiedzi są zwinięte do czasu otwarcia. Pokazuje stan indeksu wyszukiwania, odpytuje go, gdy jest w stanie queued lub running, i usuwa jedną jednostkę albo wszystkie jednostki eksperta po `ConfirmDialog`. Usunięcie ustawia stan indeksu na `queued` i przeładowuje go. |
-| `UnitCard` | `unit`, `showCase?`, `removable?` | `remove` | Jedna jednostka wiedzy: rodzaj („Whole case" lub `Quote {highlight_id}`), etykieta kierunku, a przy `showCase` także kod i wersja przypadku. |
-| `CreateAssignmentDialog` (admin) | `assignments` | `done`, `cancel` | `ConfirmDialog`, który przydziela ostatnio opublikowaną wersję winiety jednemu aktywnemu ekspertowi. Wersja, którą wybrany ekspert już ma w stanie innym niż `cancelled`, jest wyłączona i oznaczona „already assigned". Błędy z API są objaśniane nazwami zainteresowanych ekspertów. |
+| `UnitCard` | `unit`, `showCase?`, `removable?` | `remove` | Jedna jednostka wiedzy: rodzaj („Whole case" lub `Quote {highlight_id}`), etykieta kierunku, a przy `showCase` także kod przypadku. Jednostka inna niż `ingested` pokazuje numer rundy, a zastąpiona bez następczyni dopisek „dropped in the revision”. |
+| `CreateAssignmentDialog` (admin) | `assignments` | `done`, `cancel` | `ConfirmDialog`, który przydziela opublikowaną winietę jednemu aktywnemu ekspertowi. Winieta, którą wybrany ekspert już ma w stanie innym niż `cancelled`, jest wyłączona i oznaczona „already assigned". Błędy z API są objaśniane nazwami zainteresowanych ekspertów. |
+| `RevisionDialog` (admin) | `assignment` | `done`, `cancel` | `ConfirmDialog` z polem komentarza do każdego z pytań Q1–Q5; wysyła tylko niepuste i wymaga co najmniej jednego. |
 
-`KnowledgeUnits` wywołuje `GET /api/v1/knowledge-units` z `status: 'ingested'` i `limit: 500`. Komentarz w źródle stwierdza, że ponad 500 jednostek wymaga stronicowania albo filtra.
+`KnowledgeUnits` wywołuje `GET /api/v1/knowledge-units` z `limit: 500` i statusem wybranym na liście „Show”: `ingested` (domyślnie), `superseded` albo `removed`; usuwać można tylko z listy `ingested`. Przy wycofanej winiecie pokazuje „retired”. Komentarz w źródle stwierdza, że ponad 500 jednostek wymaga stronicowania albo filtra.
 
 ## Wywołania HTTP wykonywane przez komponenty i pomocniki
 
@@ -74,7 +75,8 @@ Propsy są deklarowane przez `defineProps`, zdarzenia przez `defineEmits`, a `de
 | `AnswerThread` | `POST /api/v1/assignments/{assignment_id}/answers/{question_id}/comments` |
 | `KnowledgeSearch` | `POST /api/v1/knowledge-units/search` z `{query, mode, k}` |
 | `KnowledgeUnits` | `GET /api/v1/knowledge-units`; `GET /api/v1/knowledge-units/index`; `POST /api/v1/knowledge-units/index/refit`; `DELETE /api/v1/knowledge-units/{unit_id}`; `DELETE /api/v1/knowledge-units/by-expert/{expert_id}` |
-| `CreateAssignmentDialog` | `GET /api/v1/users`; `GET /api/v1/vignettes`; `POST /api/v1/vignette-versions/{version_id}/assignments` z `{expert_ids}` |
+| `CreateAssignmentDialog` | `GET /api/v1/users`; `GET /api/v1/vignettes`; `POST /api/v1/vignettes/{vignette_id}/assignments` z `{expert_ids}` |
+| `RevisionDialog` | `POST /api/v1/assignments/{assignment_id}/revise` z `{comments}` |
 | `PseudonymChip` | `GET /api/v1/users/by-pseudonym/{pseudonym}` |
 | `SignInAgainDialog` | `auth.login` z `@/stores/auth` |
 

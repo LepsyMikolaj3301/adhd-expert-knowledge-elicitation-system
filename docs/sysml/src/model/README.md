@@ -29,7 +29,7 @@ Wartości docelowe wymagań (atrybuty bez wartości) i elementy `@Propozycja` s�
 | `03_Kontekst.sysml` | `KontekstElicytacji` | systemy zewnętrzne, `kontekstKliniki` (diagram kontekstu, tory procesu, przepływy `flow`), przypadki użycia |
 | `04_Proces.sysml` | `ProcesElicytacji` | proces biznesowy: przed systemem / system elicytacji / RAG kliniki |
 | `05_Sekwencja.sysml` | `SekwencjaElicytacji` | sesja elicytacji (jeden przydział), system jako czarna skrzynka (komunikaty z `StrukturaElicytacji::Porty`; odpowiedzi HTTP tylko po odpytaniu API) |
-| `06_Dane.sysml` | `DaneElicytacji` | klasy ORM (`Vignette`, `VignetteVersion`, `Assignment`…), ich powiązania (`schematApp`: klucze obce) i wyliczenia z kodu (`State`, `Action`, `Actor`, `JobKind`, `JobStatus`, `VersionStatus`) |
+| `06_Dane.sysml` | `DaneElicytacji` | klasy ORM (`Vignette`, `Assignment`, `KnowledgeUnit`…), ich powiązania (`schematApp`: klucze obce) i wyliczenia z kodu (`State`, `Action`, `Actor`, `JobKind`, `JobStatus`, `VignetteStatus`, `UnitStatus`) |
 | `07_Stany.sysml` | `StanyElicytacji` | sygnały przepływu (`Sygnaly`), `ZakolejkujZadanie`, `ZglosWynikZadania`; `cyklZyciaPrzydzialu` |
 | `07_StanyZadania.sysml` | `StanyZadania` | `cyklZyciaZadania` (osobny plik, bo widok State rysuje wszystkie maszyny z wczytanych plików) |
 | `08_Struktura.sysml` | `StrukturaElicytacji` | podpakiety jak w kodzie: `Kontenery` (`SystemElicytacji`, `Frontend`, `SerwerApi`, `Worker`, `BazaDanychAplikacji`; IBD systemu z przepływami), `ModulyApi` (moduły API), `Zadania` (kolejka i zadania workera), `Wspolne` (`StateMachine`, `Compute`), `Porty` (komunikaty i porty) |
@@ -139,7 +139,7 @@ Najważniejsze decyzje w modelu:
 
 | Pojęcie | W kodzie |
 |---|---|
-| winieta, wersja winiety | `Vignette`, `VignetteVersion` (`draft` → `published` → `retired`) |
+| winieta | `Vignette` (`draft` → `published` → `retired`); kod `V001`, `V002`… z sekwencji `vignette_code_seq`; zmiana tekstu = nowa winieta (`duplicate`) |
 | przydział | `Assignment`, stan `Assignment.state` |
 | sesja elicytacji | jeden przydział, od stanu `przydzielony` do `wBazieWiedzy`; w bazie wiedzy `session_id` = id przydziału. Część eksperta (start → submit) to przypadek użycia `OdpowiedzNaWiniete` |
 | szkic, zgłoszenie | `AnswerDraft`, `Submission` |
@@ -148,6 +148,7 @@ Najważniejsze decyzje w modelu:
 | recenzja koleżeńska | `peer_review` (`ReviewParticipant`, `AnswerComment`, `AnswerVote`) |
 | decyzja | `AnswerDecision` (`approve` / `reject` / `request_changes`) |
 | rekord ustaleń, jednostka wiedzy | `AnswerFindings`, `KnowledgeUnit` (`fragment`, `case`) |
+| rewizja wiedzy | `Action::revise`, `Action::discard_revision` (przejścia t20–t22), `Assignment.ingested_round`, `UnitStatus::superseded` z `superseded_by` |
 | przetwarzanie, ingestia | zadania `process`, `ingest` |
 | zadanie w tle | `Job`, `JobKind`, `JobStatus` |
 | bramka mocy | `compute.py`, `REQUIRE_COMPUTE`, `503 compute_unavailable` |
@@ -196,8 +197,9 @@ Stany zadania (`JobStatus::`): `oczekujace` = `queued`, `wykonywane` = `running`
 - `WYM-N-10 usuwanieDanychRodo` (@Planowane): element spełniający po implementacji.
 - `RagKliniki` i część procesu `wykorzystanieWKlinice` (@Propozycja): to nie jest część systemu.
 - `WYM-F-17 administratorDecyduje` doprecyzowują też `SkomentujOdpowiedz` i `ZaglosujNaOdpowiedz`;
-  do decyzji: osobne wymaganie (np. wolny `WYM-F-20`) „recenzenci komentują i głosują”.
-- Numery `WYM-F-20`, `WYM-N-08`, `WYM-N-09`, `WYM-N-14` i `WYM-N-20` są wolne (usunięte wymagania); numerów nie przesuwano.
+  do decyzji: osobne wymaganie „recenzenci komentują i głosują”.
+- `WYM-F-20 aktualizacjaWiedzy` (rewizja wiedzy w bazie) zajęło dawny wolny numer.
+- Numery `WYM-N-08`, `WYM-N-09`, `WYM-N-14` i `WYM-N-20` są wolne (usunięte wymagania); numerów nie przesuwano.
 
 ## Rozbieżności kod ↔ dokumentacja
 

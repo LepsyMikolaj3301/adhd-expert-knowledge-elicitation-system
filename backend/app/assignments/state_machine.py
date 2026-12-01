@@ -54,6 +54,13 @@ TRANSITIONS: dict[tuple[State, Action], Rule] = {
     (State.INGESTING, Action.INGESTION_SUCCEEDED): _rule(State.INGESTED, Actor.SYSTEM),
     (State.INGESTING, Action.INGESTION_FAILED): _rule(State.INGESTION_FAILED, Actor.SYSTEM),
     (State.INGESTION_FAILED, Action.RETRY_INGESTION): _rule(State.INGESTING, Actor.ADMIN),
+    # A revision: ingested answers go back to the author for a new round, which takes the full
+    # path again. Until it is ingested, the earlier round is what the knowledge base holds; the
+    # admin can drop the revision while it is with the author or in review (in place of `cancel`,
+    # which would leave ingested knowledge on a cancelled assignment).
+    (State.INGESTED, Action.REVISE): _rule(State.PROOFREAD_CHECK, Actor.ADMIN),
+    (State.PROOFREAD_CHECK, Action.DISCARD_REVISION): _rule(State.INGESTED, Actor.ADMIN),
+    (State.PEER_REVIEW, Action.DISCARD_REVISION): _rule(State.INGESTED, Actor.ADMIN),
 }
 
 JOB_ON_ENTRY: dict[State, JobKind] = {
@@ -74,6 +81,9 @@ USER_ACTION_NAMES: dict[Action, str] = {
     Action.APPROVE_ANSWERS: "decide_answers",
     Action.REJECT_ALL_ANSWERS: "decide_answers",
     Action.REQUEST_CHANGES: "decide_answers",
+    Action.REVISE: "revise",
+    # `discard_revision` is not here: it replaces `cancel` during a revision only, which the
+    # state alone doesn't show (see assignments.service.allowed_actions).
 }
 
 
