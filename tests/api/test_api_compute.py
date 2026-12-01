@@ -2,7 +2,7 @@
 
 import httpx
 import pytest
-from api_helpers import FULL_PAYLOAD, admin_api, assign, expert_api, published_version, save
+from api_helpers import FULL_PAYLOAD, admin_api, assign, expert_api, published_vignette, save
 from sqlalchemy import select
 
 from app import compute
@@ -39,7 +39,7 @@ def switched_on(monkeypatch):
 
 async def _started():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await expert.ok("POST", f"/assignments/{assignment_id}/start")
     await save(expert, assignment_id, FULL_PAYLOAD)
     return expert, assignment_id

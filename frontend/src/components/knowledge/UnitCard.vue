@@ -12,6 +12,8 @@ defineProps<{
   showCase?: boolean
   /** The units list offers to take a unit out of the knowledge base; search results don't. */
   removable?: boolean
+  /** Revision is per assignment, so this only sends the admin to it on the assignments page. */
+  revisable?: boolean
 }>()
 const emit = defineEmits<{ remove: [] }>()
 </script>
@@ -25,9 +27,15 @@ const emit = defineEmits<{ remove: [] }>()
       <span v-if="unit.direction" data-testid="unit-direction">{{
         directionLabel(unit.direction)
       }}</span>
+      <span v-if="unit.status !== 'ingested'" data-testid="unit-round"
+        >round {{ unit.review_round
+        }}<template v-if="unit.status === 'superseded' && !unit.superseded_by">
+          · dropped in the revision</template
+        ></span
+      >
       <template v-if="showCase">
         <span>
-          Case {{ unit.vignette_code }} v{{ unit.vignette_version }}
+          Case {{ unit.vignette_code }}
           <template v-if="unit.framing"
             >| {{ FRAMING_LABELS[unit.framing] ?? unit.framing }}</template
           >
@@ -37,10 +45,33 @@ const emit = defineEmits<{ remove: [] }>()
         </span>
         <RouterLink :to="`/reviews/${unit.assignment_id}`">Open review</RouterLink>
       </template>
+      <RouterLink
+        v-if="revisable"
+        :to="{ path: '/assignments', query: { revise: unit.assignment_id } }"
+        class="ml-auto inline-flex items-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-xs font-medium text-muted hover:border-line hover:bg-page hover:text-text hover:no-underline"
+        title="Revision covers the expert's whole answer on this case"
+        data-testid="revise-unit"
+      >
+        <svg
+          viewBox="0 0 16 16"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M6 4.5H3v-3M3.3 4.3A6 6 0 1 1 2 8" />
+        </svg>
+        Send for revision
+      </RouterLink>
       <button
         v-if="removable"
         type="button"
-        class="ml-auto inline-flex items-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-xs font-medium text-muted hover:border-danger/40 hover:bg-danger/5 hover:text-danger"
+        :class="{ 'ml-auto': !revisable }"
+        class="inline-flex items-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-xs font-medium text-muted hover:border-danger/40 hover:bg-danger/5 hover:text-danger"
         data-testid="remove-unit"
         @click="emit('remove')"
       >

@@ -63,6 +63,7 @@ Głosować może tylko recenzent (inaczej 403 `forbidden`). Przydział musi być
 |---|---|
 | co najmniej jedna `request_changes` | `review_round` jest zwiększane; `transition` z `request_changes` przenosi do `proofread_check` (meta: liczby według wartości decyzji i numer nowej rundy); `proofread.open_next_round` tworzy następną rundę z tekstu, powiązań, flag i przebiegów poprzedniej rundy, z komentarzami jako `feedback`. |
 | brak `request_changes`, co najmniej jedna `approve` dla odpowiedzi, dla której is_filed jest prawdą | `transition` z `approve_answers` przenosi do `processing`. |
+| w pozostałych przypadkach, w rewizji | `revision.discard` (`discard_revision`) wraca do `ingested`; w bazie zostaje poprzednia runda. |
 | w pozostałych przypadkach | `transition` z `reject_all_answers` przenosi do `rejected`. |
 
 Odpowiedź jest „filed”, gdy `findings.is_filed(question_id)` jest prawdą: to pytanie otwarte inne niż Q4 (część „dlaczego” w Q4 i ocena nie są cięte na jednostki).
@@ -79,10 +80,11 @@ Odpowiedź jest „filed”, gdy `findings.is_filed(question_id)` jest prawdą: 
 | Funkcja | Opis |
 |---|---|
 | `was_submitted()` | Warunek SQL: przydział ma `ProofreadRound` z ustawionym `submitted_at`. Odróżnia `processing_failed` po recenzji od `processing_failed` po nieudanej korekcie. |
-| `blocked_vignettes(db, expert_id) -> set[UUID]` | Identyfikatory winiet (dowolna wersja), dla których ekspert ma przydział w `PRE_SUBMISSION_STATES`. |
-| `vignette_id_of(db, assignment) -> UUID` | Winieta wersji przydziału. |
+| `blocked_vignettes(db, expert_id) -> set[UUID]` | Identyfikatory winiet, dla których ekspert ma przydział w `PRE_SUBMISSION_STATES`. |
 | `has_opened(db, assignment_id, expert_id) -> bool` | Istnieje wiersz `ReviewParticipant`. |
 | `may_review(db, assignment, viewer) -> bool` | Fałsz, chyba że przeglądający jest aktywnym ekspertem. Prawda, gdy przeglądający otworzył recenzję. W przeciwnym razie prawda, gdy przydział jest w `REVIEW_VISIBLE_STATES`, ma przesłaną rundę, a jego winiety nie ma w `blocked_vignettes(viewer)`. |
+
+W rewizji przydział przechodzi znów przez `proofread_check` i `peer_review`, tak jak po `request_changes`: w `proofread_check` widzą go tylko ci, którzy już otworzyli recenzję, a autor, mając przydział przed przesłaniem, nie czyta cudzych odpowiedzi na tę winietę.
 
 Docstring modułu stwierdza, że reguła jest oceniana przy każdym żądaniu, a nie raz w chwili przesłania, oraz że czytanie jest jawne: tekst jest wysyłany dopiero po otwarciu recenzji.
 
@@ -115,7 +117,7 @@ Enumeracje: `DecisionValue` (`approve`, `reject`, `request_changes`), `Stance` (
 | `VoteEntry` | `speaker`, `vote`, `at` |
 | `DecisionView` | `decision`, `comment`, `decided_at` |
 | `Speaker` | `kind` (`author`, `reviewer`, `admin`), `pseudonym` |
-| `ReviewItem` | `assignment_id`, `vignette_code`, `vignette_version`, `review_round`, `state`, `relation`, `opened`, `answer_count`, `approvals`, `disapprovals`, `comment_count`, `my_votes`, `updated_at`, `author_pseudonym` |
+| `ReviewItem` | `assignment_id`, `vignette_code`, `review_round`, `state`, `relation`, `opened`, `answer_count`, `approvals`, `disapprovals`, `comment_count`, `my_votes`, `updated_at`, `author_pseudonym` |
 
 Wszystkie modele żądań zabraniają dodatkowych pól.
 

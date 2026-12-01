@@ -91,6 +91,8 @@ async def clean_database(migrated_database: str):
     tables = ", ".join(f"app.{table.name}" for table in Base.metadata.sorted_tables)
     async with session_factory()() as session:
         await session.execute(text(f"TRUNCATE {tables} CASCADE"))
+        # Each test's first vignette is V001.
+        await session.execute(text("ALTER SEQUENCE app.vignette_code_seq RESTART"))
         # The RAG tables that ingestion writes (a test database only: the name is checked above).
         await session.execute(
             text(

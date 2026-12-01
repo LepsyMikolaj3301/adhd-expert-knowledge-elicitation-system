@@ -175,6 +175,17 @@
             "title": "Id",
             "type": "string"
           },
+          "ingested_round": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingested Round"
+          },
           "review_round": {
             "title": "Review Round",
             "type": "integer"
@@ -218,13 +229,9 @@
             "title": "Vignette Code",
             "type": "string"
           },
-          "vignette_version": {
-            "title": "Vignette Version",
-            "type": "integer"
-          },
-          "vignette_version_id": {
+          "vignette_id": {
             "format": "uuid",
-            "title": "Vignette Version Id",
+            "title": "Vignette Id",
             "type": "string"
           }
         },
@@ -237,8 +244,7 @@
           "expert_id",
           "expert_pseudonym",
           "vignette_code",
-          "vignette_version",
-          "vignette_version_id",
+          "vignette_id",
           "vignette",
           "started_at",
           "submitted_at"
@@ -525,13 +531,9 @@
             "title": "Vignette Code",
             "type": "string"
           },
-          "vignette_version": {
-            "title": "Vignette Version",
-            "type": "integer"
-          },
-          "vignette_version_id": {
+          "vignette_id": {
             "format": "uuid",
-            "title": "Vignette Version Id",
+            "title": "Vignette Id",
             "type": "string"
           },
           "word_count": {
@@ -545,8 +547,7 @@
           "allowed_actions",
           "job_running",
           "vignette_code",
-          "vignette_version",
-          "vignette_version_id",
+          "vignette_id",
           "expert_id",
           "expert_pseudonym",
           "patient_summary",
@@ -1138,10 +1139,6 @@
             "title": "Text",
             "type": "string"
           },
-          "version": {
-            "title": "Version",
-            "type": "integer"
-          },
           "word_count": {
             "title": "Word Count",
             "type": "integer"
@@ -1149,7 +1146,6 @@
         },
         "required": [
           "code",
-          "version",
           "text",
           "framing",
           "patient_summary",
@@ -1796,6 +1792,18 @@
           "status": {
             "$ref": "#/components/schemas/UnitStatus"
           },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded By"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -1804,16 +1812,15 @@
             "title": "Vignette Code",
             "type": "string"
           },
-          "vignette_version": {
-            "title": "Vignette Version",
-            "type": "integer"
+          "vignette_status": {
+            "$ref": "#/components/schemas/VignetteStatus"
           }
         },
         "required": [
           "id",
           "assignment_id",
           "vignette_code",
-          "vignette_version",
+          "vignette_status",
           "expert_id",
           "expert_pseudonym",
           "ordinal",
@@ -1965,16 +1972,11 @@
           "vignette_code": {
             "title": "Vignette Code",
             "type": "string"
-          },
-          "vignette_version": {
-            "title": "Vignette Version",
-            "type": "integer"
           }
         },
         "required": [
           "assignment_id",
           "vignette_code",
-          "vignette_version",
           "state",
           "action",
           "expert_pseudonym",
@@ -2053,10 +2055,6 @@
             "title": "Text",
             "type": "string"
           },
-          "version": {
-            "title": "Version",
-            "type": "integer"
-          },
           "word_count": {
             "title": "Word Count",
             "type": "integer"
@@ -2064,7 +2062,6 @@
         },
         "required": [
           "code",
-          "version",
           "text",
           "framing",
           "patient_summary",
@@ -2739,16 +2736,11 @@
           "vignette_code": {
             "title": "Vignette Code",
             "type": "string"
-          },
-          "vignette_version": {
-            "title": "Vignette Version",
-            "type": "integer"
           }
         },
         "required": [
           "assignment_id",
           "vignette_code",
-          "vignette_version",
           "review_round",
           "state",
           "relation",
@@ -2762,6 +2754,52 @@
           "author_pseudonym"
         ],
         "title": "ReviewItem",
+        "type": "object"
+      },
+      "RevisionComment": {
+        "properties": {
+          "comment": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Comment",
+            "type": "string"
+          },
+          "question_id": {
+            "enum": [
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4",
+              "Q5",
+              "Q6"
+            ],
+            "title": "Question Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "comment"
+        ],
+        "title": "RevisionComment",
+        "type": "object"
+      },
+      "RevisionRequest": {
+        "description": "What the author should change, per answer; at least one.",
+        "properties": {
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/RevisionComment"
+            },
+            "minItems": 1,
+            "title": "Comments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "comments"
+        ],
+        "title": "RevisionRequest",
         "type": "object"
       },
       "Role": {
@@ -3209,8 +3247,12 @@
         "title": "VariantInfo",
         "type": "object"
       },
-      "VersionAdminView": {
+      "VignetteAdminView": {
         "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
           "content_hash": {
             "title": "Content Hash",
             "type": "string"
@@ -3265,7 +3307,7 @@
             "title": "Q4 Whatif"
           },
           "status": {
-            "$ref": "#/components/schemas/VersionStatus"
+            "$ref": "#/components/schemas/VignetteStatus"
           },
           "text": {
             "title": "Text",
@@ -3281,15 +3323,6 @@
               }
             ]
           },
-          "version": {
-            "title": "Version",
-            "type": "integer"
-          },
-          "vignette_id": {
-            "format": "uuid",
-            "title": "Vignette Id",
-            "type": "string"
-          },
           "word_count": {
             "readOnly": true,
             "title": "Word Count",
@@ -3298,8 +3331,7 @@
         },
         "required": [
           "id",
-          "vignette_id",
-          "version",
+          "code",
           "status",
           "text",
           "content_hash",
@@ -3312,11 +3344,12 @@
           "published_at",
           "word_count"
         ],
-        "title": "VersionAdminView",
+        "title": "VignetteAdminView",
         "type": "object"
       },
-      "VersionContent": {
+      "VignetteContent": {
         "additionalProperties": false,
+        "description": "What the admin writes. The code is not part of it: the server gives it.",
         "properties": {
           "design": {
             "$ref": "#/components/schemas/VignetteDesign"
@@ -3370,194 +3403,7 @@
           "framing",
           "design"
         ],
-        "title": "VersionContent",
-        "type": "object"
-      },
-      "VersionStatus": {
-        "enum": [
-          "draft",
-          "published",
-          "retired"
-        ],
-        "title": "VersionStatus",
-        "type": "string"
-      },
-      "VersionUpdate": {
-        "additionalProperties": false,
-        "properties": {
-          "design": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VignetteDesign"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "framing": {
-            "anyOf": [
-              {
-                "enum": [
-                  "forum_post",
-                  "personal_journal",
-                  "email"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Framing"
-          },
-          "patient_summary": {
-            "anyOf": [
-              {
-                "maxLength": 600,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Patient Summary"
-          },
-          "q4_whatif": {
-            "anyOf": [
-              {
-                "maxLength": 1000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Q4 Whatif"
-          },
-          "text": {
-            "anyOf": [
-              {
-                "maxLength": 20000,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Text"
-          },
-          "variant": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VariantInfo"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "title": "VersionUpdate",
-        "type": "object"
-      },
-      "VignetteAdminView": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "versions": {
-            "items": {
-              "$ref": "#/components/schemas/VersionAdminView"
-            },
-            "title": "Versions",
-            "type": "array"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "created_at",
-          "versions"
-        ],
-        "title": "VignetteAdminView",
-        "type": "object"
-      },
-      "VignetteCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "maxLength": 32,
-            "pattern": "^V\\d{3,}$",
-            "title": "Code",
-            "type": "string"
-          },
-          "design": {
-            "$ref": "#/components/schemas/VignetteDesign"
-          },
-          "framing": {
-            "enum": [
-              "forum_post",
-              "personal_journal",
-              "email"
-            ],
-            "title": "Framing",
-            "type": "string"
-          },
-          "patient_summary": {
-            "default": "",
-            "maxLength": 600,
-            "title": "Patient Summary",
-            "type": "string"
-          },
-          "q4_whatif": {
-            "anyOf": [
-              {
-                "maxLength": 1000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Q4 Whatif"
-          },
-          "text": {
-            "maxLength": 20000,
-            "minLength": 1,
-            "title": "Text",
-            "type": "string"
-          },
-          "variant": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VariantInfo"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "text",
-          "framing",
-          "design",
-          "code"
-        ],
-        "title": "VignetteCreate",
+        "title": "VignetteContent",
         "type": "object"
       },
       "VignetteDesign": {
@@ -3644,6 +3490,95 @@
         "title": "VignetteDesign",
         "type": "object"
       },
+      "VignetteStatus": {
+        "enum": [
+          "draft",
+          "published",
+          "retired"
+        ],
+        "title": "VignetteStatus",
+        "type": "string"
+      },
+      "VignetteUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "design": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VignetteDesign"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "framing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "forum_post",
+                  "personal_journal",
+                  "email"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Framing"
+          },
+          "patient_summary": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Summary"
+          },
+          "q4_whatif": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q4 Whatif"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "VignetteUpdate",
+        "type": "object"
+      },
       "VoteEntry": {
         "properties": {
           "at": {
@@ -3715,7 +3650,7 @@
           },
           {
             "in": "query",
-            "name": "vignette_version_id",
+            "name": "vignette_id",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3727,7 +3662,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Vignette Version Id"
+              "title": "Vignette Id"
             }
           },
           {
@@ -4123,6 +4058,7 @@
     },
     "/api/v1/assignments/{assignment_id}/cancel": {
       "post": {
+        "description": "Cancelling a revision discards it: the knowledge already in the base stays.",
         "operationId": "cancel_api_v1_assignments__assignment_id__cancel_post",
         "parameters": [
           {
@@ -4178,6 +4114,69 @@
           }
         },
         "summary": "Cancel",
+        "tags": [
+          "assignments"
+        ]
+      }
+    },
+    "/api/v1/assignments/{assignment_id}/discard-revision": {
+      "post": {
+        "description": "Ends a revision without ingesting it.",
+        "operationId": "discard_revision_api_v1_assignments__assignment_id__discard_revision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "admin": "#/components/schemas/AdminAssignment",
+                      "expert": "#/components/schemas/ExpertAssignment",
+                      "peer": "#/components/schemas/PeerAssignment"
+                    },
+                    "propertyName": "audience"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ExpertAssignment"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AdminAssignment"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PeerAssignment"
+                    }
+                  ],
+                  "title": "Response Discard Revision Api V1 Assignments  Assignment Id  Discard Revision Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Discard Revision",
         "tags": [
           "assignments"
         ]
@@ -4547,6 +4546,79 @@
         "summary": "Open Review",
         "tags": [
           "reviews"
+        ]
+      }
+    },
+    "/api/v1/assignments/{assignment_id}/revise": {
+      "post": {
+        "description": "Sends ingested answers back to their author; the knowledge base keeps them until the new\nround is ingested.",
+        "operationId": "revise_api_v1_assignments__assignment_id__revise_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "admin": "#/components/schemas/AdminAssignment",
+                      "expert": "#/components/schemas/ExpertAssignment",
+                      "peer": "#/components/schemas/PeerAssignment"
+                    },
+                    "propertyName": "audience"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ExpertAssignment"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AdminAssignment"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PeerAssignment"
+                    }
+                  ],
+                  "title": "Response Revise Api V1 Assignments  Assignment Id  Revise Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Revise",
+        "tags": [
+          "assignments"
         ]
       }
     },
@@ -5661,220 +5733,6 @@
         ]
       }
     },
-    "/api/v1/vignette-versions/{version_id}": {
-      "patch": {
-        "operationId": "update_version_api_v1_vignette_versions__version_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "version_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Version Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VersionAdminView"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Client Error"
-          }
-        },
-        "summary": "Update Version",
-        "tags": [
-          "vignettes"
-        ]
-      }
-    },
-    "/api/v1/vignette-versions/{version_id}/assignments": {
-      "post": {
-        "operationId": "assign_api_v1_vignette_versions__version_id__assignments_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "version_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Version Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "discriminator": {
-                      "mapping": {
-                        "admin": "#/components/schemas/AdminAssignment",
-                        "expert": "#/components/schemas/ExpertAssignment",
-                        "peer": "#/components/schemas/PeerAssignment"
-                      },
-                      "propertyName": "audience"
-                    },
-                    "oneOf": [
-                      {
-                        "$ref": "#/components/schemas/ExpertAssignment"
-                      },
-                      {
-                        "$ref": "#/components/schemas/AdminAssignment"
-                      },
-                      {
-                        "$ref": "#/components/schemas/PeerAssignment"
-                      }
-                    ]
-                  },
-                  "title": "Response Assign Api V1 Vignette Versions  Version Id  Assignments Post",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Client Error"
-          }
-        },
-        "summary": "Assign",
-        "tags": [
-          "assignments"
-        ]
-      }
-    },
-    "/api/v1/vignette-versions/{version_id}/publish": {
-      "post": {
-        "operationId": "publish_version_api_v1_vignette_versions__version_id__publish_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "version_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Version Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VersionAdminView"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Client Error"
-          }
-        },
-        "summary": "Publish Version",
-        "tags": [
-          "vignettes"
-        ]
-      }
-    },
-    "/api/v1/vignette-versions/{version_id}/retire": {
-      "post": {
-        "operationId": "retire_version_api_v1_vignette_versions__version_id__retire_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "version_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Version Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VersionAdminView"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Client Error"
-          }
-        },
-        "summary": "Retire Version",
-        "tags": [
-          "vignettes"
-        ]
-      }
-    },
     "/api/v1/vignettes": {
       "get": {
         "operationId": "list_vignettes_api_v1_vignettes_get",
@@ -5910,12 +5768,13 @@
         ]
       },
       "post": {
+        "description": "A new draft. The server gives the code: the next free number, V001, V002, ...",
         "operationId": "create_vignette_api_v1_vignettes_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VignetteCreate"
+                "$ref": "#/components/schemas/VignetteContent"
               }
             }
           },
@@ -5985,9 +5844,9 @@
         ]
       }
     },
-    "/api/v1/vignettes/{vignette_id}/versions": {
-      "post": {
-        "operationId": "add_version_api_v1_vignettes__vignette_id__versions_post",
+    "/api/v1/vignettes/{vignette_id}": {
+      "get": {
+        "operationId": "get_vignette_api_v1_vignettes__vignette_id__get",
         "parameters": [
           {
             "in": "path",
@@ -6000,22 +5859,12 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionContent"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
-          "201": {
+          "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VersionAdminView"
+                  "$ref": "#/components/schemas/VignetteAdminView"
                 }
               }
             },
@@ -6032,7 +5881,263 @@
             "description": "Client Error"
           }
         },
-        "summary": "Add Version",
+        "summary": "Get Vignette",
+        "tags": [
+          "vignettes"
+        ]
+      },
+      "patch": {
+        "operationId": "update_vignette_api_v1_vignettes__vignette_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vignette_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vignette Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VignetteUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VignetteAdminView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Update Vignette",
+        "tags": [
+          "vignettes"
+        ]
+      }
+    },
+    "/api/v1/vignettes/{vignette_id}/assignments": {
+      "post": {
+        "operationId": "assign_api_v1_vignettes__vignette_id__assignments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vignette_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vignette Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "discriminator": {
+                      "mapping": {
+                        "admin": "#/components/schemas/AdminAssignment",
+                        "expert": "#/components/schemas/ExpertAssignment",
+                        "peer": "#/components/schemas/PeerAssignment"
+                      },
+                      "propertyName": "audience"
+                    },
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/ExpertAssignment"
+                      },
+                      {
+                        "$ref": "#/components/schemas/AdminAssignment"
+                      },
+                      {
+                        "$ref": "#/components/schemas/PeerAssignment"
+                      }
+                    ]
+                  },
+                  "title": "Response Assign Api V1 Vignettes  Vignette Id  Assignments Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Assign",
+        "tags": [
+          "assignments"
+        ]
+      }
+    },
+    "/api/v1/vignettes/{vignette_id}/duplicate": {
+      "post": {
+        "description": "A new draft with this vignette's content and the next code: how a published text changes.",
+        "operationId": "duplicate_vignette_api_v1_vignettes__vignette_id__duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vignette_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vignette Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VignetteAdminView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Duplicate Vignette",
+        "tags": [
+          "vignettes"
+        ]
+      }
+    },
+    "/api/v1/vignettes/{vignette_id}/publish": {
+      "post": {
+        "operationId": "publish_vignette_api_v1_vignettes__vignette_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vignette_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vignette Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VignetteAdminView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Publish Vignette",
+        "tags": [
+          "vignettes"
+        ]
+      }
+    },
+    "/api/v1/vignettes/{vignette_id}/retire": {
+      "post": {
+        "operationId": "retire_vignette_api_v1_vignettes__vignette_id__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vignette_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vignette Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VignetteAdminView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Retire Vignette",
         "tags": [
           "vignettes"
         ]

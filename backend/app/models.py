@@ -13,7 +13,7 @@ from app.reviews.models import (
     ReviewParticipant,
 )
 from app.users.models import User
-from app.vignettes.models import Vignette, VignetteVersion
+from app.vignettes.models import Vignette
 
 __all__ = [
     "AnswerComment",
@@ -33,5 +33,4 @@ __all__ = [
     "Submission",
     "User",
     "Vignette",
-    "VignetteVersion",
 ]

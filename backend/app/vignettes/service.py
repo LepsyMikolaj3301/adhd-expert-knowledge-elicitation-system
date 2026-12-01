@@ -2,7 +2,7 @@ import re
 from uuid import UUID
 
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,8 +11,8 @@ from app.core.db import utcnow
 from app.core.errors import DomainError, invalid, not_found
 from app.core.security import content_hash
 from app.users.models import User
-from app.vignettes.models import VersionStatus, Vignette, VignetteVersion
-from app.vignettes.schemas import VersionAdminView, VersionContent, VersionUpdate, VignetteAdminView
+from app.vignettes.models import CODE_SEQUENCE, Vignette, VignetteStatus, code_for
+from app.vignettes.schemas import VignetteAdminView, VignetteContent, VignetteUpdate
 
 MIN_WORDS, MAX_WORDS = 120, 250
 
@@ -31,7 +31,7 @@ def opening_words(text: str, count: int = 40) -> str:
     return " ".join(words[:count]) + ("…" if len(words) > count else "")
 
 
-def validate_content(content: VersionContent) -> None:
+def validate_content(content: VignetteContent) -> None:
     """Rules that span fields. Errors carry stable codes that the admin screens can name."""
     design = content.design
     # Every vignette asks Q4, so every vignette needs the what-if it is built on.
@@ -50,18 +50,25 @@ def validate_content(content: VersionContent) -> None:
             raise invalid("span_not_in_text", "A design quote isn't in the text.", {"quote": quote})
 
 
-def _new_version(vignette_id: UUID, number: int, content: VersionContent) -> VignetteVersion:
-    return VignetteVersion(
-        vignette_id=vignette_id,
-        version=number,
-        text=content.text,
-        content_hash=content_hash(content.text),
-        framing=content.framing,
-        q4_whatif=content.q4_whatif,
-        patient_summary=content.patient_summary,
-        variant=content.variant.model_dump(mode="json") if content.variant else None,
-        design=content.design.model_dump(mode="json"),
-    )
+def _fill(vignette: Vignette, content: VignetteContent) -> None:
+    vignette.text = content.text
+    vignette.content_hash = content_hash(content.text)
+    vignette.framing = content.framing
+    vignette.q4_whatif = content.q4_whatif
+    vignette.patient_summary = content.patient_summary
+    vignette.variant = content.variant.model_dump(mode="json") if content.variant else None
+    vignette.design = content.design.model_dump(mode="json")
+
+
+def _content(vignette: Vignette) -> dict:
+    return {
+        "text": vignette.text,
+        "framing": vignette.framing,
+        "q4_whatif": vignette.q4_whatif,
+        "patient_summary": vignette.patient_summary,
+        "variant": vignette.variant,
+        "design": vignette.design,
+    }
 
 
 def check_construct_words(text: str, whatif: str | None, summary: str = "") -> None:
@@ -78,170 +85,145 @@ def check_construct_words(text: str, whatif: str | None, summary: str = "") -> N
             )
 
 
+async def next_code(db: AsyncSession) -> str:
+    return code_for(await db.scalar(CODE_SEQUENCE.next_value()))
+
+
+async def advance_code_sequence(db: AsyncSession) -> None:
+    """After vignettes were created with codes of their own (the import): the next code the server
+    gives follows the highest one there is. Never moves the sequence back."""
+    await db.execute(
+        text(
+            "SELECT setval('app.vignette_code_seq', GREATEST("
+            "(SELECT last_value FROM app.vignette_code_seq), "
+            "(SELECT coalesce(max(substring(code FROM 2)::int), 1) FROM app.vignettes "
+            "WHERE code ~ '^V[0-9]+$')))"
+        )
+    )
+
+
 async def create_vignette(
-    db: AsyncSession, code: str, content: VersionContent, admin: User
-) -> tuple[Vignette, VignetteVersion]:
+    db: AsyncSession, content: VignetteContent, admin: User, code: str | None = None
+) -> Vignette:
+    """A new draft. The code is the next one in the sequence; only the import gives its own."""
     validate_content(content)
-    vignette = Vignette(code=code, created_by=admin.id)
+    vignette = Vignette(code=code or await next_code(db), created_by=admin.id)
+    _fill(vignette, content)
     db.add(vignette)
     try:
         await db.flush()
     except IntegrityError as exc:
-        raise DomainError("vignette_code_taken", f"{code} already exists.") from exc
-    version = _new_version(vignette.id, 1, content)
-    db.add(version)
-    await db.flush()
+        raise DomainError("vignette_code_taken", f"{vignette.code} already exists.") from exc
     record_event(
         db,
         actor_id=admin.id,
         entity_type="vignette",
         entity_id=vignette.id,
         action="vignette_created",
-        meta={"code": code},
+        meta={"code": vignette.code},
     )
-    return vignette, version
+    return vignette
 
 
-async def add_version(
-    db: AsyncSession, vignette_id: UUID, content: VersionContent, admin: User
-) -> VignetteVersion:
-    validate_content(content)
-    # Locked so that two simultaneous calls can't pick the same number.
-    vignette = await db.scalar(select(Vignette).where(Vignette.id == vignette_id).with_for_update())
-    if vignette is None:
+async def duplicate_vignette(db: AsyncSession, vignette_id: UUID, admin: User) -> Vignette:
+    """A new draft with the content of `vignette_id` and the next code: how a published text is
+    changed. The original stays as it is; retire it when the copy is published."""
+    source = await db.get(Vignette, vignette_id)
+    if source is None:
         raise not_found("Vignette")
-    latest = await db.scalar(
-        select(func.max(VignetteVersion.version)).where(VignetteVersion.vignette_id == vignette_id)
-    )
-    version = _new_version(vignette_id, (latest or 0) + 1, content)
-    db.add(version)
-    await db.flush()
+    copy = await create_vignette(db, VignetteContent.model_validate(_content(source)), admin)
     record_event(
         db,
         actor_id=admin.id,
-        entity_type="vignette_version",
-        entity_id=version.id,
-        action="version_created",
-        meta={"version": version.version},
+        entity_type="vignette",
+        entity_id=copy.id,
+        action="vignette_duplicated",
+        meta={"code": copy.code, "copied_from": source.code},
     )
-    return version
+    return copy
 
 
-async def version_and_code(db: AsyncSession, version_id: UUID) -> tuple[VignetteVersion, str]:
-    row = (
-        await db.execute(
-            select(VignetteVersion, Vignette.code)
-            .join(Vignette, Vignette.id == VignetteVersion.vignette_id)
-            .where(VignetteVersion.id == version_id)
+async def get_vignette(db: AsyncSession, vignette_id: UUID) -> Vignette:
+    vignette = await db.get(Vignette, vignette_id)
+    if vignette is None:
+        raise not_found("Vignette")
+    return vignette
+
+
+async def _lock(db: AsyncSession, vignette_id: UUID) -> Vignette:
+    vignette = await db.scalar(select(Vignette).where(Vignette.id == vignette_id).with_for_update())
+    if vignette is None:
+        raise not_found("Vignette")
+    return vignette
+
+
+async def update_vignette(db: AsyncSession, vignette_id: UUID, changes: VignetteUpdate) -> Vignette:
+    vignette = await _lock(db, vignette_id)
+    if vignette.status != VignetteStatus.DRAFT:
+        raise DomainError(
+            "vignette_not_draft",
+            "Only a draft can be edited. Duplicate the vignette to change a published text.",
         )
-    ).one()
-    return row[0], row[1]
-
-
-async def _lock_version(db: AsyncSession, version_id: UUID) -> VignetteVersion:
-    version = await db.scalar(
-        select(VignetteVersion).where(VignetteVersion.id == version_id).with_for_update()
-    )
-    if version is None:
-        raise not_found("Vignette version")
-    return version
-
-
-async def update_version(
-    db: AsyncSession, version_id: UUID, changes: VersionUpdate
-) -> VignetteVersion:
-    version = await _lock_version(db, version_id)
-    if version.status != VersionStatus.DRAFT:
-        raise DomainError("version_not_draft", "Only a draft version can be edited.")
-    current = {
-        "text": version.text,
-        "framing": version.framing,
-        "q4_whatif": version.q4_whatif,
-        "patient_summary": version.patient_summary,
-        "variant": version.variant,
-        "design": version.design,
-    }
     try:
-        merged = VersionContent.model_validate(
-            {**current, **changes.model_dump(exclude_unset=True)}
+        merged = VignetteContent.model_validate(
+            {**_content(vignette), **changes.model_dump(exclude_unset=True)}
         )
     except ValidationError as exc:
-        # E.g. an explicit null for a required field: valid for PATCH, not for the merged version.
+        # E.g. an explicit null for a required field: valid for PATCH, not for the merged content.
         fields = [str(error["loc"][0]) for error in exc.errors() if error["loc"]]
         raise invalid("validation_error", "The change isn't valid.", {"fields": fields}) from exc
     validate_content(merged)
-    version.text = merged.text
-    version.content_hash = content_hash(merged.text)
-    version.framing = merged.framing
-    version.q4_whatif = merged.q4_whatif
-    version.patient_summary = merged.patient_summary
-    version.variant = merged.variant.model_dump(mode="json") if merged.variant else None
-    version.design = merged.design.model_dump(mode="json")
-    return version
+    _fill(vignette, merged)
+    return vignette
 
 
-async def publish_version(db: AsyncSession, version_id: UUID, admin: User) -> VignetteVersion:
-    version = await _lock_version(db, version_id)
-    if version.status != VersionStatus.DRAFT:
-        raise DomainError("version_not_draft", "Only a draft version can be published.")
-    words = len(version.text.split())
+async def publish_vignette(db: AsyncSession, vignette_id: UUID, admin: User) -> Vignette:
+    vignette = await _lock(db, vignette_id)
+    if vignette.status != VignetteStatus.DRAFT:
+        raise DomainError("vignette_not_draft", "Only a draft can be published.")
+    words = len(vignette.text.split())
     if not MIN_WORDS <= words <= MAX_WORDS:
         raise invalid(
             "word_count_out_of_range",
             f"The text must be {MIN_WORDS}-{MAX_WORDS} words; it has {words}.",
             {"words": words},
         )
-    if not version.patient_summary.strip():
+    if not vignette.patient_summary.strip():
         raise invalid("summary_missing", "Add a short description of the patient.")
-    check_construct_words(version.text, version.q4_whatif, version.patient_summary)
-    version.status = VersionStatus.PUBLISHED
-    version.published_at = utcnow()
+    check_construct_words(vignette.text, vignette.q4_whatif, vignette.patient_summary)
+    vignette.status = VignetteStatus.PUBLISHED
+    vignette.published_at = utcnow()
     record_event(
         db,
         actor_id=admin.id,
-        entity_type="vignette_version",
-        entity_id=version.id,
-        action="version_published",
-        from_state=VersionStatus.DRAFT,
-        to_state=VersionStatus.PUBLISHED,
+        entity_type="vignette",
+        entity_id=vignette.id,
+        action="vignette_published",
+        from_state=VignetteStatus.DRAFT,
+        to_state=VignetteStatus.PUBLISHED,
     )
-    return version
+    return vignette
 
 
-async def retire_version(db: AsyncSession, version_id: UUID, admin: User) -> VignetteVersion:
-    """Stops new assignments. Assignments already made run to the end on this version."""
-    version = await _lock_version(db, version_id)
-    if version.status != VersionStatus.PUBLISHED:
-        raise DomainError("version_not_published", "Only a published version can be retired.")
-    version.status = VersionStatus.RETIRED
+async def retire_vignette(db: AsyncSession, vignette_id: UUID, admin: User) -> Vignette:
+    """Stops new assignments. Assignments already made run to the end, and the knowledge from
+    them stays: it is about this text."""
+    vignette = await _lock(db, vignette_id)
+    if vignette.status != VignetteStatus.PUBLISHED:
+        raise DomainError("vignette_not_published", "Only a published vignette can be retired.")
+    vignette.status = VignetteStatus.RETIRED
     record_event(
         db,
         actor_id=admin.id,
-        entity_type="vignette_version",
-        entity_id=version.id,
-        action="version_retired",
-        from_state=VersionStatus.PUBLISHED,
-        to_state=VersionStatus.RETIRED,
+        entity_type="vignette",
+        entity_id=vignette.id,
+        action="vignette_retired",
+        from_state=VignetteStatus.PUBLISHED,
+        to_state=VignetteStatus.RETIRED,
     )
-    return version
+    return vignette
 
 
 async def list_vignettes(db: AsyncSession) -> list[VignetteAdminView]:
-    versions = await db.scalars(
-        select(VignetteVersion).order_by(VignetteVersion.vignette_id, VignetteVersion.version)
-    )
-    by_vignette: dict[UUID, list[VersionAdminView]] = {}
-    for version in versions:
-        by_vignette.setdefault(version.vignette_id, []).append(
-            VersionAdminView.model_validate(version)
-        )
     vignettes = await db.scalars(select(Vignette).order_by(Vignette.code))
-    return [
-        VignetteAdminView(
-            id=vignette.id,
-            code=vignette.code,
-            created_at=vignette.created_at,
-            versions=by_vignette.get(vignette.id, []),
-        )
-        for vignette in vignettes
-    ]
+    return [VignetteAdminView.model_validate(v) for v in vignettes]

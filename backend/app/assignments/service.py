@@ -39,9 +39,9 @@ from app.jobs.models import Job, JobKind, JobStatus
 from app.reviews import access
 from app.reviews.models import ReviewParticipant
 from app.users.models import Role, User
-from app.vignettes.models import VersionStatus, Vignette, VignetteVersion
+from app.vignettes.models import CHIPS_VIGNETTE_VERSION, Vignette, VignetteStatus
 from app.vignettes.questions import Q4_WORDING, QUESTIONS, render_question
-from app.vignettes.service import opening_words, version_and_code
+from app.vignettes.service import get_vignette, opening_words
 
 # Events of the discussion, which the author's timeline leaves out: it is for the workflow.
 REVIEW_CHATTER = ("review_opened", "comment_added", "vote_cast")
@@ -49,8 +49,12 @@ REVIEW_CHATTER = ("review_opened", "comment_added", "vote_cast")
 LEGACY_PEER_ACTIONS = frozenset({"peers_approved", "peer_rejected"})
 
 
-def allowed_actions(state: State, actor: Actor) -> list[str]:
+def allowed_actions(assignment: Assignment, actor: Actor) -> list[str]:
+    state = assignment.state
     names = user_actions(state, actor)
+    if assignment.in_revision and "cancel" in names:
+        # Cancelling would leave knowledge in the base on a cancelled assignment.
+        names = (names - {"cancel"}) | {"discard_revision"}
     if state == State.IN_PROGRESS and actor == Actor.ASSIGNEE:
         names.add("save_draft")
     if state == State.PROOFREAD_CHECK and actor == Actor.ASSIGNEE:
@@ -110,14 +114,14 @@ async def lock(
 # --- views ----------------------------------------------------------------------------------
 
 
-def _visible_questions(version: VignetteVersion) -> list[QuestionView]:
+def _visible_questions(vignette: Vignette) -> list[QuestionView]:
     views = []
     for question in QUESTIONS.values():
         views.append(
             QuestionView(
                 id=question.id,
                 kind=question.kind,
-                text=render_question(question, version.q4_whatif),
+                text=render_question(question, vignette.q4_whatif),
                 wording=Q4_WORDING if question.id == "Q4" else None,
             )
         )
@@ -127,9 +131,9 @@ def _visible_questions(version: VignetteVersion) -> list[QuestionView]:
 async def build_view(
     db: AsyncSession, assignment: Assignment, actor: Actor, viewer: User
 ) -> ExpertAssignment | AdminAssignment | PeerAssignment:
-    version, code = await version_and_code(db, assignment.vignette_version_id)
-    actions = allowed_actions(assignment.state, actor)
-    words = len(version.text.split())
+    vignette = await get_vignette(db, assignment.vignette_id)
+    actions = allowed_actions(assignment, actor)
+    words = len(vignette.text.split())
     if actor == Actor.ASSIGNEE:
         draft = await db.get(AnswerDraft, assignment.id)
         return ExpertAssignment(
@@ -139,14 +143,13 @@ async def build_view(
             allowed_actions=actions,
             updated_at=assignment.updated_at,
             vignette=ExpertVignette(
-                code=code,
-                version=version.version,
-                text=version.text,
-                framing=version.framing,  # ty: ignore[invalid-argument-type]
-                patient_summary=version.patient_summary,
+                code=vignette.code,
+                text=vignette.text,
+                framing=vignette.framing,  # ty: ignore[invalid-argument-type]
+                patient_summary=vignette.patient_summary,
                 word_count=words,
-                content_hash=version.content_hash,
-                questions=_visible_questions(version),
+                content_hash=vignette.content_hash,
+                questions=_visible_questions(vignette),
             ),
             draft=DraftView(
                 version=draft.version,
@@ -159,11 +162,10 @@ async def build_view(
             submitted_at=assignment.submitted_at,
         )
     peer_vignette = PeerVignette(
-        code=code,
-        version=version.version,
-        text=version.text,
-        framing=version.framing,  # ty: ignore[invalid-argument-type]
-        patient_summary=version.patient_summary,
+        code=vignette.code,
+        text=vignette.text,
+        framing=vignette.framing,  # ty: ignore[invalid-argument-type]
+        patient_summary=vignette.patient_summary,
         word_count=words,
     )
     if actor == Actor.REVIEWER:
@@ -185,12 +187,12 @@ async def build_view(
         updated_at=assignment.updated_at,
         expert_id=assignment.expert_id,
         expert_pseudonym=expert.pseudonym,
-        vignette_code=code,
-        vignette_version=version.version,
-        vignette_version_id=version.id,
+        vignette_code=vignette.code,
+        vignette_id=vignette.id,
         vignette=peer_vignette,
         started_at=assignment.started_at,
         submitted_at=assignment.submitted_at,
+        ingested_round=assignment.ingested_round,
     )
 
 
@@ -199,16 +201,15 @@ async def list_assignments(
     viewer: User,
     *,
     state: State | None,
-    vignette_version_id: UUID | None = None,
+    vignette_id: UUID | None = None,
     limit: int,
     offset: int,
 ) -> list[AssignmentSummary]:
     """An expert's own list has a stable pseudo-random order, so a resumed session looks the same.
     The admin sees everything, most recently changed first."""
     query = (
-        select(Assignment, VignetteVersion, Vignette.code, User.pseudonym)
-        .join(VignetteVersion, VignetteVersion.id == Assignment.vignette_version_id)
-        .join(Vignette, Vignette.id == VignetteVersion.vignette_id)
+        select(Assignment, Vignette, User.pseudonym)
+        .join(Vignette, Vignette.id == Assignment.vignette_id)
         .join(User, User.id == Assignment.expert_id)
     )
     is_admin = viewer.role == Role.ADMIN
@@ -216,33 +217,31 @@ async def list_assignments(
         query = query.order_by(Assignment.updated_at.desc(), Assignment.id)
     else:
         query = query.where(Assignment.expert_id == viewer.id).order_by(
-            func.md5(cast(Assignment.expert_id, String) + cast(Vignette.id, String)),
-            VignetteVersion.version,
+            func.md5(cast(Assignment.expert_id, String) + cast(Vignette.id, String))
         )
     if state is not None:
         query = query.where(Assignment.state == state)
-    if vignette_version_id is not None:
-        query = query.where(Assignment.vignette_version_id == vignette_version_id)
+    if vignette_id is not None:
+        query = query.where(Assignment.vignette_id == vignette_id)
     rows = (await db.execute(query.limit(limit).offset(offset))).all()
     actor = Actor.ADMIN if is_admin else Actor.ASSIGNEE
     return [
         AssignmentSummary(
             id=assignment.id,
             state=assignment.state,
-            allowed_actions=allowed_actions(assignment.state, actor),
+            allowed_actions=allowed_actions(assignment, actor),
             job_running=assignment.state in JOB_STATES,
-            vignette_code=code,
-            vignette_version=version.version,
-            vignette_version_id=version.id,
+            vignette_code=vignette.code,
+            vignette_id=vignette.id,
             expert_id=assignment.expert_id,
             expert_pseudonym=pseudonym,
-            patient_summary=version.patient_summary,
-            framing=version.framing,  # ty: ignore[invalid-argument-type]
-            word_count=len(version.text.split()),
-            opening=opening_words(version.text),
+            patient_summary=vignette.patient_summary,
+            framing=vignette.framing,  # ty: ignore[invalid-argument-type]
+            word_count=len(vignette.text.split()),
+            opening=opening_words(vignette.text),
             updated_at=assignment.updated_at,
         )
-        for assignment, version, code, pseudonym in rows
+        for assignment, vignette, pseudonym in rows
     ]
 
 
@@ -250,15 +249,13 @@ async def list_assignments(
 
 
 async def assign(
-    db: AsyncSession, version_id: UUID, expert_ids: list[UUID], admin: User
+    db: AsyncSession, vignette_id: UUID, expert_ids: list[UUID], admin: User
 ) -> list[Assignment]:
-    version = await db.scalar(
-        select(VignetteVersion).where(VignetteVersion.id == version_id).with_for_update()
-    )
-    if version is None:
-        raise not_found("Vignette version")
-    if version.status != VersionStatus.PUBLISHED:
-        raise DomainError("version_not_published", "Only a published version can be assigned.")
+    vignette = await db.scalar(select(Vignette).where(Vignette.id == vignette_id).with_for_update())
+    if vignette is None:
+        raise not_found("Vignette")
+    if vignette.status != VignetteStatus.PUBLISHED:
+        raise DomainError("vignette_not_published", "Only a published vignette can be assigned.")
 
     unique_ids = list(dict.fromkeys(expert_ids))
     experts = list(await db.scalars(select(User).where(User.id.in_(unique_ids))))
@@ -271,10 +268,9 @@ async def assign(
     reviewed = await db.scalars(
         select(ReviewParticipant.expert_id)
         .join(Assignment, Assignment.id == ReviewParticipant.assignment_id)
-        .join(VignetteVersion, VignetteVersion.id == Assignment.vignette_version_id)
         .where(
             ReviewParticipant.expert_id.in_(unique_ids),
-            VignetteVersion.vignette_id == version.vignette_id,
+            Assignment.vignette_id == vignette.id,
         )
         .distinct()
     )
@@ -286,16 +282,14 @@ async def assign(
         )
 
     assignments = [
-        Assignment(vignette_version_id=version.id, expert_id=expert_id, assigned_by=admin.id)
+        Assignment(vignette_id=vignette.id, expert_id=expert_id, assigned_by=admin.id)
         for expert_id in unique_ids
     ]
     db.add_all(assignments)
     try:
         await db.flush()
     except IntegrityError as exc:
-        raise DomainError(
-            "already_assigned", "An expert already has this vignette version."
-        ) from exc
+        raise DomainError("already_assigned", "An expert already has this vignette.") from exc
     for assignment in assignments:
         record_event(
             db,
@@ -347,8 +341,8 @@ async def save_draft(
             "This draft was saved elsewhere. Reload it before continuing.",
             details={"current_version": draft.version},
         )
-    version, _ = await version_and_code(db, assignment.vignette_version_id)
-    check_draft(payload, version.text)
+    vignette = await get_vignette(db, assignment.vignette_id)
+    check_draft(payload, vignette.text)
     draft.payload = payload.model_dump(mode="json")
     draft.version += 1
     draft.updated_at = utcnow()
@@ -358,20 +352,20 @@ async def save_draft(
 async def submit(db: AsyncSession, assignment: Assignment, actor: Actor, viewer: User) -> None:
     check_transition(assignment.state, Action.SUBMIT, actor)
     draft = await _draft(db, assignment)
-    version, code = await version_and_code(db, assignment.vignette_version_id)
-    clean = clean_submission(AnswerPayload.model_validate(draft.payload), version.text)
+    vignette = await get_vignette(db, assignment.vignette_id)
+    clean = clean_submission(AnswerPayload.model_validate(draft.payload), vignette.text)
     now = utcnow()
     assignment.submitted_at = now
     db.add(
         Submission(
             assignment_id=assignment.id,
             payload_format=PAYLOAD_FORMAT,
-            vignette_hash=version.content_hash,
+            vignette_hash=vignette.content_hash,
             submitted_at=now,
             payload={
                 **clean.model_dump(mode="json"),
-                "vignette_code": code,
-                "vignette_version": version.version,
+                "vignette_code": vignette.code,
+                "vignette_version": CHIPS_VIGNETTE_VERSION,
                 "expert_pseudonym": viewer.pseudonym,
                 "started_at": assignment.started_at.isoformat() if assignment.started_at else None,
                 "submitted_at": now.isoformat(),

@@ -14,21 +14,22 @@ from app.assignments.schemas import (
     FindingsView,
     SubmissionView,
 )
-from app.assignments.state_machine import transition
-from app.assignments.states import Action, State
+from app.assignments.states import State
 from app.auth.dependencies import AdminUser, CurrentUser
 from app.core.db import DbSession
+from app.knowledge import revision
+from app.knowledge.schemas import RevisionRequest
 from app.proofread import service as proofread
 from app.proofread.schemas import ProofreadSave, ProofreadView
 
 router = APIRouter(tags=["assignments"])
 
 
-@router.post("/vignette-versions/{version_id}/assignments", status_code=status.HTTP_201_CREATED)
+@router.post("/vignettes/{vignette_id}/assignments", status_code=status.HTTP_201_CREATED)
 async def assign(
-    version_id: UUID, body: AssignRequest, db: DbSession, admin: AdminUser
+    vignette_id: UUID, body: AssignRequest, db: DbSession, admin: AdminUser
 ) -> list[AssignmentView]:
-    assignments = await service.assign(db, version_id, body.expert_ids, admin)
+    assignments = await service.assign(db, vignette_id, body.expert_ids, admin)
     await db.commit()
     return [
         await service.build_view(db, assignment, service.Actor.ADMIN, admin)
@@ -41,12 +42,12 @@ async def list_assignments(
     db: DbSession,
     user: CurrentUser,
     state: State | None = None,
-    vignette_version_id: UUID | None = None,
+    vignette_id: UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[AssignmentSummary]:
     return await service.list_assignments(
-        db, user, state=state, vignette_version_id=vignette_version_id, limit=limit, offset=offset
+        db, user, state=state, vignette_id=vignette_id, limit=limit, offset=offset
     )
 
 
@@ -79,8 +80,30 @@ async def start(assignment_id: UUID, db: DbSession, user: CurrentUser) -> Assign
 
 @router.post("/assignments/{assignment_id}/cancel")
 async def cancel(assignment_id: UUID, db: DbSession, user: CurrentUser) -> AssignmentView:
+    """Cancelling a revision discards it: the knowledge already in the base stays."""
     assignment, actor = await service.lock(db, assignment_id, user)
-    await transition(db, assignment, Action.CANCEL, actor, user.id)
+    await revision.cancel(db, assignment, actor, user)
+    await db.commit()
+    return await service.build_view(db, assignment, actor, user)
+
+
+@router.post("/assignments/{assignment_id}/revise")
+async def revise(
+    assignment_id: UUID, body: RevisionRequest, db: DbSession, user: CurrentUser
+) -> AssignmentView:
+    """Sends ingested answers back to their author; the knowledge base keeps them until the new
+    round is ingested."""
+    assignment, actor = await service.lock(db, assignment_id, user)
+    await revision.revise(db, assignment, actor, user, body.comments)
+    await db.commit()
+    return await service.build_view(db, assignment, actor, user)
+
+
+@router.post("/assignments/{assignment_id}/discard-revision")
+async def discard_revision(assignment_id: UUID, db: DbSession, user: CurrentUser) -> AssignmentView:
+    """Ends a revision without ingesting it."""
+    assignment, actor = await service.lock(db, assignment_id, user)
+    await revision.discard(db, assignment, actor, user.id)
     await db.commit()
     return await service.build_view(db, assignment, actor, user)
 

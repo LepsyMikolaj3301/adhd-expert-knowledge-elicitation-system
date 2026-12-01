@@ -25,7 +25,7 @@ package KontekstElicytacji {
              * RAG kliniki tylko czyta. Fizycznie ta sama instancja PostgreSQL co schemat `app`
              * systemu, ale to osobny, publiczny kontrakt danych.
              */
-            @OdwolanieDoKodu { sciezka = "backend/migrations/versions/0003_pipeline.py"; }
+            @OdwolanieDoKodu { sciezka = "backend/migrations/versions/0014_initial.py"; }
             port zapis : PortSql;
             port odczyt : PortSql;
         }
@@ -258,13 +258,13 @@ package KontekstElicytacji {
             use case def PrzygotujWiniete {
                 subject system : SystemElicytacji;
                 actor inzynierWiedzy : InzynierWiedzy;
-                objective { doc /* Napisać winietę (tekst pacjenta, streszczenie, pytania), opublikować albo wycofać wersję. */ }
+                objective { doc /* Napisać winietę (tekst pacjenta, streszczenie, pytania), opublikować ją albo wycofać; zmienić tekst przez kopię jako nową winietę. */ }
             }
 
             use case def ZaprosIPrzydzielEksperta {
                 subject system : SystemElicytacji;
                 actor inzynierWiedzy : InzynierWiedzy;
-                objective { doc /* Zaprosić eksperta (link ważny 7 dni), przydzielić mu opublikowaną wersję winiety, w razie potrzeby anulować przydział. */ }
+                objective { doc /* Zaprosić eksperta (link ważny 7 dni), przydzielić mu opublikowaną winietę (najwyżej raz), w razie potrzeby anulować przydział. */ }
             }
 
             use case def RozstrzygnijRecenzje {
@@ -282,6 +282,18 @@ package KontekstElicytacji {
                 objective { doc /* Pociąć zatwierdzone odpowiedzi na jednostki wiedzy, osadzić je (bge-m3) i zapisać w bazie wiedzy. */ }
             }
 
+            use case def ZaktualizujWiedze {
+                doc /*
+                 * Rewizja: wBazieWiedzy -> sprawdzanieKorekty (nowa runda). Ekspert poprawia odpowiedzi
+                 * w SprawdzKorekte, dalej recenzja i decyzja jak przed ingestią; odrzucenie rewizji
+                 * wraca do wBazieWiedzy z poprzednią rundą w bazie.
+                 */
+                subject system : SystemElicytacji;
+                actor inzynierWiedzy : InzynierWiedzy;
+                objective { doc /* Na prośbę eksperta albo z własnej inicjatywy otworzyć rewizję odpowiedzi, które są w bazie wiedzy; po decyzji nowa wersja zastępuje poprzednią, a odrzucenie poprawki ją zostawia. */ }
+                include use case rozstrzygnijRecenzje : RozstrzygnijRecenzje;
+            }
+
             use case def PonowNieudaneZadanie {
                 subject system : SystemElicytacji;
                 actor inzynierWiedzy : InzynierWiedzy;
@@ -291,11 +303,11 @@ package KontekstElicytacji {
             use case def ZarzadzajBazaWiedzy {
                 subject system : SystemElicytacji;
                 actor inzynierWiedzy : InzynierWiedzy;
-                objective { doc /* Przejrzeć i przeszukać jednostki wiedzy, usunąć jednostkę albo całą wiedzę eksperta, przeliczyć BM25. */ }
+                objective { doc /* Przejrzeć i przeszukać jednostki wiedzy, także zastąpione w rewizji i usunięte; usunąć jednostkę albo całą wiedzę eksperta, przeliczyć BM25. */ }
             }
 
             use case def UsunDaneEksperta {
-                doc /* WYM-N-10, jeszcze niezaimplementowane. Szerzej niż ZarzadzajBazaWiedzy: także zgłoszenia i konto. */
+                doc /* WYM-N-10. Szerzej niż ZarzadzajBazaWiedzy: także zgłoszenia i konto. Zaimplementowane dla całego eksperta (`erase-expert`); jedna jednostka i jedno zgłoszenie jeszcze nie. */
                 @Planowane;
                 subject system : SystemElicytacji;
                 actor inzynierWiedzy : InzynierWiedzy;

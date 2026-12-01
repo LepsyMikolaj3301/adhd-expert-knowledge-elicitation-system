@@ -18,8 +18,7 @@ function summary(overrides: Partial<AssignmentSummary> = {}): AssignmentSummary 
     allowed_actions: ['save_draft', 'submit'],
     job_running: false,
     vignette_code: 'V001',
-    vignette_version: 1,
-    vignette_version_id: 'v1',
+    vignette_id: 'v1',
     expert_id: 'e7',
     expert_pseudonym: 'E07',
     patient_summary: 'A student.',
@@ -57,6 +56,11 @@ function posts(mock: ReturnType<typeof stubFetch>) {
     .map(([input]) => input as Request)
     .filter((r) => r.method !== 'GET')
     .map((r) => new URL(r.url).pathname)
+}
+
+/** The admin's cases start closed: opens every box so its rows are there. */
+async function expandAll(wrapper: ReturnType<typeof mountView>) {
+  for (const t of wrapper.findAll('[data-testid="case-toggle"]')) await t.trigger('click')
 }
 
 beforeEach(() => setActivePinia(createPinia()))
@@ -175,6 +179,7 @@ describe('AssignmentsView', () => {
     )
     const wrapper = mountView(AssignmentsView)
     await flushPromises()
+    await expandAll(wrapper)
     expect(wrapper.get('[data-testid="pseudonym"]').text()).toBe('E07')
     expect(wrapper.get('[data-testid="state"]').text()).toBe('In review, waiting for your decision')
     const actions = wrapper.get('[data-testid="actions"]')
@@ -197,6 +202,7 @@ describe('AssignmentsView', () => {
     )
     const wrapper = mountView(AssignmentsView)
     await flushPromises()
+    await expandAll(wrapper)
     const count = () => wrapper.findAll('[data-testid="assignment"]').length
     expect(count()).toBe(3)
     expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(false)
@@ -218,6 +224,97 @@ describe('AssignmentsView', () => {
     wrapper.unmount()
   })
 
+  it('puts each case in its own closed box, its experts inside, filtered together', async () => {
+    logIn(admin)
+    const rows = [
+      summary({ id: 'a1', vignette_code: 'V002', expert_pseudonym: 'E12' }),
+      summary({
+        id: 'a2',
+        vignette_code: 'V002',
+        expert_pseudonym: 'E07',
+        state: 'peer_review',
+        allowed_actions: ['decide_answers'],
+      }),
+      summary({ id: 'a3', vignette_code: 'V001', expert_pseudonym: 'E07' }),
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(200, rows)),
+    )
+    const wrapper = mountView(AssignmentsView)
+    await flushPromises()
+    const boxes = () => wrapper.findAll('[data-testid="case"]')
+    expect(boxes().map((b) => b.get('[data-testid="case-trigger"]').text())).toEqual([
+      'Case V001',
+      'Case V002',
+    ])
+    expect(wrapper.findAll('[data-testid="assignment"]')).toHaveLength(0)
+    expect(boxes()[1]!.get('[data-testid="case-counts"]').text()).toBe('2 experts')
+    expect(boxes()[1]!.get('[data-testid="needs-you"]').text()).toBe('1 needs you')
+
+    await boxes()[1]!.get('[data-testid="case-toggle"]').trigger('click')
+    expect(
+      boxes()[1]!
+        .findAll('[data-testid="pseudonym"]')
+        .map((p) => p.text()),
+    ).toEqual(['E07', 'E12'])
+
+    // A filter reaches into every box and opens the ones that still have rows.
+    await wrapper.get('[data-testid="filter-expert"]').setValue('E07')
+    expect(boxes()).toHaveLength(2)
+    expect(wrapper.findAll('[data-testid="assignment"]')).toHaveLength(2)
+    await wrapper.get('[data-testid="filter-expert"]').setValue('E12')
+    expect(boxes()).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('opens the revision dialog of the assignment a knowledge unit sent the admin to', async () => {
+    logIn(admin)
+    mockDialog()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse(200, [
+          summary({ id: 'a1', vignette_code: 'V001' }),
+          summary({
+            id: 'a2',
+            vignette_code: 'V002',
+            state: 'ingested',
+            allowed_actions: ['revise'],
+          }),
+        ]),
+      ),
+    )
+    await router.push({ path: '/assignments', query: { revise: 'a2' } })
+    const wrapper = mountView(AssignmentsView)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Revise this knowledge?')
+    expect(wrapper.text()).toContain("E07's answers on case V002")
+    expect(wrapper.findAll('[data-testid="assignment"]')).toHaveLength(1)
+    expect(router.currentRoute.value.query.revise).toBeUndefined()
+    wrapper.unmount()
+    await router.push('/assignments')
+  })
+
+  it('says why an assignment a knowledge unit pointed at cannot be revised now', async () => {
+    logIn(admin)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse(200, [
+          summary({ id: 'a2', state: 'proofread_check', allowed_actions: ['discard_revision'] }),
+        ]),
+      ),
+    )
+    await router.push({ path: '/assignments', query: { revise: 'a2' } })
+    const wrapper = mountView(AssignmentsView)
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain("can't be sent for revision now")
+    expect(wrapper.text()).not.toContain('Revise this knowledge?')
+    wrapper.unmount()
+    await router.push('/assignments')
+  })
+
   it('shows a dash when the admin has nothing to do on a row', async () => {
     logIn(admin)
     vi.stubGlobal(
@@ -226,6 +323,7 @@ describe('AssignmentsView', () => {
     )
     const wrapper = mountView(AssignmentsView)
     await flushPromises()
+    await expandAll(wrapper)
     expect(wrapper.get('[data-testid="actions"]').text()).toBe('-')
     wrapper.unmount()
   })
@@ -238,6 +336,7 @@ describe('AssignmentsView', () => {
     )
     const wrapper = mountView(AssignmentsView)
     await flushPromises()
+    await expandAll(wrapper)
     await wrapper.get('[data-testid="cancel"]').trigger('click')
     expect(posts(fetchMock)).toHaveLength(0)
     await wrapper
@@ -249,12 +348,75 @@ describe('AssignmentsView', () => {
     wrapper.unmount()
   })
 
+  it('sends ingested answers back for a revision with a comment per answer', async () => {
+    logIn(admin)
+    mockDialog()
+    const fetchMock = stubFetch((url) =>
+      jsonResponse(
+        200,
+        url.endsWith('/revise')
+          ? {}
+          : [summary({ state: 'ingested', allowed_actions: ['revise'] })],
+      ),
+    )
+    const wrapper = mountView(AssignmentsView)
+    await flushPromises()
+    await expandAll(wrapper)
+    await wrapper.get('[data-testid="revise"]').trigger('click')
+    const send = () =>
+      wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Send for revision')!
+        .trigger('click')
+    await send()
+    expect(posts(fetchMock)).toHaveLength(0)
+    expect(wrapper.get('[role="alert"]').text()).toContain('at least one answer')
+    await wrapper.get('[data-testid="revise-Q2"]').setValue('  Link Q2 to the desk story.  ')
+    await send()
+    await flushPromises()
+    expect(posts(fetchMock)).toEqual(['/api/v1/assignments/a1/revise'])
+    const request = fetchMock.mock.calls
+      .map(([input]) => input as Request)
+      .find((r) => r.method === 'POST')!
+    expect(await request.json()).toEqual({
+      comments: [{ question_id: 'Q2', comment: 'Link Q2 to the desk story.' }],
+    })
+    wrapper.unmount()
+  })
+
+  it('offers to discard a revision in place of cancelling', async () => {
+    logIn(admin)
+    mockDialog()
+    const fetchMock = stubFetch((url) =>
+      jsonResponse(
+        200,
+        url.endsWith('/discard-revision')
+          ? {}
+          : [summary({ state: 'proofread_check', allowed_actions: ['discard_revision'] })],
+      ),
+    )
+    const wrapper = mountView(AssignmentsView)
+    await flushPromises()
+    await expandAll(wrapper)
+    expect(wrapper.find('[data-testid="cancel"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="discard-revision"]').trigger('click')
+    await wrapper
+      .findAll('button')
+      .filter((b) => b.text() === 'Discard revision')
+      .pop()!
+      .trigger('click')
+    await flushPromises()
+    expect(posts(fetchMock)).toEqual(['/api/v1/assignments/a1/discard-revision'])
+    wrapper.unmount()
+  })
+
   it('creates an assignment from an expert and a case', async () => {
     logIn(admin)
     mockDialog()
-    const version = {
+    const vignette = {
       id: 'v1',
-      version: 1,
+      code: 'V001',
+      created_at: 'now',
       status: 'published',
       text: 'one two three',
       patient_summary: 'A student.',
@@ -266,12 +428,10 @@ describe('AssignmentsView', () => {
         return jsonResponse(200, [{ ...expert, id: 'e2', display_name: 'Finn', pseudonym: 'E02' }])
       }
       if (url.endsWith('/vignettes')) {
-        return jsonResponse(200, [
-          { id: 'vig1', code: 'V001', created_at: 'now', versions: [version] },
-        ])
+        return jsonResponse(200, [vignette])
       }
       return jsonResponse(
-        url.endsWith('/assignments') && url.includes('vignette-versions') ? 201 : 200,
+        url.endsWith('/assignments') && url.includes('/vignettes/') ? 201 : 200,
         [],
       )
     })
@@ -289,7 +449,7 @@ describe('AssignmentsView', () => {
     await wrapper.get('[data-testid="case-option"] input').setValue()
     await assign().trigger('click')
     await flushPromises()
-    expect(posts(fetchMock)).toEqual(['/api/v1/vignette-versions/v1/assignments'])
+    expect(posts(fetchMock)).toEqual(['/api/v1/vignettes/v1/assignments'])
     const request = fetchMock.mock.calls.find(
       ([r]) => (r as Request).method === 'POST',
     )![0] as Request
@@ -304,17 +464,17 @@ describe('AssignmentsView', () => {
       if (url.endsWith('/users'))
         return jsonResponse(200, [{ ...expert, id: 'e7', pseudonym: 'E07' }])
       if (url.endsWith('/vignettes')) {
-        const version = {
-          id: 'v1',
-          version: 1,
-          status: 'published',
-          text: 'x',
-          patient_summary: '',
-          framing: 'email',
-          word_count: 1,
-        }
         return jsonResponse(200, [
-          { id: 'vig1', code: 'V001', created_at: 'now', versions: [version] },
+          {
+            id: 'v1',
+            code: 'V001',
+            created_at: 'now',
+            status: 'published',
+            text: 'x',
+            patient_summary: '',
+            framing: 'email',
+            word_count: 1,
+          },
         ])
       }
       return jsonResponse(200, [summary()])

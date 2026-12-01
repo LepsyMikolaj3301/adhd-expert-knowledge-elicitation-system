@@ -108,7 +108,7 @@ C4Component
   Container_Boundary(api, "rag-backend") {
     Component(auth, "auth", "Router i serwis FastAPI", "Logowanie, ciasteczko sesji, zaproszenia, zależności ról")
     Component(users, "users", "Router i serwis FastAPI", "Zarządzanie użytkownikami przez administratora, karty osób")
-    Component(vig, "vignettes", "Router i serwis FastAPI", "Wersje winiet: szkic, opublikowana, wycofana")
+    Component(vig, "vignettes", "Router i serwis FastAPI", "Winiety: szkic, opublikowana, wycofana; kody, kopie")
     Component(asg, "assignments", "Router, serwis i maszyna stanów FastAPI", "Przepływ pracy każdego eksperta, szkice, zgłoszenia")
     Component(rev, "reviews", "Router i serwis FastAPI", "Recenzja koleżeńska, komentarze, głosy, decyzje administratora")
     Component(kn, "knowledge", "Router i serwis FastAPI", "Lista, wyszukiwanie i usuwanie jednostek wiedzy przez administratora")
@@ -246,7 +246,7 @@ odpowiadania i recenzji), prosi o hasło nad stroną. Katalog komponentów znajd
 
 - **Jedna baza danych przechowuje cały stan.** Przydziały, kolejka zadań, sesje, zdarzenia audytu,
   winiety i zaingestowane jednostki wiedzy to tabele jednej instancji Postgresa w dwóch
-  schematach: `app` (modele SQLAlchemy, autogenerowanie Alembic) i `chips` (tworzony migracją 0003
+  schematach: `app` (modele SQLAlchemy, autogenerowanie Alembic) i `chips` (tworzony migracjami
   zwykłym SQL, zapisywany surowym SQL w `knowledge/ingest.py` i czytany przez
   `expert-knowledge-rag`). Jedynym wolumenem z danymi aplikacji na VM jest `postgres-data`;
   `infra/azure/backup.sh` zapisuje codzienny `pg_dump` tego wolumenu i przechowuje siedem dni.

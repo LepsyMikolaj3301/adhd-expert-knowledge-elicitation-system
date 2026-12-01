@@ -40,12 +40,27 @@ const countLabel = (n: number, one: string, many: string) => `${n} ${n === 1 ? o
 // shortcut: the API's largest page. Past 500 ingested units this needs paging or a filter.
 const PAGE = 500
 
-onMounted(async () => {
-  document.addEventListener('click', closeMenu)
-  document.addEventListener('keydown', closeMenuOnEscape)
+/** What the list shows: the knowledge base, or its history. Only the first can be removed from. */
+type Shown = 'ingested' | 'superseded' | 'removed'
+const SHOWN: { value: Shown; label: string; empty: string }[] = [
+  { value: 'ingested', label: 'In the knowledge base', empty: 'Nothing has been ingested yet.' },
+  {
+    value: 'superseded',
+    label: 'Replaced by a revision',
+    empty: 'No unit has been replaced by a revision.',
+  },
+  { value: 'removed', label: 'Removed', empty: 'No unit has been removed.' },
+]
+const shown = ref<Shown>('ingested')
+const inBase = computed(() => shown.value === 'ingested')
+const emptyText = computed(() => SHOWN.find((s) => s.value === shown.value)!.empty)
+
+async function load() {
+  loading.value = true
+  error.value = ''
   try {
     const { data } = await api.GET('/api/v1/knowledge-units', {
-      params: { query: { status: 'ingested', limit: PAGE } },
+      params: { query: { status: shown.value, limit: PAGE } },
     })
     units.value = data ?? []
   } catch (e) {
@@ -53,6 +68,12 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+}
+
+onMounted(async () => {
+  document.addEventListener('click', closeMenu)
+  document.addEventListener('keydown', closeMenuOnEscape)
+  await load()
   await loadIndex()
 })
 
@@ -129,7 +150,7 @@ function askRemoveExpert(expertId: string, pseudonym: string) {
     expertId,
     pseudonym,
     units: theirs.length,
-    cases: new Set(theirs.map((u) => `${u.vignette_code}@${u.vignette_version}`)).size,
+    cases: new Set(theirs.map((u) => u.vignette_code)).size,
   }
 }
 
@@ -167,7 +188,7 @@ const cases = computed(() => {
     {
       key: string
       code: string
-      version: number
+      retired: boolean
       framing: string | null
       experts: Map<
         string,
@@ -181,13 +202,13 @@ const cases = computed(() => {
     }
   >()
   for (const u of units.value) {
-    const key = `${u.vignette_code}@${u.vignette_version}`
+    const key = u.vignette_code
     let c = byCase.get(key)
     if (!c) {
       c = {
         key,
         code: u.vignette_code,
-        version: u.vignette_version,
+        retired: u.vignette_status === 'retired',
         framing: u.framing ?? null,
         experts: new Map(),
       }
@@ -206,7 +227,7 @@ const cases = computed(() => {
     e.units.push(u)
   }
   return [...byCase.values()]
-    .sort((a, b) => a.code.localeCompare(b.code) || a.version - b.version)
+    .sort((a, b) => a.code.localeCompare(b.code))
     .map((c) => ({
       ...c,
       experts: [...c.experts.values()].map((e) => ({
@@ -222,6 +243,12 @@ const allOpen = (assignments: string[]) => assignments.every((a) => opened.value
 
 <template>
   <div>
+    <label class="mt-4 inline-block text-sm"
+      >Show
+      <select v-model="shown" class="field" data-testid="unit-status" @change="load">
+        <option v-for="o in SHOWN" :key="o.value" :value="o.value">{{ o.label }}</option>
+      </select>
+    </label>
     <p v-if="error" class="alert mt-6" role="alert">{{ error }}</p>
     <p v-if="loading" class="mt-6 text-muted">Loading…</p>
 
@@ -268,24 +295,23 @@ const allOpen = (assignments: string[]) => assignments.every((a) => opened.value
       </div>
 
       <p v-if="!units.length && !error" class="mt-6 text-muted" data-testid="empty">
-        Nothing has been ingested yet.
+        {{ emptyText }}
       </p>
 
       <template v-else-if="units.length">
         <p class="mt-2 text-sm text-muted" data-testid="summary">
           {{ units.length }} {{ units.length === 1 ? 'unit' : 'units' }} from
-          {{ cases.reduce((n, c) => n + c.experts.length, 0) }} accepted answers in
-          {{ cases.length }} {{ cases.length === 1 ? 'case' : 'cases' }}. Open an answer to see its
-          units.
+          {{ cases.reduce((n, c) => n + c.experts.length, 0) }} answers in {{ cases.length }}
+          {{ cases.length === 1 ? 'case' : 'cases' }}. Open an answer to see its units.
         </p>
         <section v-for="c in cases" :key="c.key" class="mt-8" data-testid="case">
           <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2>
               Case {{ c.code }}
               <span class="font-sans text-sm text-muted"
-                >v{{ c.version
-                }}<template v-if="c.framing">
-                  | {{ FRAMING_LABELS[c.framing] ?? c.framing }}</template
+                ><template v-if="c.retired">retired </template
+                ><template v-if="c.framing"
+                  >| {{ FRAMING_LABELS[c.framing] ?? c.framing }}</template
                 ></span
               >
             </h2>
@@ -373,6 +399,7 @@ const allOpen = (assignments: string[]) => assignments.every((a) => opened.value
                       >Open review</RouterLink
                     >
                     <button
+                      v-if="inBase"
                       type="button"
                       role="menuitem"
                       class="block w-full rounded-sm px-3 py-2 text-left text-danger hover:bg-danger/5"
@@ -395,7 +422,8 @@ const allOpen = (assignments: string[]) => assignments.every((a) => opened.value
                   v-for="u in e.units"
                   :key="u.id"
                   :unit="u"
-                  removable
+                  :removable="inBase"
+                  :revisable="inBase"
                   @remove="askRemoveUnit(u)"
                 />
               </div>

@@ -23,7 +23,7 @@ The documentation of the expert knowledge platform: a web app and API that colle
 - [Backend core and API surface](reference/backend-core-api.md) - the FastAPI app under `/api/v1`, settings, database and error plumbing, auth, users, home, audit, the readiness probe, the Ollama clients, the prompt loader and the operator CLI.
 - [Backend assignments and jobs](reference/backend-assignments-jobs.md) - the per-expert workflow routes, the state machine, the answer payloads, the Postgres job queue, the job handlers and the worker process.
 - [Backend peer reviews](reference/backend-reviews.md) - the review routes, the access rules for submissions and the tables for participants, comments, votes and decisions.
-- [Backend vignettes and knowledge](reference/backend-vignettes-knowledge.md) - the admin endpoints for vignette versions and the question set, and for knowledge units, with their validation rules.
+- [Backend vignettes and knowledge](reference/backend-vignettes-knowledge.md) - the admin endpoints for vignettes and the question set, and for knowledge units, with their validation rules.
 - [Backend indexing and proofread](reference/backend-indexing-proofread.md) - the indexing configuration and embedder, and the proofreading, linking and edit-and-submit steps for an answer.
 - [Packages expert-knowledge-core and expert-knowledge-rag](reference/packages.md) - BM25 sparse vectors, note packing, retrieval constants, and the read-only retrievers and chains over the `chips` schema.
 - [Frontend app shell](reference/frontend-app.md) - bootstrap, routes, route guard, session handler, API client, stores, views, constants and the Vite, Vitest and ESLint configuration.

@@ -6,7 +6,7 @@ import httpx
 import pytest
 from alembic import command
 from alembic.util.exc import CommandError
-from api_helpers import Api, admin_api, answer_and_submit, assign, expert_api, published_version
+from api_helpers import Api, admin_api, answer_and_submit, assign, expert_api, published_vignette
 from conftest import TEST_URL, alembic_config
 from pydantic import ValidationError
 from sqlalchemy import text
@@ -47,7 +47,7 @@ async def test_alembic_only_touches_the_app_schema():
 
 
 def test_downgrade_leaves_other_schemas_alone(migrated_database):
-    """`chips` (the RAG tables, created by migration 0003 and kept by its downgrade) counts too."""
+    """`chips` (the RAG tables, created by the migrations and kept by their downgrade) counts too."""
     import asyncio
 
     async def setup():
@@ -89,7 +89,7 @@ def test_downgrade_leaves_other_schemas_alone(migrated_database):
         before, after, restored = pool.submit(body).result()
 
     others = {t for t in before if t[0] != "app"}
-    assert any(schema == "chips" for schema, _ in others), "migration 0003 creates the RAG tables"
+    assert any(schema == "chips" for schema, _ in others), "the migrations create the RAG tables"
     assert {t for t in after if t[0] != "app"} == others
     assert {t for t in after if t[0] == "app"} == {("app", "alembic_version")}
     assert restored == before
@@ -104,7 +104,7 @@ def test_downgrade_leaves_other_schemas_alone(migrated_database):
 )
 async def test_database_rejects_rewriting_history(statement):
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    version = await published_version(admin)
+    version = await published_vignette(admin)
     [assignment_id] = await assign(admin, version, expert)
     await answer_and_submit(expert, assignment_id)
     async with session_factory()() as db:

@@ -14,7 +14,7 @@ from app.assignments.states import Action, Actor, State
 from app.audit.service import record_event
 from app.core.db import utcnow
 from app.core.errors import DomainError, forbidden, invalid, not_found
-from app.knowledge import findings
+from app.knowledge import findings, revision
 from app.proofread import service as proofread
 from app.proofread.models import AnswerRevision, ProofreadRound
 from app.reviews import access
@@ -39,9 +39,9 @@ from app.reviews.schemas import (
     VoteInput,
 )
 from app.users.models import Role, User
-from app.vignettes.models import Vignette, VignetteVersion
+from app.vignettes.models import Vignette
 from app.vignettes.questions import QUESTIONS, render_question
-from app.vignettes.service import version_and_code
+from app.vignettes.service import get_vignette
 
 
 def speaker_for(
@@ -107,7 +107,7 @@ async def list_answers(
         raise not_found("Review round")
     round_ = await proofread.get_round(db, assignment.id, wanted)
     assert round_ is not None
-    version, _ = await version_and_code(db, assignment.vignette_version_id)
+    vignette = await get_vignette(db, assignment.vignette_id)
     rows = await proofread.revisions(db, assignment.id, wanted)
 
     comments: dict[str, list[CommentView]] = defaultdict(list)
@@ -158,7 +158,7 @@ async def list_answers(
         answers=[
             ReviewAnswer(
                 question_id=row.question_id,
-                question=render_question(QUESTIONS[row.question_id], version.q4_whatif),
+                question=render_question(QUESTIONS[row.question_id], vignette.q4_whatif),
                 text=row.final,
                 lines=proofread.line_views(row.lines),
                 comments=comments[row.question_id],
@@ -229,7 +229,6 @@ async def list_reviews(
         select(
             Assignment.id,
             Vignette.code,
-            VignetteVersion.version,
             Assignment.review_round,
             Assignment.state,
             Assignment.expert_id,
@@ -242,8 +241,7 @@ async def list_reviews(
             case((opened, True), else_=False),
             Assignment.updated_at,
         )
-        .join(VignetteVersion, VignetteVersion.id == Assignment.vignette_version_id)
-        .join(Vignette, Vignette.id == VignetteVersion.vignette_id)
+        .join(Vignette, Vignette.id == Assignment.vignette_id)
         .join(User, User.id == Assignment.expert_id)
         .where(Assignment.state.in_(states), access.was_submitted())
         .order_by(Assignment.updated_at.desc(), Assignment.id)
@@ -255,13 +253,13 @@ async def list_reviews(
             or_(
                 Assignment.expert_id == viewer.id,
                 opened,
-                VignetteVersion.vignette_id.not_in(blocked),
+                Assignment.vignette_id.not_in(blocked),
             )
         )
     items = []
     for row in await db.execute(query):
-        (assignment_id, code, version, review_round, state, author_id, author_pseudonym) = row[:7]
-        (answers, approvals, disapprovals, comments, my_votes, was_opened, updated_at) = row[7:]
+        (assignment_id, code, review_round, state, author_id, author_pseudonym) = row[:6]
+        (answers, approvals, disapprovals, comments, my_votes, was_opened, updated_at) = row[6:]
         relation: Literal["reviewer", "author", "admin"] = (
             "admin" if is_admin else "author" if author_id == viewer.id else "reviewer"
         )
@@ -269,7 +267,6 @@ async def list_reviews(
             ReviewItem(
                 assignment_id=assignment_id,
                 vignette_code=code,
-                vignette_version=version,
                 review_round=review_round,
                 state=state,
                 relation=relation,
@@ -448,7 +445,7 @@ async def submit_decisions(
 
     Any request for changes sends every answer back to the author for a new round. Otherwise the
     approved answers are cut into units and ingested; with none approved, the submission is
-    rejected.
+    rejected, or, in a revision, the revision is discarded.
     """
     check_transition(assignment.state, Action.APPROVE_ANSWERS, actor)
     _require_comments(decisions)
@@ -493,5 +490,9 @@ async def submit_decisions(
         for d in decisions
         if d.decision == DecisionValue.APPROVE and findings.is_filed(d.question_id)
     ]
+    if not filed and assignment.in_revision:
+        # Rejecting the revision isn't rejecting the knowledge already in the base.
+        await revision.discard(db, assignment, actor, viewer.id, counts)
+        return
     action = Action.APPROVE_ANSWERS if filed else Action.REJECT_ALL_ANSWERS
     await transition(db, assignment, action, actor, viewer.id, counts)

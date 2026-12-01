@@ -15,7 +15,9 @@ class UnitStatus(StrEnum):
     APPROVED = "approved"
     REJECTED = "rejected"
     INGESTED = "ingested"
-    # Cut in an earlier review round: kept as history, never reviewed again or ingested.
+    # Replaced by a later round of the same assignment: once ingested and taken out of the
+    # knowledge base when a revision went in (`superseded_by`), or, in old data, cut in a round the
+    # reviewers sent back. Kept as history; never ingested again.
     SUPERSEDED = "superseded"
     # Taken out of the knowledge base by the admin after ingestion: its chips rows are deleted.
     REMOVED = "removed"
@@ -55,6 +57,9 @@ class KnowledgeUnit(Base):
     status: Mapped[UnitStatus] = mapped_column(
         enum_column(UnitStatus, "status"), default=UnitStatus.PENDING, index=True
     )
+    # For a unit a revision replaced: its counterpart in the new round (the same citation, or the
+    # case unit). None when the new round has nothing on that citation any more.
+    superseded_by: Mapped[UUID | None] = mapped_column(ForeignKey("app.knowledge_units.id"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
     )

@@ -7,7 +7,7 @@ from api_helpers import (
     assign,
     decide_all,
     expert_api,
-    published_version,
+    published_vignette,
     reach_review,
     run_jobs,
     to_review,
@@ -63,7 +63,7 @@ async def three_in_review():
 async def test_the_first_expert_on_a_vignette_is_reviewed_by_whoever_finishes_later():
     admin = await admin_api()
     e1, e2 = await expert_api("e1@example.com"), await expert_api("e2@example.com")
-    [first, second] = await assign(admin, await published_version(admin), e1, e2)
+    [first, second] = await assign(admin, await published_vignette(admin), e1, e2)
     await answer_and_submit(e1, first)
     await to_review(e1, first)
     assert await e2.ok("GET", "/reviews") == [], "e2 has the vignette to answer first"
@@ -121,7 +121,7 @@ async def test_opening_a_review_rules_the_reader_out_of_the_vignette_afterwards(
     await open_review(reader, ids[0])
     await admin.fails(
         "POST",
-        f"/vignette-versions/{version['id']}/assignments",
+        f"/vignettes/{version['id']}/assignments",
         409,
         "reviewer_contaminated",
         json={"expert_ids": [reader.user_id]},
@@ -133,7 +133,7 @@ async def test_opening_a_review_rules_the_reader_out_of_the_vignette_afterwards(
 async def test_a_review_that_is_not_open_yet_cannot_be_opened():
     admin = await admin_api()
     author, free = await expert_api("author@example.com"), await expert_api("free@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), author)
+    [assignment_id] = await assign(admin, await published_vignette(admin), author)
     await free.fails("POST", f"/assignments/{assignment_id}/review/open", 404, "not_found")
     await answer_and_submit(author, assignment_id)
     await run_jobs()
@@ -143,7 +143,7 @@ async def test_a_review_that_is_not_open_yet_cannot_be_opened():
 async def test_someone_who_still_has_to_answer_cannot_open_the_review():
     admin = await admin_api()
     e1, e2 = await expert_api("e1@example.com"), await expert_api("e2@example.com")
-    [first, second] = await assign(admin, await published_version(admin), e1, e2)
+    [first, second] = await assign(admin, await published_vignette(admin), e1, e2)
     await answer_and_submit(e1, first)
     await to_review(e1, first)
     await e2.fails("POST", f"/assignments/{first}/review/open", 404, "not_found")

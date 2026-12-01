@@ -14,13 +14,16 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.assignments.models import Assignment
+from app.assignments.states import Actor, State
 from app.audit.service import record_event
+from app.core.errors import DomainError
 from app.jobs.models import Job, JobKind, JobStatus
-from app.knowledge import agreement
+from app.knowledge import agreement, revision
 from app.knowledge.findings import CASE
 from app.knowledge.ingest import BM25_LOCK
 from app.knowledge.models import KnowledgeUnit, UnitStatus
-from app.vignettes.service import version_and_code
+from app.vignettes.models import CHIPS_VIGNETTE_VERSION
+from app.vignettes.service import get_vignette
 
 
 async def enqueue_refit(db: AsyncSession) -> None:
@@ -33,7 +36,7 @@ async def enqueue_refit(db: AsyncSession) -> None:
         db.add(Job(kind=JobKind.REFIT, assignment_id=None))
 
 
-async def remove_units(db: AsyncSession, units: list[KnowledgeUnit], actor_id: UUID) -> int:
+async def remove_units(db: AsyncSession, units: list[KnowledgeUnit], actor_id: UUID | None) -> int:
     """Removes ingested `units` from retrieval and marks them removed. Returns how many."""
     units = [u for u in units if u.status == UnitStatus.INGESTED]
     if not units:
@@ -50,9 +53,9 @@ async def remove_units(db: AsyncSession, units: list[KnowledgeUnit], actor_id: U
     for session_id, removed in by_session.items():
         assignment = await db.get(Assignment, removed[0].assignment_id)
         assert assignment is not None
-        version, code = await version_and_code(db, assignment.vignette_version_id)
+        code = (await get_vignette(db, assignment.vignette_id)).code
         experts.add(str(assignment.expert_id))
-        cases.add((code, version.version))
+        cases.add((code, CHIPS_VIGNETTE_VERSION))
         local_ids = {u.highlight_id or CASE for u in removed}
         await db.execute(
             text("DELETE FROM chips.finding_units WHERE id = ANY(:ids)"),
@@ -119,3 +122,55 @@ async def remove_units(db: AsyncSession, units: list[KnowledgeUnit], actor_id: U
         )
     await enqueue_refit(db)
     return len(units)
+
+
+# Where a revision can be dropped: with the author or in review (state_machine.TRANSITIONS).
+DISCARDABLE = frozenset({State.PROOFREAD_CHECK, State.PEER_REVIEW})
+
+
+async def withdraw_expert(db: AsyncSession, expert_id: UUID, actor_id: UUID | None) -> int:
+    """Takes everything `expert_id` gave out of the knowledge base, in every case. Returns how
+    many units were removed. `actor_id` is None for an operator command."""
+    # A revision under way would put the knowledge back: it is discarded first. Assignments are
+    # locked before units, the order ingestion takes them in.
+    revising = list(
+        await db.scalars(
+            select(Assignment)
+            .where(
+                Assignment.expert_id == expert_id,
+                Assignment.ingested_round.is_not(None),
+                Assignment.state != State.INGESTED,
+            )
+            .order_by(Assignment.id)
+            .with_for_update()
+        )
+    )
+    if busy := [a for a in revising if a.state not in DISCARDABLE]:
+        raise DomainError(
+            "revision_in_progress",
+            "A revision of this expert's answers is being cut into units or ingested. "
+            "Try again once it is done.",
+            details={"assignments": [str(a.id) for a in busy]},
+        )
+    for assignment in revising:
+        await revision.discard(db, assignment, Actor.ADMIN, actor_id, {"knowledge_withdrawn": True})
+    units = list(
+        await db.scalars(
+            select(KnowledgeUnit)
+            .join(Assignment, Assignment.id == KnowledgeUnit.assignment_id)
+            .where(Assignment.expert_id == expert_id, KnowledgeUnit.status == UnitStatus.INGESTED)
+            .order_by(KnowledgeUnit.assignment_id, KnowledgeUnit.ordinal)
+            .with_for_update(of=KnowledgeUnit)
+        )
+    )
+    removed = await remove_units(db, units, actor_id)
+    if removed:
+        record_event(
+            db,
+            actor_id=actor_id,
+            entity_type="user",
+            entity_id=expert_id,
+            action="knowledge_withdrawn",
+            meta={"units": removed},
+        )
+    return removed

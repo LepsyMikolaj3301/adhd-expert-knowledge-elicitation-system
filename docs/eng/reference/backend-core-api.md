@@ -102,7 +102,7 @@ Workflow events per viewer:
 | `CaseCounts` | `open`, `in_review`, `done`, `stopped` |
 | `PersonView` | `PersonAdminCard` or `PersonCard`, discriminated by `audience` |
 | `HomeView` | `next_up`, `next_up_total`, `reviews_waiting`, `reviews_waiting_total`, `recent_reviews`, `activity`, `unread_activity`, `system` |
-| `NextUpItem` | `assignment_id`, `vignette_code`, `vignette_version`, `state`, `action`, `expert_pseudonym`, `updated_at` |
+| `NextUpItem` | `assignment_id`, `vignette_code`, `state`, `action`, `expert_pseudonym`, `updated_at` |
 | `ActivityItem` | `kind`, `assignment_id`, `vignette_code`, `at`, `unread`; optional `question_id`, `comment_id`, `speaker`, `excerpt`, `outcome` |
 | `SystemStatus` | `compute` (`ComputeStatus` or null), `waiting`, `waiting_for_pc`, `oldest_waiting_minutes` (or null), `stuck`, `failed_last_day` |
 | `ComputeStatus` | `missing: list[str]`, `checked_seconds_ago` |
@@ -139,6 +139,8 @@ Codes raised in the files covered here:
 | `cannot_deactivate_self` | 409 | `users.service.update_user` |
 | `compute_unavailable` | 503 | `compute.require_compute` |
 | `not_an_admin` | 422 | `app.cli` import-vignettes (printed, not an HTTP response) |
+| `not_an_expert` | 409 | `app.cli` erase-expert (printed, not an HTTP response) |
+| `jobs_in_progress` | 409 | `app.cli` erase-expert (printed, not an HTTP response) |
 
 ## Settings (`app.settings`)
 
@@ -227,7 +229,7 @@ Entries in `missing` are `ollama`, `model <name>` and `languagetool`. A model na
 | `database_url()` | the URL the engine was configured with, or `settings.database_url` |
 | `get_session()` and `DbSession` | request-scoped session dependency; routers commit explicitly |
 
-`app.models` imports the ORM classes `AnswerComment`, `AnswerDecision`, `AnswerDraft`, `AnswerRevision`, `AnswerVote`, `AnswerFindings`, `Assignment`, `AuditEvent`, `AuthSession`, `Invite`, `Job`, `KnowledgeUnit`, `ProofreadRound`, `ReviewParticipant`, `Submission`, `User`, `Vignette` and `VignetteVersion`, so that `Base.metadata` holds every table.
+`app.models` imports the ORM classes `AnswerComment`, `AnswerDecision`, `AnswerDraft`, `AnswerRevision`, `AnswerVote`, `AnswerFindings`, `Assignment`, `AuditEvent`, `AuthSession`, `Invite`, `Job`, `KnowledgeUnit`, `ProofreadRound`, `ReviewParticipant`, `Submission`, `User`, and `Vignette`, so that `Base.metadata` holds every table.
 
 ## Security helpers (`app.core.security`)
 
@@ -290,9 +292,10 @@ The module docstring gives the invocation `python -m app.cli <command>`. The opt
 | Command | Options | Behaviour |
 |---|---|---|
 | `create-admin` | `--email`, `--name` | Validates the email with `EmailStr` (the same rule as login, so reserved domains such as `.local` are refused), prompts for the password with `getpass`, checks that it has 12 to 1024 characters, creates a user with role `admin` and that password, and prints `Created admin <pseudonym>`. A duplicate email prints the message of the `email_taken` error. |
+| `erase-expert` | `EMAIL`, optional `--yes` | Calls `app.users.erasure.erase_expert`. Refuses an account that is not an expert (`not_an_expert`) and an expert whose assignments still have queued or running jobs (`jobs_in_progress`). Withdraws the expert's knowledge from `chips` (`removal.withdraw_expert`, which queues a refit). Deletes their assignments with everything on them, and their votes, review participations and comments on colleagues' answers. A comment that has replies keeps its place with the body `[removed]`. Keeps the user row with the email `erased-<id>@invalid`, the name `Removed user`, no password and `is_active` false, and records `user_erased`. Without `--yes` it rolls back and prints `Would erase ...`. |
 | `export-openapi` | `--out PATH` | Writes `create_app().openapi()` to `PATH` as JSON with 2-space indent and sorted keys, ending in a newline. |
 | `import-vignettes` | `--dir DIR`, `--whatifs FILE`, `--admin-email EMAIL` | Reads the what-if texts from `FILE`, finds the user by lowercased email and requires an active admin (`not_an_admin`, 422, otherwise), calls `app.vignettes.importing.import_vignettes` and commits. Prints the created codes and, when present, the skipped codes. The docstring states that `DIR` holds `V*.json` files loaded as drafts, that `FILE` maps codes to texts (`{"V001": "..."}`), that the import is all or nothing and that existing codes are skipped. |
-| `recompute-agreement` | none | Takes `BM25_LOCK`, rebuilds `chips.fragment_groups` for every vignette version that has highlights (`agreement.recompute_all`), commits and prints `<n> groups`. Ingestion and removal keep the groups up to date; this fills in data that was ingested before migration 0011. |
+| `recompute-agreement` | none | Takes `BM25_LOCK`, rebuilds `chips.fragment_groups` for every vignette that has highlights (`agreement.recompute_all`), commits and prints `<n> groups`. Ingestion and removal keep the groups up to date; this rebuilds all of them at once. |
 
 ## Sources in code
 

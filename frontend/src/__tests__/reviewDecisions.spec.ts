@@ -66,7 +66,6 @@ const assignment = (audience: string, allowed_actions: string[]) => ({
   review_round: 1,
   vignette: {
     code: 'V001',
-    version: 1,
     text: 'The patient text.',
     framing: 'personal_journal',
     patient_summary: 'A student.',
@@ -74,8 +73,7 @@ const assignment = (audience: string, allowed_actions: string[]) => ({
   },
   expert_id: 'e1',
   expert_pseudonym: 'E01',
-  vignette_version: 1,
-  vignette_version_id: 'v1',
+  vignette_id: 'v1',
   allowed_actions,
 })
 

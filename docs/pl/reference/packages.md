@@ -62,7 +62,7 @@ Czyste funkcje operujące na zwykłych słownikach (`records.Record`); bez model
 
 ### Moduł `agreement`
 
-Czyste funkcje na zaznaczeniach jednej wersji winiety; nic tu nie czyta bazy ani modelu.
+Czyste funkcje na zaznaczeniach jednej winiety (rekordy mają `vignette_version`; dla danych z aplikacji to zawsze 1); nic tu nie czyta bazy ani modelu.
 
 | Nazwa | Opis |
 |---|---|

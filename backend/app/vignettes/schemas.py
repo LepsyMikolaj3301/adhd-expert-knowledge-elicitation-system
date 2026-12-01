@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from app.vignettes.models import VersionStatus
+from app.vignettes.models import VignetteStatus
 from app.vignettes.questions import QuestionId, QuestionKind
 
 Framing = Literal["forum_post", "personal_journal", "email"]
@@ -56,7 +56,9 @@ class VariantInfo(_Strict):
     change: str | None = None
 
 
-class VersionContent(_Strict):
+class VignetteContent(_Strict):
+    """What the admin writes. The code is not part of it: the server gives it."""
+
     text: str = Field(min_length=1, max_length=20_000)
     framing: Framing
     q4_whatif: str | None = Field(default=None, max_length=1_000)
@@ -65,11 +67,7 @@ class VersionContent(_Strict):
     design: VignetteDesign
 
 
-class VignetteCreate(VersionContent):
-    code: str = Field(pattern=r"^V\d{3,}$", max_length=32)
-
-
-class VersionUpdate(_Strict):
+class VignetteUpdate(_Strict):
     text: str | None = Field(default=None, min_length=1, max_length=20_000)
     framing: Framing | None = None
     q4_whatif: str | None = Field(default=None, max_length=1_000)
@@ -78,13 +76,12 @@ class VersionUpdate(_Strict):
     design: VignetteDesign | None = None
 
 
-class VersionAdminView(BaseModel):
+class VignetteAdminView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    vignette_id: UUID
-    version: int
-    status: VersionStatus
+    code: str
+    status: VignetteStatus
     text: str
     content_hash: str
     framing: Framing
@@ -99,10 +96,3 @@ class VersionAdminView(BaseModel):
     @property
     def word_count(self) -> int:
         return len(self.text.split())
-
-
-class VignetteAdminView(BaseModel):
-    id: UUID
-    code: str
-    created_at: datetime
-    versions: list[VersionAdminView]

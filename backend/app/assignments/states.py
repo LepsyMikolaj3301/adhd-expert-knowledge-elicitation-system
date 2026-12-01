@@ -21,7 +21,8 @@ class State(StrEnum):
     CANCELLED = "cancelled"
 
 
-TERMINAL_STATES = frozenset({State.INGESTED, State.REJECTED, State.CANCELLED})
+# `ingested` is not one: the admin can send ingested answers back for a revision (`revise`).
+TERMINAL_STATES = frozenset({State.REJECTED, State.CANCELLED})
 # States a background job is working on: the frontend polls while it sees one of these.
 JOB_STATES = frozenset({State.PROOFREADING, State.PROCESSING, State.INGESTING})
 
@@ -50,3 +51,7 @@ class Action(StrEnum):
     REJECT_ALL_ANSWERS = "reject_all_answers"
     INGESTION_SUCCEEDED = "ingestion_succeeded"
     INGESTION_FAILED = "ingestion_failed"
+    # A revision of answers already in the knowledge base: the earlier round stays there until the
+    # new one is ingested, and comes back as it was when the revision is discarded.
+    REVISE = "revise"
+    DISCARD_REVISION = "discard_revision"

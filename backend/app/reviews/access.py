@@ -20,7 +20,6 @@ from app.assignments.states import State
 from app.proofread.models import ProofreadRound
 from app.reviews.models import ReviewParticipant
 from app.users.models import Role, User
-from app.vignettes.models import VignetteVersion
 
 # The author can still change their answers: reading a colleague's would colour them.
 PRE_SUBMISSION_STATES = (
@@ -54,24 +53,13 @@ def was_submitted() -> ColumnElement[bool]:
 
 
 async def blocked_vignettes(db: AsyncSession, expert_id: UUID) -> set[UUID]:
-    """The vignettes the expert still has to answer, on any version: theirs to read last."""
+    """The vignettes the expert still has to answer: theirs to read last."""
     rows = await db.scalars(
-        select(VignetteVersion.vignette_id)
-        .join(Assignment, Assignment.vignette_version_id == VignetteVersion.id)
+        select(Assignment.vignette_id)
         .where(Assignment.expert_id == expert_id, Assignment.state.in_(PRE_SUBMISSION_STATES))
         .distinct()
     )
     return set(rows)
-
-
-async def vignette_id_of(db: AsyncSession, assignment: Assignment) -> UUID:
-    vignette_id = await db.scalar(
-        select(VignetteVersion.vignette_id).where(
-            VignetteVersion.id == assignment.vignette_version_id
-        )
-    )
-    assert vignette_id is not None
-    return vignette_id
 
 
 async def has_opened(db: AsyncSession, assignment_id: UUID, expert_id: UUID) -> bool:
@@ -99,4 +87,4 @@ async def may_review(db: AsyncSession, assignment: Assignment, viewer: User) -> 
     )
     if submitted is None:
         return False
-    return await vignette_id_of(db, assignment) not in await blocked_vignettes(db, viewer.id)
+    return assignment.vignette_id not in await blocked_vignettes(db, viewer.id)

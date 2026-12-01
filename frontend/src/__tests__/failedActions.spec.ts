@@ -19,8 +19,7 @@ function summary(overrides: Partial<AssignmentSummary> = {}): AssignmentSummary 
     allowed_actions: [],
     job_running: false,
     vignette_code: 'V001',
-    vignette_version: 1,
-    vignette_version_id: 'v1',
+    vignette_id: 'v1',
     expert_id: 'e7',
     expert_pseudonym: 'E07',
     patient_summary: 'A student.',
@@ -69,6 +68,7 @@ describe('a failed action on the assignments list', () => {
     })
     const wrapper = mount(AssignmentsView, { global: { plugins: [router] } })
     await flushPromises()
+    await wrapper.get('[data-testid="case-toggle"]').trigger('click') // cases start closed
     return { mock, wrapper }
   }
 
@@ -124,7 +124,6 @@ describe('a failed retry on the home page', () => {
         assignment_id: 'a9',
         action: 'retry',
         vignette_code: 'V009',
-        vignette_version: 1,
         state: 'proofreading',
         updated_at: '',
         expert_pseudonym: null,

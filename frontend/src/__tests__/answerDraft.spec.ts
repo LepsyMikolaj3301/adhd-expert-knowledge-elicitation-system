@@ -39,7 +39,6 @@ function assignment(overrides: Partial<ExpertAssignment> = {}): ExpertAssignment
     updated_at: '2026-11-05T10:00:00Z',
     vignette: {
       code: 'V001',
-      version: 1,
       text: 'The patient text.',
       framing: 'personal_journal',
       patient_summary: 'A student.',

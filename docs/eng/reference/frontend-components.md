@@ -18,7 +18,7 @@ Props are declared with `defineProps`, events with `defineEmits`, and `defineExp
 | `SectionCard` | `title`, `text`, `to`, `action`, `testid?` | default slot | Home-page card: heading, text, optional slot content and a router link button labelled `action`. |
 | `LoadingSpinner` | `size?` (20), `label?` | none | Spinning SVG. With `label` it has role `img` and an `aria-label`, without it the SVG is hidden from assistive technology. |
 | `InfoPopover` | `mode`: `'hover'` or `'click'` | emits `open`; slot `trigger` (receives `open`, `toggle`, `panelId`); default slot is the panel | Popover base. Hover mode opens on mouse enter and focus in. The panel closes on a mouse press outside it and on Escape. |
-| `CaseCard` | `code`, `version?`, `patientSummary`, `framing`, `wordCount`, `opening` | default slot replaces the trigger text | Button that opens a click popover with the framing label, word count, patient summary (when not empty) and opening words. The default trigger text is `Case {code} v{version}`. |
+| `CaseCard` | `code`, `patientSummary`, `framing`, `wordCount`, `opening` | default slot replaces the trigger text | Button that opens a click popover with the framing label, word count, patient summary (when not empty) and opening words. The default trigger text is `Case {code}`. |
 | `TermGrid` | `items`: `readonly { term: string; text: string }[]` | none | Definition list, two columns from the `sm` breakpoint. |
 | `SegmentedToggle` | `options`: `readonly { value: T; label: string }[]`, `label`, `disabled?`; `v-model` | none | Generic (`T extends string`) button group in which one option is pressed. |
 | `StepFlow` | `steps: readonly string[]`, `current?: string`, `testid?: string` | none | Ordered list of step labels with arrows; the `current` label is outlined. |
@@ -60,10 +60,11 @@ Props are declared with `defineProps`, events with `defineEmits`, and `defineExp
 |---|---|---|---|
 | `KnowledgeSearch` | none | none | Search over knowledge units. Two modes (`question`, `patient_text`) through `SegmentedToggle`; the query field has `maxlength` 4000. Switching mode clears results and errors. Results render as `UnitCard` with `showCase`. |
 | `KnowledgeUnits` | none | none | Knowledge base list grouped by case, then by expert answer; the units of an answer are folded until opened. Shows the search-index state, polls it while it is queued or running, and removes one unit or all units of an expert after a `ConfirmDialog`. Removal sets the index state to `queued` and reloads it. |
-| `UnitCard` | `unit`, `showCase?`, `removable?` | `remove` | One knowledge unit: kind ("Whole case" or `Quote {highlight_id}`), direction label, and, with `showCase`, the case code and version. |
-| `CreateAssignmentDialog` (admin) | `assignments` | `done`, `cancel` | `ConfirmDialog` that assigns the latest published version of a vignette to one active expert. A version the chosen expert already holds in a state other than `cancelled` is disabled and marked "already assigned". Errors from the API are explained with the names of the experts concerned. |
+| `UnitCard` | `unit`, `showCase?`, `removable?` | `remove` | One knowledge unit: kind ("Whole case" or `Quote {highlight_id}`), direction label, and, with `showCase`, the case code. A unit other than `ingested` shows its round, and a superseded one without a successor says "dropped in the revision". |
+| `CreateAssignmentDialog` (admin) | `assignments` | `done`, `cancel` | `ConfirmDialog` that assigns a published vignette to one active expert. A vignette the chosen expert already holds in a state other than `cancelled` is disabled and marked "already assigned". API errors are explained with the names of the experts concerned. |
+| `RevisionDialog` (admin) | `assignment` | `done`, `cancel` | `ConfirmDialog` with a comment box for each of Q1–Q5; sends the non-empty ones and needs at least one. |
 
-`KnowledgeUnits` calls `GET /api/v1/knowledge-units` with `status: 'ingested'` and `limit: 500`. The source comment states that more than 500 units need paging or a filter.
+`KnowledgeUnits` calls `GET /api/v1/knowledge-units` with `limit: 500` and the status picked in its "Show" list: `ingested` (default), `superseded` or `removed`; only the `ingested` list can be removed from. A retired vignette is marked "retired". The source comment states that more than 500 units need paging or a filter.
 
 ## HTTP calls made by components and helpers
 
@@ -74,7 +75,8 @@ Props are declared with `defineProps`, events with `defineEmits`, and `defineExp
 | `AnswerThread` | `POST /api/v1/assignments/{assignment_id}/answers/{question_id}/comments` |
 | `KnowledgeSearch` | `POST /api/v1/knowledge-units/search` with `{query, mode, k}` |
 | `KnowledgeUnits` | `GET /api/v1/knowledge-units`; `GET /api/v1/knowledge-units/index`; `POST /api/v1/knowledge-units/index/refit`; `DELETE /api/v1/knowledge-units/{unit_id}`; `DELETE /api/v1/knowledge-units/by-expert/{expert_id}` |
-| `CreateAssignmentDialog` | `GET /api/v1/users`; `GET /api/v1/vignettes`; `POST /api/v1/vignette-versions/{version_id}/assignments` with `{expert_ids}` |
+| `CreateAssignmentDialog` | `GET /api/v1/users`; `GET /api/v1/vignettes`; `POST /api/v1/vignettes/{vignette_id}/assignments` with `{expert_ids}` |
+| `RevisionDialog` | `POST /api/v1/assignments/{assignment_id}/revise` with `{comments}` |
 | `PseudonymChip` | `GET /api/v1/users/by-pseudonym/{pseudonym}` |
 | `SignInAgainDialog` | `auth.login` from `@/stores/auth` |
 

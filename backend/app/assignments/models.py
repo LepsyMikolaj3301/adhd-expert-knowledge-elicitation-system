@@ -11,14 +11,14 @@ from app.core.db import Base, enum_column, utcnow
 
 
 class Assignment(Base):
-    """One expert on one vignette version. Holds the workflow state."""
+    """One expert on one vignette (at most one that isn't cancelled). Holds the workflow state."""
 
     __tablename__ = "assignments"
     __table_args__ = (
         # A cancelled assignment must not stop the expert being assigned the vignette again.
         Index(
             "uq_assignments_active",
-            "vignette_version_id",
+            "vignette_id",
             "expert_id",
             unique=True,
             postgresql_where=text("state <> 'cancelled'"),
@@ -26,7 +26,7 @@ class Assignment(Base):
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    vignette_version_id: Mapped[UUID] = mapped_column(ForeignKey("app.vignette_versions.id"))
+    vignette_id: Mapped[UUID] = mapped_column(ForeignKey("app.vignettes.id"))
     expert_id: Mapped[UUID] = mapped_column(ForeignKey("app.users.id"), index=True)
     assigned_by: Mapped[UUID] = mapped_column(ForeignKey("app.users.id"))
     state: Mapped[State] = mapped_column(
@@ -34,6 +34,9 @@ class Assignment(Base):
     )
     # 1 until the admin's change request sends the answers back to the author: then 2, and so on.
     review_round: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # The round whose units are in the knowledge base; None until the first ingestion. While it is
+    # set and the state isn't `ingested`, the assignment is in a revision.
+    ingested_round: Mapped[int | None] = mapped_column(Integer)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
@@ -42,6 +45,10 @@ class Assignment(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=func.now()
     )
+
+    @property
+    def in_revision(self) -> bool:
+        return self.ingested_round is not None and self.state != State.INGESTED
 
 
 class AnswerDraft(Base):

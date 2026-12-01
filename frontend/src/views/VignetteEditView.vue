@@ -9,14 +9,11 @@ import {
   fieldForError,
   MAX_WORDS,
   MIN_WORDS,
-  codeFrom,
-  nextCode,
   type FormField,
 } from '@/admin/vignetteForm'
 import {
   api,
   ApiError,
-  type VersionAdminView,
   type QuestionTemplate,
   type VignetteAdminView,
   type VignetteDesign,
@@ -26,7 +23,7 @@ import { FRAMING_LABELS } from '@/copy'
 
 const props = defineProps<{ id?: string }>()
 
-type Framing = VersionAdminView['framing']
+type Framing = VignetteAdminView['framing']
 const FRAMINGS = Object.keys(FRAMING_LABELS) as Framing[]
 const STATUS = { draft: 'Draft', published: 'Published', retired: 'Retired' }
 const INPUT = 'field disabled:bg-page disabled:text-muted'
@@ -41,7 +38,6 @@ const fieldErrors = ref<Partial<Record<FormField, string>>>({})
 const confirmRetire = ref(false)
 
 const vignette = ref<VignetteAdminView | null>(null)
-const versionId = ref<string | null>(null)
 
 const code = ref('')
 const text = ref('')
@@ -52,23 +48,13 @@ const questions = ref<QuestionTemplate[]>([])
 const design = ref<VignetteDesign>(emptyDesign())
 const baseline = ref('')
 
-const current = computed(
-  () => vignette.value?.versions.find((v) => v.id === versionId.value) ?? null,
-)
+const current = computed(() => vignette.value)
 const isNew = computed(() => !props.id)
 const readOnly = computed(() => Boolean(current.value && current.value.status !== 'draft'))
 const words = computed(() => countTextWords(text.value))
 const wordsOk = computed(() => words.value >= MIN_WORDS && words.value <= MAX_WORDS)
 
-const typedCode = computed(() => codeFrom(code.value))
-const canSave = computed(
-  () => Boolean(typedCode.value && text.value.trim() && whatIf.value.trim()),
-)
-const codeError = computed(
-  () =>
-    fieldErrors.value.code ??
-    (isNew.value && !typedCode.value ? 'Use V and a number, like V012.' : ''),
-)
+const canSave = computed(() => Boolean(text.value.trim() && whatIf.value.trim()))
 
 function content() {
   return {
@@ -82,40 +68,31 @@ function content() {
 
 const dirty = computed(() => JSON.stringify(content()) !== baseline.value)
 
-function show(version: VersionAdminView) {
-  versionId.value = version.id
-  text.value = version.text
-  framing.value = version.framing
-  whatIf.value = version.q4_whatif ?? ''
-  summary.value = version.patient_summary
+function show(shown: VignetteAdminView) {
+  vignette.value = shown
+  code.value = shown.code
+  text.value = shown.text
+  framing.value = shown.framing
+  whatIf.value = shown.q4_whatif ?? ''
+  summary.value = shown.patient_summary
   // A copy, not `structuredClone`: this is a reactive object, which can't be cloned that way.
-  design.value = { ...emptyDesign(), ...JSON.parse(JSON.stringify(version.design)) }
+  design.value = { ...emptyDesign(), ...JSON.parse(JSON.stringify(shown.design)) }
   baseline.value = JSON.stringify(content())
   fieldErrors.value = {}
   formError.value = ''
 }
 
-async function fetchAll(): Promise<VignetteAdminView[]> {
-  const { data } = await api.GET('/api/v1/vignettes')
-  return data ?? []
-}
-
-async function load(selectVersionId?: string) {
-  const all = await fetchAll()
+async function load() {
   if (!props.id) {
-    code.value = nextCode(all.map((v) => v.code))
+    vignette.value = null
+    code.value = ''
     baseline.value = JSON.stringify(content())
     return
   }
-  vignette.value = all.find((v) => v.id === props.id) ?? null
-  if (!vignette.value) {
-    formError.value = 'This vignette does not exist.'
-    return
-  }
-  code.value = vignette.value.code
-  const versions = vignette.value.versions
-  const selected = versions.find((v) => v.id === selectVersionId) ?? versions[versions.length - 1]
-  if (selected) show(selected)
+  const { data } = await api.GET('/api/v1/vignettes/{vignette_id}', {
+    params: { path: { vignette_id: props.id } },
+  })
+  if (data) show(data)
 }
 
 function report(error: unknown) {
@@ -147,15 +124,13 @@ async function attempt(action: () => Promise<void>): Promise<boolean> {
 
 async function saveChanges() {
   if (isNew.value) {
-    const { data } = await api.POST('/api/v1/vignettes', {
-      body: { code: typedCode.value ?? code.value, ...content() },
-    })
+    const { data } = await api.POST('/api/v1/vignettes', { body: content() })
     await router.replace(`/vignettes/${data?.id}`)
     return
   }
   if (!current.value || !dirty.value) return
-  await api.PATCH('/api/v1/vignette-versions/{version_id}', {
-    params: { path: { version_id: current.value.id } },
+  await api.PATCH('/api/v1/vignettes/{vignette_id}', {
+    params: { path: { vignette_id: current.value.id } },
     body: content(),
   })
   baseline.value = JSON.stringify(content())
@@ -166,50 +141,43 @@ async function save() {
 }
 
 async function publish() {
-  const id = versionId.value
+  const id = current.value?.id
   if (!id) return
   const done = await attempt(async () => {
     await saveChanges()
-    await api.POST('/api/v1/vignette-versions/{version_id}/publish', {
-      params: { path: { version_id: id } },
+    await api.POST('/api/v1/vignettes/{vignette_id}/publish', {
+      params: { path: { vignette_id: id } },
     })
-    await load(id)
+    await load()
   })
   if (done) notice.value = 'Published. Assign it to experts from the Assignments page.'
 }
 
 async function retire() {
   confirmRetire.value = false
-  const id = versionId.value
+  const id = current.value?.id
   if (!id) return
   const done = await attempt(async () => {
-    await api.POST('/api/v1/vignette-versions/{version_id}/retire', {
-      params: { path: { version_id: id } },
+    await api.POST('/api/v1/vignettes/{vignette_id}/retire', {
+      params: { path: { vignette_id: id } },
     })
-    await load(id)
+    await load()
   })
   if (done) notice.value = 'Retired. Assignments already made can still be finished.'
 }
 
-async function newVersion() {
-  const from = current.value
-  if (!from || !props.id) return
-  const vignetteId = props.id
+/** A changed text is a new vignette: the copy is a draft with the next code. */
+async function duplicate() {
+  const id = current.value?.id
+  if (!id) return
+  let copyId: string | undefined
   const done = await attempt(async () => {
-    const { data } = await api.POST('/api/v1/vignettes/{vignette_id}/versions', {
-      params: { path: { vignette_id: vignetteId } },
-      body: {
-        text: from.text,
-        framing: from.framing,
-        q4_whatif: from.q4_whatif,
-        patient_summary: from.patient_summary,
-        variant: from.variant,
-        design: from.design,
-      },
+    const { data } = await api.POST('/api/v1/vignettes/{vignette_id}/duplicate', {
+      params: { path: { vignette_id: id } },
     })
-    await load(data?.id)
+    copyId = data?.id
   })
-  if (done) notice.value = 'New draft version made from this one.'
+  if (done && copyId) await router.push(`/vignettes/${copyId}`)
 }
 
 async function open() {
@@ -226,9 +194,6 @@ async function open() {
 
 onMounted(open)
 // A message about the text stops being true once the text changes.
-watch(code, () => {
-  fieldErrors.value = { ...fieldErrors.value, code: undefined }
-})
 watch(text, () => {
   fieldErrors.value = { ...fieldErrors.value, text: undefined }
 })
@@ -262,26 +227,8 @@ watch(() => props.id, open)
       <div class="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h1>{{ isNew ? 'New vignette' : code }}</h1>
         <p v-if="current" class="text-muted" data-testid="status">
-          Version {{ current.version }}, {{ STATUS[current.status].toLowerCase() }}
+          {{ STATUS[current.status] }}
         </p>
-      </div>
-
-      <div v-if="(vignette?.versions.length ?? 0) > 1" class="mt-3 flex flex-wrap gap-2 text-sm">
-        <button
-          v-for="version in vignette?.versions"
-          :key="version.id"
-          type="button"
-          class="cursor-pointer rounded-sm border-b-2 px-2 py-1"
-          :class="
-            version.id === versionId
-              ? 'border-action font-semibold text-ink'
-              : 'border-transparent text-muted hover:text-ink'
-          "
-          :aria-current="version.id === versionId ? 'true' : undefined"
-          @click="show(version)"
-        >
-          Version {{ version.version }}
-        </button>
       </div>
 
       <p v-if="formError" class="alert mt-5" role="alert">{{ formError }}</p>
@@ -292,15 +239,12 @@ watch(() => props.id, open)
           <label class="block">
             <span class="text-sm font-medium text-ink">Code</span>
             <input
-              v-model="code"
+              :value="isNew ? '' : code"
               :class="INPUT"
               data-testid="code"
-              :disabled="!isNew"
-              maxlength="32"
+              disabled
+              :placeholder="isNew ? 'Given on saving' : undefined"
             />
-            <span v-if="codeError" class="mt-1 block text-sm text-danger" data-error="code">
-              {{ codeError }}
-            </span>
           </label>
           <label class="block">
             <span class="text-sm font-medium text-ink">Where it was written</span>
@@ -424,8 +368,8 @@ watch(() => props.id, open)
             </button>
           </template>
           <template v-else>
-            <button type="button" class="btn-quiet" :disabled="busy" @click="newVersion">
-              New version
+            <button type="button" class="btn-quiet" :disabled="busy" @click="duplicate">
+              Duplicate as new vignette
             </button>
             <button
               v-if="current?.status === 'published'"
@@ -442,13 +386,16 @@ watch(() => props.id, open)
 
       <ConfirmDialog
         v-if="confirmRetire"
-        title="Retire this version?"
-        confirm-label="Retire version"
+        title="Retire this vignette?"
+        confirm-label="Retire vignette"
         cancel-label="Keep it"
         @confirm="retire"
         @cancel="confirmRetire = false"
       >
-        <p>It can't be assigned to anyone new. Assignments already made can still be finished.</p>
+        <p>
+          It can't be assigned to anyone new. Assignments already made can still be finished, and
+          the knowledge from them stays in the knowledge base.
+        </p>
       </ConfirmDialog>
     </template>
   </div>

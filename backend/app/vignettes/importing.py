@@ -5,6 +5,7 @@ what-if comes from a separate file, and everything is checked before anything is
 """
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,9 +17,10 @@ from app.core.errors import DomainError, invalid
 from app.users.models import User
 from app.vignettes import service
 from app.vignettes.models import Vignette
-from app.vignettes.schemas import VersionContent, VignetteCreate
+from app.vignettes.schemas import VignetteContent
 
 _KEPT_FIELDS = ("text", "framing", "variant", "design")
+CODE = re.compile(r"V\d{3,}")
 
 
 @dataclass
@@ -39,26 +41,27 @@ def read_whatifs(path: Path) -> dict[str, str]:
     return data
 
 
-def _load(path: Path, whatifs: dict[str, str]) -> tuple[str, VersionContent]:
+def _load(path: Path, whatifs: dict[str, str]) -> tuple[str, VignetteContent]:
     raw = json.loads(path.read_text())
     code = raw.get("id")
-    whatif = (whatifs.get(code) or "").strip() if isinstance(code, str) else ""
+    if not isinstance(code, str) or not CODE.fullmatch(code):
+        raise invalid("bad_code", f"the id must look like V001, not {code!r}.")
+    whatif = (whatifs.get(code) or "").strip()
     if not whatif:
         raise invalid("whatif_missing", "no what-if for this vignette.")
     body = {key: raw[key] for key in _KEPT_FIELDS if raw.get(key) is not None}
-    created = VignetteCreate.model_validate({**body, "code": code, "q4_whatif": whatif})
-    content = VersionContent(**created.model_dump(exclude={"code"}))
+    content = VignetteContent.model_validate({**body, "q4_whatif": whatif})
     service.validate_content(content)
-    return created.code, content
+    return code, content
 
 
-def plan_import(directory: Path, whatifs: dict[str, str]) -> dict[str, VersionContent]:
+def plan_import(directory: Path, whatifs: dict[str, str]) -> dict[str, VignetteContent]:
     """Reads and checks every file. Raises one error naming all the problems found."""
     files = sorted(directory.glob("V*.json")) if directory.is_dir() else []
     if not files:
         raise invalid("no_vignette_files", f"No V*.json files in {directory}.")
 
-    contents: dict[str, VersionContent] = {}
+    contents: dict[str, VignetteContent] = {}
     problems: list[str] = []
     for path in files:
         try:
@@ -81,7 +84,10 @@ def plan_import(directory: Path, whatifs: dict[str, str]) -> dict[str, VersionCo
 async def import_vignettes(
     db: AsyncSession, directory: Path, whatifs: dict[str, str], admin: User
 ) -> ImportResult:
-    """Creates a draft for every file whose code is new. Raises before writing if any is invalid."""
+    """Creates a draft for every file whose code is new. Raises before writing if any is invalid.
+
+    The files keep their own codes (the curated set and its what-ifs are keyed by them); the
+    sequence then moves past the highest, so the next vignette made in the app follows on."""
     contents = plan_import(directory, whatifs)
     existing = set(await db.scalars(select(Vignette.code).where(Vignette.code.in_(contents))))
     result = ImportResult(created=[], skipped=[])
@@ -89,6 +95,7 @@ async def import_vignettes(
         if code in existing:
             result.skipped.append(code)
             continue
-        await service.create_vignette(db, code, content, admin)
+        await service.create_vignette(db, content, admin, code=code)
         result.created.append(code)
+    await service.advance_code_sequence(db)
     return result

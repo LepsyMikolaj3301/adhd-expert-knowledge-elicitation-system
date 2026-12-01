@@ -7,7 +7,7 @@ diataxis: reference
 
 Język: **Polski** · [English](../../eng/reference/backend-assignments-jobs.md)
 
-`app.assignments` zawiera przepływ pracy pojedynczego eksperta nad jedną opublikowaną wersją winiety: endpointy HTTP, maszynę stanów, w której jedynym zapisującym `Assignment.state` jest `transition()`, modele payloadu odpowiedzi oraz tabele `assignments`, `answer_drafts` i `submissions`. `app.jobs` to kolejka zadań oparta na Postgresie z dzierżawami, handlery każdego rodzaju zadania oraz proces workera (`python -m app.jobs.worker`), który ją opróżnia. Endpointy recenzji koleżeńskiej opisuje [backend-reviews.md](backend-reviews.md); sposób współpracy tych elementów opisuje [assignment-lifecycle.md](../explanation/assignment-lifecycle.md).
+`app.assignments` zawiera przepływ pracy pojedynczego eksperta nad jedną opublikowaną winietą: endpointy HTTP, maszynę stanów, w której jedynym zapisującym `Assignment.state` jest `transition()`, modele payloadu odpowiedzi oraz tabele `assignments`, `answer_drafts` i `submissions`. `app.jobs` to kolejka zadań oparta na Postgresie z dzierżawami, handlery każdego rodzaju zadania oraz proces workera (`python -m app.jobs.worker`), który ją opróżnia. Endpointy recenzji koleżeńskiej opisuje [backend-reviews.md](backend-reviews.md); sposób współpracy tych elementów opisuje [assignment-lifecycle.md](../explanation/assignment-lifecycle.md).
 
 Wszystkie endpointy są zamontowane pod `/api/v1` (`API_PREFIX`) z tagiem `assignments`. Błędy mają kształt `{code, message, details}`; `DomainError` domyślnie zwraca HTTP 409, `not_found` to 404, `invalid` to 422, a `forbidden` to 403.
 
@@ -17,13 +17,15 @@ Kolumna „Kto” wskazuje aktora: `admin`, `assignee` (ekspert, do którego nal
 
 | Endpoint | Kto | Zachowanie |
 |---|---|---|
-| `POST /vignette-versions/{version_id}/assignments` | administrator | Body `{expert_ids: UUID[1..500]}`. Zwraca 201 z listą widoków administratora. Błędy: `version_not_published` (409), `invalid_assignee` (422, nie jest aktywnym ekspertem), `reviewer_contaminated` (409, ekspert otworzył recenzję tej winiety), `already_assigned` (409, istnieje nieanulowany przydział tej samej wersji). |
-| `GET /assignments` | dowolny | Query `state`, `vignette_version_id`, `limit` (1..500, domyślnie 100), `offset` (>= 0, domyślnie 0). Administrator widzi wszystkie przydziały, od najnowszego `updated_at`. Ekspert widzi własne, w stabilnej pseudolosowej kolejności (`md5(expert_id \|\| vignette_id)`, potem wersja). Każde podsumowanie zawiera `allowed_actions` i `job_running`. |
+| `POST /vignettes/{vignette_id}/assignments` | administrator | Body `{expert_ids: UUID[1..500]}`. Zwraca 201 z listą widoków administratora. Błędy: `vignette_not_published` (409), `invalid_assignee` (422, nie jest aktywnym ekspertem), `reviewer_contaminated` (409, ekspert otworzył recenzję tej winiety), `already_assigned` (409, ekspert ma już nieanulowany przydział tej winiety). |
+| `GET /assignments` | dowolny | Query `state`, `vignette_id`, `limit` (1..500, domyślnie 100), `offset` (>= 0, domyślnie 0). Administrator widzi wszystkie przydziały, od najnowszego `updated_at`. Ekspert widzi własne, w stabilnej pseudolosowej kolejności (`md5(expert_id \|\| vignette_id)`). Każde podsumowanie zawiera `allowed_actions` i `job_running`. |
 | `GET /assignments/{assignment_id}` | dowolny | Jeden widok dla każdej grupy odbiorców (zob. Widoki). |
 | `GET /assignments/{assignment_id}/events` | assignee, administrator | Oś czasu audytu. Recenzenci dostają 404. Przypisany ekspert nie widzi zdarzeń `REVIEW_CHATTER`, a każdego aktora widzi jako `you`, `admin`, `reviewer` albo `system`. |
 | `GET /assignments/{assignment_id}/submission` | assignee, administrator | Zamrożone zgłoszenie. Recenzenci oraz brak zgłoszenia dają 404. |
 | `POST /assignments/{assignment_id}/start` | assignee | `assigned -> in_progress`. Ustawia `started_at` i wstawia `AnswerDraft` z pustym payloadem. |
-| `POST /assignments/{assignment_id}/cancel` | administrator | Dozwolone ze stanów `assigned`, `in_progress`, `proofread_check` i `peer_review`; z pozostałych stanów zwraca 409 `illegal_transition`. |
+| `POST /assignments/{assignment_id}/cancel` | administrator | Dozwolone ze stanów `assigned`, `in_progress`, `proofread_check` i `peer_review`; z pozostałych stanów zwraca 409 `illegal_transition`. W rewizji nie anuluje przydziału, tylko ją odrzuca (`discard_revision`, `meta.cancelled`). |
+| `POST /assignments/{assignment_id}/revise` | administrator | Body `{comments: [{question_id, comment}]}`, co najmniej jeden. Tylko w stanie `ingested`: `review_round + 1`, `proofread_check`, nowa runda z tekstu i powiązań rundy w bazie, komentarze jako uwagi dla autora. 422 `comment_required` (same puste komentarze), `unknown_question` (odpowiedzi nie ma w bazie). |
+| `POST /assignments/{assignment_id}/discard-revision` | administrator | Kończy rewizję bez ingestu: `ingested`, w bazie zostaje poprzednia runda. Poza rewizją 409 `not_in_revision`. |
 | `PUT /assignments/{assignment_id}/draft` | assignee | Body `{version, payload}`. Tylko w stanie `in_progress` (w przeciwnym razie 409 `not_editable`). `version` różna od zapisanej daje 409 `draft_conflict` z `details.current_version`. Zwraca `{version, updated_at}` i zwiększa zapisaną wersję. |
 | `POST /assignments/{assignment_id}/submit` | assignee | Tylko w stanie `in_progress`. Waliduje szkic przez `clean_submission`, wstawia wiersz `Submission` i przechodzi do `proofreading`, co kolejkuje zadanie `proofread`. |
 | `GET /assignments/{assignment_id}/findings` | administrator | Jak zatwierdzone odpowiedzi zostały sklasyfikowane: wyróżnienia, zdania, flagi i `check_outcome`. Pozostali użytkownicy oraz brak rekordu dają 404 `not_found`. |
@@ -58,8 +60,8 @@ Endpointy zmieniające przydział blokują jego wiersz (`lock_assignment`, `SELE
 | `audience` | Model | Zawartość poza `id`, `state`, `review_round`, `allowed_actions`, `updated_at` |
 |---|---|---|
 | `expert` | `ExpertAssignment` | `vignette` (`ExpertVignette`, z `content_hash` i widocznymi `questions`), `draft`, `started_at`, `submitted_at` |
-| `peer` | `PeerAssignment` | `vignette` (`PeerVignette`: kod, wersja, tekst, framing, streszczenie pacjenta, liczba słów); bez tożsamości autora |
-| `admin` | `AdminAssignment` | `expert_id`, `expert_pseudonym`, kod i wersja winiety, `vignette_version_id`, `vignette`, `started_at`, `submitted_at` |
+| `peer` | `PeerAssignment` | `vignette` (`PeerVignette`: kod, tekst, framing, streszczenie pacjenta, liczba słów); bez tożsamości autora |
+| `admin` | `AdminAssignment` | `expert_id`, `expert_pseudonym`, kod winiety, `vignette_id`, `vignette`, `started_at`, `submitted_at`, `ingested_round` |
 
 `AssignmentSummary` (elementy listy) ma `job_running`, prawdziwe, gdy stan należy do `JOB_STATES`. Modele zdarzeń to `EventAdminView` (`actor_id`, `meta`) i `EventAuthorView` (`actor` sprowadzony do roli).
 
@@ -78,15 +80,15 @@ Stany, akcje i aktorzy są typami `StrEnum` w `states.py`; reguły są w `state_
 | `PROCESSING_FAILED` | `processing_failed` | |
 | `INGESTING` | `ingesting` | stan zadania |
 | `INGESTION_FAILED` | `ingestion_failed` | |
-| `INGESTED` | `ingested` | końcowy |
+| `INGESTED` | `ingested` | wychodzi z niego tylko rewizja |
 | `REJECTED` | `rejected` | końcowy |
 | `CANCELLED` | `cancelled` | końcowy |
 
-`TERMINAL_STATES` to `{ingested, rejected, cancelled}`. `JOB_STATES` to `{proofreading, processing, ingesting}`. `Actor` ma wartości `assignee`, `admin`, `reviewer` i `system`.
+`TERMINAL_STATES` to `{rejected, cancelled}`. `JOB_STATES` to `{proofreading, processing, ingesting}`. `Actor` ma wartości `assignee`, `admin`, `reviewer` i `system`.
 
 ### Przejścia
 
-`TRANSITIONS` odwzorowuje `(state, action)` na `Rule(to, actors)`. Zawiera 19 wpisów.
+`TRANSITIONS` odwzorowuje `(state, action)` na `Rule(to, actors)`. Zawiera 22 wpisy.
 
 | Z | Akcja | Do | Aktor |
 |---|---|---|---|
@@ -109,6 +111,11 @@ Stany, akcje i aktorzy są typami `StrEnum` w `states.py`; reguły są w `state_
 | `ingesting` | `ingestion_succeeded` | `ingested` | system |
 | `ingesting` | `ingestion_failed` | `ingestion_failed` | system |
 | `ingestion_failed` | `retry_ingestion` | `ingesting` | administrator |
+| `ingested` | `revise` | `proofread_check` | administrator |
+| `proofread_check` | `discard_revision` | `ingested` | administrator |
+| `peer_review` | `discard_revision` | `ingested` | administrator |
+
+Przydział jest w rewizji (`Assignment.in_revision`), gdy `ingested_round` jest ustawione, a stan nie jest `ingested`. Wtedy `allowed_actions` podaje `discard_revision` zamiast `cancel`, a `submit_decisions` bez zatwierdzonych odpowiedzi wykonuje `discard_revision` zamiast `reject_all_answers`. Zob. [cykl przydziału](../explanation/assignment-lifecycle.md#rewizja-wiedzy-w-bazie).
 
 Do `processing_failed` prowadzi zarówno nieudane zadanie korekty, jak i nieudane zadanie process; `retry` wybiera akcję na podstawie rodzaju ostatniego nieudanego zadania (`RETRY_BY_JOB`).
 
@@ -145,7 +152,7 @@ Kontrole szkicu (`check_draft`, łagodne wobec kompletności): `answer_to_rating
 
 Kontrole zgłoszenia (`clean_submission`, zgłasza pierwszy znaleziony problem, wszystkie jako 422): `answer_to_rating_question`; każde pytanie rodzaju `open` ma niepustą odpowiedź (`empty_answer`); `chip_numbers` i `highlight_not_in_vignette`; każdy chip `⟦hN⟧` w odpowiedzi wskazuje cytat (`unknown_chip`); każdy cytat ma kierunek (`highlight_no_direction`); ocena i `insufficient_information` wykluczają się (`rating_conflict`); wymagane jest jedno z nich (`submission_incomplete`). Dla Q4: `submission_incomplete` przy brakującym punkcie skali, hipotezie, kierunku lub wyjaśnieniu, a ponadto `q4_why_without_shift`, `toward_without_change` i `other_without_name`. Zwrócony payload ma przycięte odpowiedzi i tekst Q4.
 
-Payload zgłoszenia zapisuje także `vignette_code`, `vignette_version`, `expert_pseudonym`, `started_at` i `submitted_at`; `Submission.vignette_hash` to `content_hash` wersji.
+Payload zgłoszenia zapisuje także `vignette_code`, `vignette_version` (zawsze 1), `expert_pseudonym`, `started_at` i `submitted_at`; `Submission.vignette_hash` to `content_hash` tekstu winiety.
 
 ## Widok ustaleń (`check.py`)
 
@@ -155,12 +162,12 @@ Payload zgłoszenia zapisuje także `vignette_code`, `vignette_version`, `expert
 
 | Tabela (`Model`) | Kolumny |
 |---|---|
-| `assignments` (`Assignment`) | `id`, `vignette_version_id`, `expert_id`, `assigned_by`, `state`, `review_round` (domyślnie 1), `started_at`, `submitted_at`, `created_at`, `updated_at` |
+| `assignments` (`Assignment`) | `id`, `vignette_id`, `expert_id`, `assigned_by`, `state`, `review_round` (domyślnie 1), `ingested_round` (nullable), `started_at`, `submitted_at`, `created_at`, `updated_at` |
 | `answer_drafts` (`AnswerDraft`) | `assignment_id` (PK, kaskadowe usuwanie), `payload` JSONB, `version` (domyślnie 1), `updated_at` |
 | `submissions` (`Submission`) | `assignment_id` (PK), `payload` JSONB, `payload_format`, `vignette_hash` (64 znaki), `submitted_at` |
 | `jobs` (`Job`) | `id`, `kind`, `assignment_id` (nullable), `status`, `attempts` (domyślnie 0), `locked_until`, `last_error` (200 znaków), `created_at` |
 
-Indeksy: `uq_assignments_active` jest unikalny na (`vignette_version_id`, `expert_id`) tam, gdzie `state <> 'cancelled'`. `uq_jobs_active` jest unikalny na (`assignment_id`, `kind`) tam, gdzie `status IN ('queued', 'running')`. `ix_jobs_claim` jest na (`status`, `created_at`). Docstring `Submission` stwierdza, że wyzwalacz bazy danych odrzuca UPDATE; wyzwalacz jest w migracji początkowej, której ta strona nie omawia.
+Indeksy: `uq_assignments_active` jest unikalny na (`vignette_id`, `expert_id`) tam, gdzie `state <> 'cancelled'`. `uq_jobs_active` jest unikalny na (`assignment_id`, `kind`) tam, gdzie `status IN ('queued', 'running')`. `ix_jobs_claim` jest na (`status`, `created_at`). Docstring `Submission` stwierdza, że wyzwalacz bazy danych odrzuca UPDATE; wyzwalacz jest w migracji początkowej, której ta strona nie omawia.
 
 ## Kolejka zadań
 
@@ -206,7 +213,7 @@ Pobiera i uruchamia jedno zadanie; zwraca False, gdy zadania nie było.
 
 - `process(db, assignment, prepared=None)` wczytuje zgłoszenie, rundę korekty i identyfikatory pytań, dla których `AnswerDecision` w bieżącej rundzie ma wartość `approve`, i buduje rekord `AnswerFindings` z ostatecznych linii autora (`findings.record_from_lines`). Zapisuje rekord w wierszu `AnswerFindings` (tworzonym z `version=1`, gdy go brak) z `check_outcome = "completed"` i wstawia po jednej `KnowledgeUnit` na jednostkę ze statusem `approved`. Zgłasza `NoFindings`, gdy brakuje zgłoszenia lub rundy, oraz `NoUnits`, gdy rekord nie ma jednostek.
 - `prepare_ingest(assignment_id)` wczytuje to, co zatwierdzono (`ingest.load`), i tworzy embeddingi (`ingest.embed`), poza transakcją workera.
-- `ingest(db, assignment, prepared)` zapisuje przygotowane jednostki przez `ingest.write` i ustawia jednostki `approved` danego przydziału na `ingested`.
+- `ingest(db, assignment, prepared)` zapisuje przygotowane jednostki przez `ingest.write`, ustawia jednostki `approved` bieżącej rundy na `ingested` i wywołuje `revision.supersede`, które zapisuje `ingested_round`, a po rewizji oznacza jednostki poprzedniej rundy jako `superseded` i zapisuje zdarzenie `knowledge_revised` (liczby `unchanged`, `replaced`, `dropped`, `added`).
 - `refit(db)` bierze `pg_advisory_xact_lock(BM25_LOCK)` i wywołuje `ingest.refresh_sparse`. Komentarz w module mówi, że funkcja dopasowuje BM25 ponownie do całej bazy wiedzy; jako wyzwalacz komentarz wskazuje usunięcie jednostek.
 - `unit_content_hash(embed_text) -> str` haszuje osadzany tekst.
 
@@ -241,6 +248,7 @@ Pozostałe limity: `AnswerText` 20 000 znaków, `ShortText` 2 000 znaków, `high
 - `backend/app/assignments/service.py` - kontrole dostępu, widoki, przydzielanie, szkice, zgłoszenie, ponowienie, oś czasu, allowed_actions
 - `backend/app/assignments/state_machine.py` - TRANSITIONS, JOB_ON_ENTRY, transition, lock_assignment
 - `backend/app/assignments/states.py` - State, Action, Actor, TERMINAL_STATES, JOB_STATES
+- `backend/app/knowledge/revision.py` - revise, discard, cancel, supersede
 - `backend/app/assignments/models.py` - Assignment, AnswerDraft, Submission i częściowy indeks unikalny
 - `backend/app/assignments/answers.py` - modele payloadu, kontrole szkicu i zgłoszenia, PAYLOAD_FORMAT
 - `backend/app/assignments/check.py` - widok ustaleń

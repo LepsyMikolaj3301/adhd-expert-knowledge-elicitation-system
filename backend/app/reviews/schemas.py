@@ -107,7 +107,6 @@ Relation = Literal["reviewer", "author", "admin"]
 class ReviewItem(BaseModel):
     assignment_id: UUID
     vignette_code: str
-    vignette_version: int
     review_round: int
     state: State
     relation: Relation

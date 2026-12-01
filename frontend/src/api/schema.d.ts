@@ -121,8 +121,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel */
+        /**
+         * Cancel
+         * @description Cancelling a revision discards it: the knowledge already in the base stays.
+         */
         post: operations["cancel_api_v1_assignments__assignment_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assignments/{assignment_id}/discard-revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard Revision
+         * @description Ends a revision without ingesting it.
+         */
+        post: operations["discard_revision_api_v1_assignments__assignment_id__discard_revision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -233,6 +256,27 @@ export interface paths {
          *     vignette, because what they read would colour their own answer.
          */
         post: operations["open_review_api_v1_assignments__assignment_id__review_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assignments/{assignment_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise
+         * @description Sends ingested answers back to their author; the knowledge base keeps them until the new
+         *     round is ingested.
+         */
+        post: operations["revise_api_v1_assignments__assignment_id__revise_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -678,74 +722,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/vignette-versions/{version_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Version */
-        patch: operations["update_version_api_v1_vignette_versions__version_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/vignette-versions/{version_id}/assignments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Assign */
-        post: operations["assign_api_v1_vignette_versions__version_id__assignments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/vignette-versions/{version_id}/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Publish Version */
-        post: operations["publish_version_api_v1_vignette_versions__version_id__publish_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/vignette-versions/{version_id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Retire Version */
-        post: operations["retire_version_api_v1_vignette_versions__version_id__retire_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/vignettes": {
         parameters: {
             query?: never;
@@ -756,7 +732,10 @@ export interface paths {
         /** List Vignettes */
         get: operations["list_vignettes_api_v1_vignettes_get"];
         put?: never;
-        /** Create Vignette */
+        /**
+         * Create Vignette
+         * @description A new draft. The server gives the code: the next free number, V001, V002, ...
+         */
         post: operations["create_vignette_api_v1_vignettes_post"];
         delete?: never;
         options?: never;
@@ -784,7 +763,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/vignettes/{vignette_id}/versions": {
+    "/api/v1/vignettes/{vignette_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Vignette */
+        get: operations["get_vignette_api_v1_vignettes__vignette_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Vignette */
+        patch: operations["update_vignette_api_v1_vignettes__vignette_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/vignettes/{vignette_id}/assignments": {
         parameters: {
             query?: never;
             header?: never;
@@ -793,8 +790,62 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add Version */
-        post: operations["add_version_api_v1_vignettes__vignette_id__versions_post"];
+        /** Assign */
+        post: operations["assign_api_v1_vignettes__vignette_id__assignments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vignettes/{vignette_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Vignette
+         * @description A new draft with this vignette's content and the next code: how a published text changes.
+         */
+        post: operations["duplicate_vignette_api_v1_vignettes__vignette_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vignettes/{vignette_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Vignette */
+        post: operations["publish_vignette_api_v1_vignettes__vignette_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vignettes/{vignette_id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retire Vignette */
+        post: operations["retire_vignette_api_v1_vignettes__vignette_id__retire_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -869,6 +920,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Ingested Round */
+            ingested_round?: number | null;
             /** Review Round */
             review_round: number;
             /** Started At */
@@ -884,13 +937,11 @@ export interface components {
             vignette: components["schemas"]["PeerVignette"];
             /** Vignette Code */
             vignette_code: string;
-            /** Vignette Version */
-            vignette_version: number;
             /**
-             * Vignette Version Id
+             * Vignette Id
              * Format: uuid
              */
-            vignette_version_id: string;
+            vignette_id: string;
         };
         /**
          * AgreementInfo
@@ -1007,13 +1058,11 @@ export interface components {
             updated_at: string;
             /** Vignette Code */
             vignette_code: string;
-            /** Vignette Version */
-            vignette_version: number;
             /**
-             * Vignette Version Id
+             * Vignette Id
              * Format: uuid
              */
-            vignette_version_id: string;
+            vignette_id: string;
             /** Word Count */
             word_count: number;
         };
@@ -1240,8 +1289,6 @@ export interface components {
             questions: components["schemas"]["QuestionView"][];
             /** Text */
             text: string;
-            /** Version */
-            version: number;
             /** Word Count */
             word_count: number;
         };
@@ -1454,12 +1501,13 @@ export interface components {
             /** Sentences */
             sentences: components["schemas"]["UnitSentence"][];
             status: components["schemas"]["UnitStatus"];
+            /** Superseded By */
+            superseded_by?: string | null;
             /** Text */
             text: string;
             /** Vignette Code */
             vignette_code: string;
-            /** Vignette Version */
-            vignette_version: number;
+            vignette_status: components["schemas"]["VignetteStatus"];
         };
         /** LinkedHighlight */
         LinkedHighlight: {
@@ -1515,8 +1563,6 @@ export interface components {
             updated_at: string;
             /** Vignette Code */
             vignette_code: string;
-            /** Vignette Version */
-            vignette_version: number;
         };
         /** PeerAssignment */
         PeerAssignment: {
@@ -1555,8 +1601,6 @@ export interface components {
             patient_summary: string;
             /** Text */
             text: string;
-            /** Version */
-            version: number;
             /** Word Count */
             word_count: number;
         };
@@ -1799,8 +1843,24 @@ export interface components {
             updated_at: string;
             /** Vignette Code */
             vignette_code: string;
-            /** Vignette Version */
-            vignette_version: number;
+        };
+        /** RevisionComment */
+        RevisionComment: {
+            /** Comment */
+            comment: string;
+            /**
+             * Question Id
+             * @enum {string}
+             */
+            question_id: "Q1" | "Q2" | "Q3" | "Q4" | "Q5" | "Q6";
+        };
+        /**
+         * RevisionRequest
+         * @description What the author should change, per answer; at least one.
+         */
+        RevisionRequest: {
+            /** Comments */
+            comments: components["schemas"]["RevisionComment"][];
         };
         /**
          * Role
@@ -1976,8 +2036,10 @@ export interface components {
             /** Pair Id */
             pair_id: string;
         };
-        /** VersionAdminView */
-        VersionAdminView: {
+        /** VignetteAdminView */
+        VignetteAdminView: {
+            /** Code */
+            code: string;
             /** Content Hash */
             content_hash: string;
             /**
@@ -2002,78 +2064,18 @@ export interface components {
             published_at: string | null;
             /** Q4 Whatif */
             q4_whatif: string | null;
-            status: components["schemas"]["VersionStatus"];
+            status: components["schemas"]["VignetteStatus"];
             /** Text */
             text: string;
             variant: components["schemas"]["VariantInfo"] | null;
-            /** Version */
-            version: number;
-            /**
-             * Vignette Id
-             * Format: uuid
-             */
-            vignette_id: string;
             /** Word Count */
             readonly word_count: number;
         };
-        /** VersionContent */
-        VersionContent: {
-            design: components["schemas"]["VignetteDesign"];
-            /**
-             * Framing
-             * @enum {string}
-             */
-            framing: "forum_post" | "personal_journal" | "email";
-            /**
-             * Patient Summary
-             * @default
-             */
-            patient_summary: string;
-            /** Q4 Whatif */
-            q4_whatif?: string | null;
-            /** Text */
-            text: string;
-            variant?: components["schemas"]["VariantInfo"] | null;
-        };
         /**
-         * VersionStatus
-         * @enum {string}
+         * VignetteContent
+         * @description What the admin writes. The code is not part of it: the server gives it.
          */
-        VersionStatus: "draft" | "published" | "retired";
-        /** VersionUpdate */
-        VersionUpdate: {
-            design?: components["schemas"]["VignetteDesign"] | null;
-            /** Framing */
-            framing?: ("forum_post" | "personal_journal" | "email") | null;
-            /** Patient Summary */
-            patient_summary?: string | null;
-            /** Q4 Whatif */
-            q4_whatif?: string | null;
-            /** Text */
-            text?: string | null;
-            variant?: components["schemas"]["VariantInfo"] | null;
-        };
-        /** VignetteAdminView */
-        VignetteAdminView: {
-            /** Code */
-            code: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Versions */
-            versions: components["schemas"]["VersionAdminView"][];
-        };
-        /** VignetteCreate */
-        VignetteCreate: {
-            /** Code */
-            code: string;
+        VignetteContent: {
             design: components["schemas"]["VignetteDesign"];
             /**
              * Framing
@@ -2140,6 +2142,24 @@ export interface components {
              */
             track: "general" | "text_analysis";
         };
+        /**
+         * VignetteStatus
+         * @enum {string}
+         */
+        VignetteStatus: "draft" | "published" | "retired";
+        /** VignetteUpdate */
+        VignetteUpdate: {
+            design?: components["schemas"]["VignetteDesign"] | null;
+            /** Framing */
+            framing?: ("forum_post" | "personal_journal" | "email") | null;
+            /** Patient Summary */
+            patient_summary?: string | null;
+            /** Q4 Whatif */
+            q4_whatif?: string | null;
+            /** Text */
+            text?: string | null;
+            variant?: components["schemas"]["VariantInfo"] | null;
+        };
         /** VoteEntry */
         VoteEntry: {
             /**
@@ -2169,7 +2189,7 @@ export interface operations {
         parameters: {
             query?: {
                 state?: components["schemas"]["State"] | null;
-                vignette_version_id?: string | null;
+                vignette_id?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -2371,6 +2391,37 @@ export interface operations {
         };
     };
     cancel_api_v1_assignments__assignment_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpertAssignment"] | components["schemas"]["AdminAssignment"] | components["schemas"]["PeerAssignment"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discard_revision_api_v1_assignments__assignment_id__discard_revision_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2614,6 +2665,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revise_api_v1_assignments__assignment_id__revise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpertAssignment"] | components["schemas"]["AdminAssignment"] | components["schemas"]["PeerAssignment"];
+                };
             };
             /** @description Client Error */
             "4XX": {
@@ -3402,138 +3488,6 @@ export interface operations {
             };
         };
     };
-    update_version_api_v1_vignette_versions__version_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VersionAdminView"];
-                };
-            };
-            /** @description Client Error */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    assign_api_v1_vignette_versions__version_id__assignments_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssignRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": (components["schemas"]["ExpertAssignment"] | components["schemas"]["AdminAssignment"] | components["schemas"]["PeerAssignment"])[];
-                };
-            };
-            /** @description Client Error */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    publish_version_api_v1_vignette_versions__version_id__publish_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VersionAdminView"];
-                };
-            };
-            /** @description Client Error */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    retire_version_api_v1_vignette_versions__version_id__retire_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VersionAdminView"];
-                };
-            };
-            /** @description Client Error */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     list_vignettes_api_v1_vignettes_get: {
         parameters: {
             query?: never;
@@ -3572,7 +3526,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VignetteCreate"];
+                "application/json": components["schemas"]["VignetteContent"];
             };
         };
         responses: {
@@ -3625,7 +3579,38 @@ export interface operations {
             };
         };
     };
-    add_version_api_v1_vignettes__vignette_id__versions_post: {
+    get_vignette_api_v1_vignettes__vignette_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vignette_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VignetteAdminView"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_vignette_api_v1_vignettes__vignette_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -3636,7 +3621,42 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VersionContent"];
+                "application/json": components["schemas"]["VignetteUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VignetteAdminView"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assign_api_v1_vignettes__vignette_id__assignments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vignette_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignRequest"];
             };
         };
         responses: {
@@ -3646,7 +3666,100 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VersionAdminView"];
+                    "application/json": (components["schemas"]["ExpertAssignment"] | components["schemas"]["AdminAssignment"] | components["schemas"]["PeerAssignment"])[];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    duplicate_vignette_api_v1_vignettes__vignette_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vignette_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VignetteAdminView"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_vignette_api_v1_vignettes__vignette_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vignette_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VignetteAdminView"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retire_vignette_api_v1_vignettes__vignette_id__retire_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vignette_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VignetteAdminView"];
                 };
             };
             /** @description Client Error */

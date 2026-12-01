@@ -27,7 +27,8 @@ for B), `content_hash` (sha256 of `text`, auto-filled, verified) and the hidden 
 (`purpose`, `planted_cues`, `confounders`, `is_control`). Every cue/confounder `quote` must be an exact
 substring of `text`. The platform shows the expert `Vignette.expert_view()`, which omits `design`.
 
-**Response** — `vignette_id` + `vignette_version` + `vignette_hash` (must match the vignette shown),
+**Response** — `vignette_id` + `vignette_version` (always 1 from the application, where a vignette
+has one text) + `vignette_hash` (must match the vignette shown),
 `expert_id`, `answers` (`{"Q1": "…"}`: open questions and Q4's optional *why*, none
 blank), `quoted_fragments` (fragments the expert marked in the text; exact substrings), `rating` (1–5,
 Q6), `insufficient_information` (Q6 alternative, exclusive with `rating`), `q4` (`ShiftAnswer`, see

@@ -90,10 +90,11 @@ package WidokiElicytacji {
         expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_22;
     }
     view zaleznosciBazaWiedzy : GeneralView {
-        doc /* SysML 1.x: req. Od decyzji do bazy wiedzy (WYM-F-18, 19, 23..25; granica: 17). */
+        doc /* SysML 1.x: req. Od decyzji do bazy wiedzy (WYM-F-18..20, 23..25; granica: 17). */
         expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_17;
         expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_18;
         expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_19;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_20;
         expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_23;
         expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_24;
         expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_25;
@@ -129,12 +130,13 @@ package WidokiElicytacji {
         expose KontekstElicytacji::SystemyZewnetrzne::LokalnyLlm;
     }
     view przypadkiUzyciaInzynieraWiedzy : CaseView {
-        doc /* SysML 1.x: uc. Inżynier wiedzy: winiety, przydziały, decyzje, zasilenie i zarządzanie bazą wiedzy. */
+        doc /* SysML 1.x: uc. Inżynier wiedzy: winiety, przydziały, decyzje, zasilenie, aktualizacja i zarządzanie bazą wiedzy. */
         expose KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZalogujSie;
         expose KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::PrzygotujWiniete;
         expose KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZaprosIPrzydzielEksperta;
         expose KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::RozstrzygnijRecenzje;
         expose KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZasilenieBazyWiedzy;
+        expose KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZaktualizujWiedze;
         expose KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::PonowNieudaneZadanie;
         expose KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZarzadzajBazaWiedzy;
         expose KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::UsunDaneEksperta;
@@ -198,7 +200,6 @@ package WidokiElicytacji {
     view klasyDanych : GeneralView {
         doc /* SysML 1.x: bdd (model danych). Klasy ORM schematu app z atrybutami. */
         expose DaneElicytacji::Vignette;
-        expose DaneElicytacji::VignetteVersion;
         expose DaneElicytacji::Assignment;
         expose DaneElicytacji::Submission;
         expose DaneElicytacji::ProofreadRound;
@@ -213,7 +214,6 @@ package WidokiElicytacji {
         doc /* SysML 1.x: ibd (model danych). Powiązania wszystkich klas ORM (klucze obce schematu app). */
         render asInterconnectionDiagram;
         expose DaneElicytacji::schematApp::vignette;
-        expose DaneElicytacji::schematApp::vignette_version;
         expose DaneElicytacji::schematApp::assignment;
         expose DaneElicytacji::schematApp::submission;
         expose DaneElicytacji::schematApp::proofread_round;
@@ -228,7 +228,6 @@ package WidokiElicytacji {
         doc /* SysML 1.x: ibd. Kawałek modelDanych: od winiety do tekstu odpowiedzi po korekcie. */
         render asInterconnectionDiagram;
         expose DaneElicytacji::schematApp::vignette;
-        expose DaneElicytacji::schematApp::vignette_version;
         expose DaneElicytacji::schematApp::assignment;
         expose DaneElicytacji::schematApp::submission;
         expose DaneElicytacji::schematApp::proofread_round;

@@ -2,7 +2,7 @@
 
 Szkielet rozdziału pracy: decyzje, alternatywy, uzasadnienia. Dotyczy punktów zakresu Z2 (architektura
 pozyskiwania, przetwarzania i **zarządzania** wiedzą) i Z6 (testy scenariuszy pozyskiwania i
-**aktualizacji** wiedzy). Stan na 2026-11-20. Rozdział 7 mówi wprost, czego ten dokument jeszcze nie
+**aktualizacji** wiedzy). Stan na 2026-11-30 (po dodaniu rewizji, D11). Rozdział 7 mówi wprost, czego ten dokument jeszcze nie
 rozstrzyga.
 
 ## 1. Punkt wyjścia
@@ -24,10 +24,10 @@ Zarządzanie **jakością** było kompletne, zarządzanie **różnorodnością**
 | Obszar | Stan | Gdzie |
 |---|---|---|
 | Przegląd i zatwierdzanie | maszyna stanów z rolami, rundy przeglądu, decyzje Nadzorcy związane z `content_hash` przeglądanego tekstu | `app.assignments`, `app.reviews` |
-| Ślad zmian | `audit_events` i `submissions` tylko do dopisywania (trigger blokuje UPDATE) | migracja 0001 |
+| Ślad zmian | `audit_events` i `submissions` tylko do dopisywania (trigger blokuje UPDATE) | `backend/migrations/versions/0014_initial.py` |
 | Wejście do indeksu | do `chips` trafia tylko to, co zatwierdzone; ingestia jest idempotentna i atomowa | `app.knowledge.ingest` |
 | Wycofanie wkładu | wiersze `chips` znikają w tej samej transakcji, wagi BM25 przelicza job `refit`; dane w `app` zostają | `app.knowledge.removal` |
-| Cykl życia po ingestii | tylko `ingested → removed`; brak zastąpienia, wersji, `valid_from` | `UnitStatus` |
+| Cykl życia po ingestii | tylko `ingested → removed`; brak zastąpienia, wersji, `valid_from` (dodane później: D11) | `UnitStatus` |
 | Zestawienie ekspertów | brak; jedyny ślad to wspólny `cue_key` przy **identycznym** zakresie | `chips.cue_keys` |
 | Porównanie z literaturą | brak; ekspert (`chips`) i literatura (`public.chunks`) to osobne indeksy | – |
 | Model embeddingu | zapisany przy chunkach literatury, nie przy jednostkach ekspertów | `chunks.embedding_model` |
@@ -35,7 +35,8 @@ Zarządzanie **jakością** było kompletne, zarządzanie **różnorodnością**
 Dwa rozjazdy z opisem projektu, które warto nazwać w pracy: (a) lokalny model w `proofread/enhance.py`
 może zaproponować pełniejsze zdania, więc dosłowny jest tekst **zatwierdzony przez eksperta**, nie
 koniecznie tekst przez niego **napisany** (`answer_revisions` zachowuje `original`); (b) wycofanie
-usuwa dane z indeksu, ale nie z tabel `app`, więc nie jest jeszcze usunięciem w rozumieniu RODO.
+usuwa dane z indeksu, ale nie z tabel `app`, więc samo nie jest usunięciem w rozumieniu RODO; robi to
+polecenie `python -m app.cli erase-expert EMAIL` (`backend/app/users/erasure.py`).
 
 ## 2. Aspekt systemowy: zgodność zamiast rozstrzygania
 
@@ -163,12 +164,30 @@ ekspertów: liczby obejmowałyby wtedy więcej osób, niż pokazuje notatka.
 - **Usunięcie I3.** Indeks „wyjaśnienie + pełne słowa pacjenta” był liczony i przechowywany, ale
   nieużywany: pytania szukają po I1, tekst pacjenta po cue keys (I2). W ewaluacji trybu tekstu
   pacjenta (silver, 9 zapytań) I3 miał recall@4 0,059 [0,034; 0,084], ale produkcyjny retriever go nie
-  używa. Usunięto kolumny w `app` i `chips` (migracja 0010), jeden embedding na jednostkę i jedno
+  używa. Usunięto kolumny w `app` i `chips`, jeden embedding na jednostkę i jedno
   dopasowanie BM25 mniej. Wyniki dawnych porównań zostały w `data/eval/chip_units/`.
-- **Model embeddingu przy jednostce.** `chips.finding_units.embedding_model` (migracja 0011),
-  zapisywany przy ingestii z `config/indexing.yaml`; istniejące wiersze uzupełnione wartością `bge-m3`.
+- **Model embeddingu przy jednostce.** `chips.finding_units.embedding_model`,
+  zapisywany przy ingestii z `config/indexing.yaml`.
   Domyka zasadę 3 dla jednostek tak, jak `chunks.embedding_model` robił to dla literatury.
-- **Migracje nie kasują danych `chips`.** Downgrade migracji 0011 niczego nie usuwa (jak 0003).
+- **Migracje nie kasują danych `chips`.** Downgrade zostawia cały schemat.
+
+### D11. Aktualizacja wiedzy: rewizja zamiast wersjonowania
+
+Zmiana **bodźca** i zmiana **wiedzy** to dwie różne rzeczy i mają dwie różne ścieżki.
+
+- **Zmiana tekstu winiety = nowa winieta** (nowy kod, nadawany przez system). Wcześniejsze wersjonowanie
+  winiet pozwalało temu samemu ekspertowi odpowiedzieć na dwie wersje tego samego tekstu, co dawało dwa
+  komplety jednostek, rozbite grupy zgodności i jednego eksperta zajmującego większość wyników
+  wyszukiwania. Odpowiedzi i zaznaczenia odnoszą się do zakresów znaków konkretnego tekstu, więc
+  „wersja” niczego nie łączyła.
+- **Zmiana wiedzy eksperta = rewizja** przydziału, który jest w bazie (`ingested → proofread_check`,
+  `review_round + 1`). Nowa runda przechodzi pełną ścieżkę, łącznie z decyzją inżyniera wiedzy o każdej
+  odpowiedzi. Do jej ingestii wyszukiwanie zwraca poprzednią rundę; potem sesja w `chips` jest
+  podmieniana w jednej transakcji, a jednostki poprzedniej rundy dostają `superseded` i `superseded_by`.
+  Historia zostaje w schemacie `app`, indeks wyszukiwania zawiera tylko stan bieżący.
+- **Alternatywy.** `valid_from`/`valid_to` w `chips` i zapis dopisujący: wyszukiwanie musiałoby
+  filtrować po czasie, a BM25 liczyłby statystyki także z nieaktualnych tekstów. Edycja jednostki w
+  miejscu: ominęłaby recenzję i decyzję związaną z `content_hash`.
 
 ## 5. Pomiary na danych syntetycznych
 
@@ -215,7 +234,7 @@ Pokrycie ośmiu scenariuszy z założeń, co jest przetestowane dziś:
 | 3 | sprzeczna z literaturą przy tym samym zakresie | nie: wymaga porównania z `chunks` (rozdział 7) |
 | 4 | pozornie sprzeczna, inny zakres | częściowo: grupowanie jest po pozycji w tekście, więc inne fragmenty nie dostają wspólnej flagi; zakres populacji/typu tekstu jako filtr nie jest zrobiony |
 | 5 | nowa, bez pokrycia | **tak**: fragment zaznaczony przez jednego eksperta ma etykietę `single` (k = 1) |
-| 6 | ekspert poprawia własną odpowiedź (zastąpienie) | nie: po ingestii brak ścieżki zmiany (rozdział 7) |
+| 6 | ekspert poprawia własną odpowiedź (zastąpienie) | **tak**: rewizja (D11); do ingestii nowej rundy w bazie jest poprzednia, potem tylko nowa (`tests/api/test_api_knowledge_revision.py`) |
 | 7 | wycofanie wkładu | **tak**: wycofanie zmniejsza k i n, grupa jedynego eksperta znika, pusta baza nie ma grup |
 | 8 | para minimalna różniąca się negacją | **tak, jako pomiar**: cosinus I1 nie rozróżnia kierunku (rozdział 3, D9), dlatego kierunek liczymy z pola `direction`, a nie z podobieństwa |
 
@@ -237,10 +256,9 @@ przedziałem).
 Poniższe elementy pierwotnego założenia **nie są zaprojektowane ani zaimplementowane** i wymagają
 decyzji autora, zanim wejdą do pracy:
 
-1. **Cykl życia po ingestii i aktualizacja.** Dziś `ingested` jest stanem końcowym, a ponowne
-   przesłanie tej samej wersji winiety przez tego samego eksperta jest zablokowane indeksem
-   `uq_assignments_active`. Brak `supersedes`, `valid_from`, `superseded_by` i zapisu
-   append-only. To jest główna luka w Z6 („aktualizacja”): scenariusz 6.
+1. **Czas obowiązywania.** Rewizja (D11) zastępuje wiedzę, ale jednostka nie ma `valid_from`; kiedy
+   weszła i kiedy została zastąpiona, wynika ze zdarzeń audytu. Ekspert nie ma też własnego przycisku
+   „poproś o poprawkę”: rewizję otwiera inżynier wiedzy.
 2. **Tabela relacji** (`consistent`, `extends`, `contradicts`, `novel`, `supersedes`, `duplicate`)
    z pochodzeniem propozycji i decyzją Nadzorcy. Dziś jedyną relacją jest zgodność ekspertów (D1–D5),
    liczona deterministycznie i bez decyzji człowieka.
@@ -248,9 +266,12 @@ decyzji autora, zanim wejdą do pracy:
    wyszukiwanie hybrydowe, klasyfikacja relacji i zakres jako filtr fałszywych sprzeczności.
    Rekomendacja z rozmowy: opisać jako kierunek rozwoju; kosztowne i trudne do oceny
    (odsetek fałszywych sprzeczności).
-4. **Pełne usunięcie danych eksperta (RODO).** Wycofanie usuwa dane z indeksu, ale tekst zostaje w
-   `app.knowledge_units`, `submissions`, `answer_revisions`, `answer_findings`, komentarzach i
-   decyzjach.
+4. **Usunięcie jednej jednostki lub jednego zgłoszenia (RODO).** Cały ekspert jest usuwany
+   poleceniem `erase-expert`: wycofanie z indeksu, usunięcie jego przydziałów ze wszystkim, co na
+   nich jest, oraz jego komentarzy i głosów (komentarz z odpowiedziami innych zostaje jako
+   „[removed]”); konto zostaje jako pseudonim bez danych osobowych, bo ślad audytu wskazuje na nie.
+   Dla jednej jednostki lub jednego zgłoszenia jest tylko wycofanie z indeksu. Kopie zapasowe
+   (`scripts/db/chips_backup.py`) nie mają jeszcze okresu przechowywania.
 5. **Ewaluacja generacji** z nowym formatem notatki i promptem (skill `rag-eval`), w tym wierność
    liczb. Do tego czasu `group_fragments` zostaje wyłączone.
 6. **Pomiar zatłoczenia top-k** po włączeniu grupowania na `chips_scale` (wymaga zasilenia grup w tym

@@ -38,9 +38,9 @@ from app.main import app
 from app.settings import settings
 from app.users.models import Role, User
 from app.users.service import create_user
-from app.vignettes.models import VersionStatus, Vignette, VignetteVersion
-from app.vignettes.schemas import VersionContent, VignetteCreate
-from app.vignettes.service import create_vignette, publish_version
+from app.vignettes.models import Vignette, VignetteStatus
+from app.vignettes.schemas import VignetteContent
+from app.vignettes.service import advance_code_sequence, create_vignette, publish_vignette
 
 ROOT = Path(__file__).resolve().parents[2]
 SILVER = ROOT / "data" / "fixtures_chips" / "synthetic" / "silver"
@@ -119,54 +119,45 @@ async def ensure_user(db, email: str, name: str, password: str) -> User:
     return user
 
 
-async def ensure_version(
+async def ensure_vignette(
     db, code: str, summary: str, whatifs: dict[str, str], admin: User
-) -> VignetteVersion:
-    """The published version whose text is the fixture's. Creates and publishes it if new."""
+) -> Vignette:
+    """The published vignette with the fixture's code and text. Creates and publishes it if new."""
     fixture = fixture_vignette(code)
     vignette = await db.scalar(select(Vignette).where(Vignette.code == code))
     if vignette is None:
         body = {k: fixture[k] for k in ("text", "framing", "variant", "design") if fixture.get(k)}
-        created = VignetteCreate.model_validate(
-            {**body, "code": code, "q4_whatif": whatifs[code], "patient_summary": summary}
+        content = VignetteContent.model_validate(
+            {**body, "q4_whatif": whatifs[code], "patient_summary": summary}
         )
-        content = VersionContent(**created.model_dump(exclude={"code"}))
-        _, version = await create_vignette(db, code, content, admin)
-        await publish_version(db, version.id, admin)
+        vignette = await create_vignette(db, content, admin, code=code)
+        await advance_code_sequence(db)
+        await publish_vignette(db, vignette.id, admin)
         log(f"  {code}: imported and published")
-        return version
-    versions = list(
-        await db.scalars(
-            select(VignetteVersion)
-            .where(VignetteVersion.vignette_id == vignette.id)
-            .where(VignetteVersion.text == fixture["text"])
-            .order_by(VignetteVersion.version.desc())
-        )
-    )
-    if not versions:
-        raise SystemExit(f"{code} exists, but no version has the silver text the citations need.")
-    version = versions[0]
-    if version.status == VersionStatus.DRAFT:
-        await publish_version(db, version.id, admin)
-        log(f"  {code} v{version.version}: published")
-    elif version.status != VersionStatus.PUBLISHED:
-        raise SystemExit(f"{code} v{version.version} is {version.status}; can't assign it.")
+        return vignette
+    if vignette.text != fixture["text"]:
+        raise SystemExit(f"{code} exists, but its text isn't the silver text the citations need.")
+    if vignette.status == VignetteStatus.DRAFT:
+        await publish_vignette(db, vignette.id, admin)
+        log(f"  {code}: published")
+    elif vignette.status != VignetteStatus.PUBLISHED:
+        raise SystemExit(f"{code} is {vignette.status}; can't assign it.")
     else:
-        log(f"  {code} v{version.version}: published already")
-    return version
+        log(f"  {code}: published already")
+    return vignette
 
 
-async def ensure_assignment(db, version: VignetteVersion, expert: User, admin: User) -> UUID:
+async def ensure_assignment(db, vignette: Vignette, expert: User, admin: User) -> UUID:
     found = await db.scalar(
         select(Assignment.id).where(
-            Assignment.vignette_version_id == version.id,
+            Assignment.vignette_id == vignette.id,
             Assignment.expert_id == expert.id,
             Assignment.state != State.CANCELLED,
         )
     )
     if found is not None:
         return found
-    (created,) = await assign(db, version.id, [expert.id], admin)
+    (created,) = await assign(db, vignette.id, [expert.id], admin)
     return created.id
 
 
@@ -329,14 +320,14 @@ async def main(args: argparse.Namespace) -> None:
             for key, a in accounts.items()
         }
         log("vignettes:")
-        versions = {
-            code: await ensure_version(
+        vignettes = {
+            code: await ensure_vignette(
                 db, code, seed["patient_summaries"].get(code, ""), whatifs, admin
             )
             for code in seed["vignettes"]
         }
         assignments = {
-            (author, code): await ensure_assignment(db, versions[code], users[author], admin)
+            (author, code): await ensure_assignment(db, vignettes[code], users[author], admin)
             for (author, code) in payloads
         }
         await db.commit()

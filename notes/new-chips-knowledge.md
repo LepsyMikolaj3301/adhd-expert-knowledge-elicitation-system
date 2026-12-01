@@ -451,8 +451,9 @@ was implemented as designed above, but there are reasons to look again before re
    are now stored as they are.
 7. **Experts have no role**, so every header says "Clinician". The test headers had a persona.
 8. **Rebuilding.** Units are cut once, when the expert approves. Improving the classifier or the
-   cutting rules later has no path yet for re-cutting what is already ingested (the session's rows
-   can be replaced, but nothing triggers it).
+   cutting rules later has no automatic path for re-cutting what is already ingested. A revision
+   (a new review round on an ingested assignment) re-cuts one assignment and replaces its session's
+   rows, but it goes through the whole review again.
 9. **BM25 is refitted over all of `chips` at every ingestion.** Fine for hundreds of units.
 
 ## Before testing: silver fixes

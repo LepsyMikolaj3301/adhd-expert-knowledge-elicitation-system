@@ -23,7 +23,7 @@ Dokumentacja platformy wiedzy eksperckiej: aplikacji webowej i API, które zbier
 - [Rdzeń backendu i powierzchnia API](reference/backend-core-api.md) - aplikacja FastAPI pod `/api/v1`, ustawienia, baza danych i obsługa błędów, auth, users, home, audit, sonda gotowości, klienci Ollama, loader promptów i CLI operatora.
 - [Przydziały i zadania w backendzie](reference/backend-assignments-jobs.md) - trasy przepływu pracy każdego eksperta, maszyna stanów, ładunki odpowiedzi, kolejka zadań w Postgresie, handlery zadań i proces workera.
 - [Recenzje koleżeńskie w backendzie](reference/backend-reviews.md) - trasy recenzji, reguły dostępu do zgłoszeń oraz tabele uczestników, komentarzy, głosów i decyzji.
-- [Winiety i wiedza w backendzie](reference/backend-vignettes-knowledge.md) - endpointy administratora dla wersji winiet i zestawu pytań oraz dla jednostek wiedzy, wraz z regułami walidacji.
+- [Winiety i wiedza w backendzie](reference/backend-vignettes-knowledge.md) - endpointy administratora dla winiet i zestawu pytań oraz dla jednostek wiedzy, wraz z regułami walidacji.
 - [Indeksowanie i korekta w backendzie](reference/backend-indexing-proofread.md) - konfiguracja indeksowania i embedder oraz kroki korekty, powiązań i edycji ze zgłoszeniem odpowiedzi.
 - [Pakiety expert-knowledge-core i expert-knowledge-rag](reference/packages.md) - wektory rzadkie BM25, pakowanie notatek, stałe wyszukiwania oraz retrievery i łańcuchy tylko do odczytu nad schematem `chips`.
 - [Powłoka aplikacji frontendu](reference/frontend-app.md) - start, trasy, guard tras, obsługa sesji, klient API, store'y, widoki, stałe oraz konfiguracja Vite, Vitest i ESLint.

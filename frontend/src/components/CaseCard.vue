@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { FRAMING_LABELS } from '@/copy'
+import { CASE_TEXT, FRAMING_LABELS } from '@/copy'
 
 import InfoPopover from './InfoPopover.vue'
 
 defineProps<{
   code: string
-  version?: number
   patientSummary: string
   framing: string
-  wordCount: number
   opening: string
 }>()
 </script>
@@ -25,11 +23,20 @@ defineProps<{
         data-testid="case-trigger"
         @click="toggle"
       >
-        <slot>Case {{ code }}{{ version ? ` v${version}` : '' }}</slot>
+        <slot>Case {{ code }}</slot>
       </button>
     </template>
-    <p class="text-muted">{{ FRAMING_LABELS[framing] ?? framing }} | {{ wordCount }} words</p>
-    <p v-if="patientSummary" class="text-ink" data-testid="case-summary">{{ patientSummary }}</p>
-    <p class="font-serif text-ink" data-testid="case-opening">{{ opening }}</p>
+    <!-- What the case is about first; the text itself only after it. -->
+    <div v-if="patientSummary">
+      <p class="eyebrow">{{ CASE_TEXT.summaryHeading }}</p>
+      <p class="mt-1 text-ink" data-testid="case-summary">{{ patientSummary }}</p>
+    </div>
+    <p class="text-muted" data-testid="case-framing">
+      {{ CASE_TEXT.textType }}: {{ FRAMING_LABELS[framing] ?? framing }}
+    </p>
+    <div class="border-t border-line pt-2">
+      <p class="eyebrow">Opening</p>
+      <p class="mt-1 font-serif text-ink" data-testid="case-opening">{{ opening }}</p>
+    </div>
   </InfoPopover>
 </template>

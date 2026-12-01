@@ -12,7 +12,7 @@ from app.assignments.models import Assignment
 from app.knowledge.models import AnswerFindings, KnowledgeUnit
 from app.knowledge.schemas import CitedTogether, KnowledgeUnitListItem, UnitSentence
 from app.users.models import User
-from app.vignettes.models import Vignette, VignetteVersion
+from app.vignettes.models import Vignette, VignetteStatus
 
 
 async def unit_items(
@@ -27,14 +27,13 @@ async def unit_items(
         select(
             KnowledgeUnit,
             Vignette.code,
-            VignetteVersion.version,
-            VignetteVersion.framing,
+            Vignette.status,
+            Vignette.framing,
             User.id,
             User.pseudonym,
         )
         .join(Assignment, Assignment.id == KnowledgeUnit.assignment_id)
-        .join(VignetteVersion, VignetteVersion.id == Assignment.vignette_version_id)
-        .join(Vignette, Vignette.id == VignetteVersion.vignette_id)
+        .join(Vignette, Vignette.id == Assignment.vignette_id)
         .join(User, User.id == Assignment.expert_id)
         .where(*conditions)
         .order_by(KnowledgeUnit.created_at.desc(), KnowledgeUnit.ordinal, KnowledgeUnit.id)
@@ -48,13 +47,13 @@ async def unit_items(
         _item(
             unit,
             code,
-            version,
+            vignette_status,
             framing,
             expert_id,
             pseudonym,
             findings.get(unit.assignment_id),
         )
-        for unit, code, version, framing, expert_id, pseudonym in rows
+        for unit, code, vignette_status, framing, expert_id, pseudonym in rows
     ]
 
 
@@ -70,18 +69,22 @@ async def _findings(db: AsyncSession, assignment_ids: set[UUID]) -> dict[UUID, A
 def _item(
     unit: KnowledgeUnit,
     code: str,
-    version: int,
+    vignette_status: VignetteStatus,
     framing: str | None,
     expert_id: UUID,
     pseudonym: str,
     findings: AnswerFindings | None,
 ) -> KnowledgeUnitListItem:
     record = findings.record if findings else {}
+    # The record is rewritten for each round that is cut into units; for a unit of another round,
+    # its sentences' ids may now mean other sentences.
+    if record.get("review_round", unit.review_round) != unit.review_round:
+        record = {"highlights": record.get("highlights", [])}
     return KnowledgeUnitListItem(
         id=unit.id,
         assignment_id=unit.assignment_id,
         vignette_code=code,
-        vignette_version=version,
+        vignette_status=vignette_status,
         expert_id=expert_id,
         expert_pseudonym=pseudonym,
         ordinal=unit.ordinal,
@@ -92,6 +95,7 @@ def _item(
         direction=cast(Direction | None, unit.direction),
         patient_words=unit.patient_words,
         status=unit.status,
+        superseded_by=unit.superseded_by,
         created_at=unit.created_at,
         embed_text=unit.embed_text,
         sentences=_sentences(unit.sentence_ids or [], record),

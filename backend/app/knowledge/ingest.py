@@ -31,7 +31,8 @@ from app.knowledge.findings import CASE
 from app.knowledge.models import AnswerFindings, KnowledgeUnit, UnitStatus
 from app.settings import settings
 from app.users.models import User
-from app.vignettes.service import version_and_code
+from app.vignettes.models import CHIPS_VIGNETTE_VERSION
+from app.vignettes.service import get_vignette
 
 TIER = "app"  # chips.vignettes is keyed by tier; the experiments used bronze and silver
 BM25_LOCK = 4_715_331_001  # BM25 weights are corpus-wide, so only one ingestion refits at a time
@@ -97,6 +98,9 @@ async def load(db: AsyncSession, assignment_id: UUID) -> Ingestion:
             select(KnowledgeUnit)
             .where(
                 KnowledgeUnit.assignment_id == assignment_id,
+                # The round being ingested only: in a revision, the earlier round is still
+                # `ingested` until this one replaces it.
+                KnowledgeUnit.review_round == assignment.review_round,
                 # INGESTED too, so that running it again replaces the same rows.
                 KnowledgeUnit.status.in_([UnitStatus.APPROVED, UnitStatus.INGESTED]),
             )
@@ -110,7 +114,7 @@ async def load(db: AsyncSession, assignment_id: UUID) -> Ingestion:
     row = await db.get(AnswerFindings, assignment_id)
     if row is None:
         raise NoFindings
-    version, code = await version_and_code(db, assignment.vignette_version_id)
+    vignette = await get_vignette(db, assignment.vignette_id)
 
     record = row.record
     kept_highlights = {u.highlight_id for u in units if u.highlight_id} | {
@@ -150,17 +154,17 @@ async def load(db: AsyncSession, assignment_id: UUID) -> Ingestion:
             for u in units
         ],
     }
-    design = version.design
+    design = vignette.design
     return Ingestion(
         session_id=str(assignment_id),
         expert_id=str(expert.id),
         created_at=_as_time(assignment.submitted_at or row.created_at),
         vignette={
-            "code": code,
-            "version": version.version,
-            "text": version.text,
-            "content_hash": version.content_hash,
-            "framing": version.framing,
+            "code": vignette.code,
+            "version": CHIPS_VIGNETTE_VERSION,
+            "text": vignette.text,
+            "content_hash": vignette.content_hash,
+            "framing": vignette.framing,
             "population": design.get("population", "adult"),
         },
         document=document,

@@ -126,7 +126,7 @@ Polecenia testowe opisuje [Jak uruchomić testy i kontrole](../how-to/run-tests-
 
 ## Konfiguracja bazy danych
 
-Usługa `postgres` nie montuje żadnego pliku SQL; tabele pochodzą z poniższych migracji Alembica, a migracja 0003 tworzy rozszerzenie `vector`.
+Usługa `postgres` nie montuje żadnego pliku SQL; tabele pochodzą z poniższych migracji Alembica, a migracja tworzy rozszerzenie `vector`.
 
 ### Alembic
 
@@ -135,28 +135,17 @@ Usługa `postgres` nie montuje żadnego pliku SQL; tabele pochodzą z poniższyc
 | `backend/alembic.ini` | `script_location = %(here)s/migrations`; `file_template = %%(rev)s_%%(slug)s`; logowanie na stderr |
 | `backend/migrations/env.py` | Tworzy schemat `app`, jeśli go brak; autogenerate obejmuje wyłącznie schemat `app` (`include_name`); tabela wersji jest przechowywana w schemacie `app`; URL z opcji `sqlalchemy.url` lub z `settings.database_url`, konwertowany przez `to_async_url` |
 
-Schemat `chips` nie jest generowany automatycznie; schemat `chips` tworzy migracja 0003 zwykłym SQL.
+Schemat `chips` nie jest generowany automatycznie; schemat `chips` tworzy migracja początkowa zwykłym SQL.
 
 ### Migracje
 
-Rewizje tworzą jeden łańcuch od `0001` (`down_revision = None`) do `0014`.
+Rewizja początkowa `0014` (`down_revision = None`) tworzy cały schemat; `0015` i `0016` go zmieniają. Przed `0015` na bazie z danymi trzeba sprawdzić, czy winiety mają wersje o różnych tekstach, czy ekspert ma dwa nieanulowane przydziały jednej winiety i czy wiedza w `chips` pochodzi z dwóch wersji: migracja w każdym z tych przypadków się zatrzymuje i wypisuje kody.
 
 | Rewizja | Plik | Zawartość |
 |---|---|---|
-| 0001 | `0001_initial.py` | Schemat `app`: sekwencja `user_pseudonym_seq` i tabele `users`, `audit_events`, `auth_sessions`, `invites`, `vignettes`, `vignette_versions`, `assignments`, `answer_drafts`, `jobs`, `review_requests`, `submissions`, `knowledge_units`, `unit_decisions` |
-| 0002 | `0002_citations.py` | Dodaje `assignments.locked_highlights`; usuwa klucz `quoted_fragments` z `answer_drafts.payload` |
-| 0003 | `0003_pipeline.py` | Dodaje `answer_findings`, kolumny jednostek w `knowledge_units`, nullowalne `review_requests.requested_by`; tworzy rozszerzenie `vector` i schemat `chips` z `experts`, `vignettes`, `elicitation_sessions`, `cue_keys`, `highlights`, `answer_sentences`, `finding_units`, `finding_unit_sentences`, `unit_cues`, `review_events` |
-| 0004 | `0004_review_rounds.py` | Dodaje `review_round` do `assignments` i `knowledge_units`; dopuszcza status jednostki `superseded` i wartość decyzji `request_changes`; usuwa `knowledge_units.question_id` |
-| 0005 | `0005_open_review.py` | Otwarta recenzja: usuwa stan `admin_review`, zamiast `review_requests` tworzy `review_participants`, usuwa `assignments.required_approvals`; dodaje `unit_comments`, `submission_votes`, `users.activity_seen_at` i indeks audytu po akcji |
-| 0006 | `0006_proofread.py` | Przepływ korekty: usuwa `assignments.gate_passed_at` i `locked_highlights`; dodaje `proofread_rounds`, `answer_revisions`, `answer_comments`, `answer_votes`, `answer_decisions`; ustawia kolejność stanów przydziału (`processing` po `peer_review`); `expert_check` i `building_units` nie są stanami |
-| 0007 | `0007_patient_summary.py` | Dodaje `vignette_versions.patient_summary` (tekst, domyślnie pusty) |
-| 0008 | `0008_unit_removal.py` | Dopuszcza status jednostki `removed` i rodzaj zadania `refit`; ustawia `jobs.assignment_id` jako nullowalne |
-| 0009 | `0009_drop_synthetic.py` | Usuwa `users.is_synthetic` wraz z jego ograniczeniem check oraz `is_synthetic` z `chips.experts`, `chips.elicitation_sessions`, `chips.finding_units` |
-| 0010 | `0010_drop_i3.py` | Usuwa `knowledge_units.embed_text_combined` oraz `chips.finding_units.embed_text_combined`, `embedding_combined`, `sparse_combined` (usunięty tekst I3); downgrade dodaje kolumny z powrotem puste |
-| 0011 | `0011_fragment_agreement.py` | Dodaje `chips.fragment_groups`, `chips.fragment_group_members` (dane pochodne: eksperci, którzy zaznaczyli ten sam fragment) i `chips.finding_units.embedding_model` (istniejące wiersze dostają `bge-m3`); downgrade niczego nie usuwa |
-| 0012 | `0012_privacy_acceptance.py` | Dodaje `users.privacy_version` i `users.privacy_accepted_at` (potwierdzenie informacji o prywatności) |
-| 0013 | `0013_drop_unit_review.py` | Usuwa tabele recenzji jednostek `unit_decisions`, `unit_comments`, `submission_votes`; downgrade tworzy je z powrotem puste |
-| 0014 | `0014_drop_question_ids.py` | Usuwa `vignette_versions.question_ids` (każda wersja zadaje Q1-Q6); downgrade dodaje kolumnę z powrotem wypełnioną Q1-Q6 |
+| 0014 | `0014_initial.py` | Schemat `app`: sekwencja `user_pseudonym_seq`, tabele modeli SQLAlchemy i triggery odrzucające aktualizacje `audit_events` i `submissions`; rozszerzenie `vector`; schemat `chips`, który downgrade zostawia |
+| 0015 | `0015_vignettes_without_versions.py` | Winieta to jeden tekst: pola z `vignette_versions` przechodzą na `vignettes`, przydział wskazuje winietę, kody z sekwencji `vignette_code_seq`; w `chips` `vignette_version = 1` |
+| 0016 | `0016_knowledge_revision.py` | `knowledge_units.superseded_by`, `assignments.ingested_round` (wypełnione dla przydziałów w bazie) |
 
 `alembic upgrade head` to `command` usługi `migrate` w obu plikach compose.
 
@@ -290,15 +279,9 @@ Uruchamiaj z katalogu głównego repozytorium (`scripts/README.md`). Skrypty w j
 - `backend/pyproject.toml` - pakiet backendu i zależności
 - `backend/alembic.ini` - ustawienia alembica
 - `backend/migrations/env.py` - środowisko alembica, zakres schematu
-- `backend/migrations/versions/0001_initial.py` - tabele schematu app
-- `backend/migrations/versions/0002_citations.py` - locked_highlights, usunięcie klucza z payload
-- `backend/migrations/versions/0003_pipeline.py:1-120,161` - findings, schemat chips, rozszerzenie vector
-- `backend/migrations/versions/0004_review_rounds.py:1-10` - rundy recenzji
-- `backend/migrations/versions/0005_open_review.py:1-19` - otwarta recenzja
-- `backend/migrations/versions/0006_proofread.py:1-24` - przepływ korekty
-- `backend/migrations/versions/0007_patient_summary.py` - kolumna patient summary
-- `backend/migrations/versions/0008_unit_removal.py` - status removed, rodzaj refit
-- `backend/migrations/versions/0009_drop_synthetic.py` - usunięcie flagi synthetic
+- `backend/migrations/versions/0014_initial.py` - schemat app, schemat chips, rozszerzenie vector
+- `backend/migrations/versions/0015_vignettes_without_versions.py` - winiety bez wersji
+- `backend/migrations/versions/0016_knowledge_revision.py` - rewizja wiedzy
 - `backend/app/settings.py` - klucze Settings i wartości domyślne
 - `backend/app/prompts.py` - loader promptów
 - `backend/app/knowledge/classifier.py:20,42` - stała promptu klasyfikatora i jej użycie

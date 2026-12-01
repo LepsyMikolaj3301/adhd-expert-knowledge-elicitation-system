@@ -29,6 +29,8 @@ Backend zapisuje jednostki, klucze cue i sesje oraz dopasowuje na nich BM25. Lin
 
 Wektor gęsty to embedding bge-m3 tekstu jednostki (kolumny `vector(1024)` w `chips`). Wektor rzadki zawiera wagi BM25, tak że zwykły iloczyn skalarny między zapisanym wektorem a wektorem zapytania jest równy wynikowi BM25. Dzięki temu jedna kolumna pgvector i jeden operator (`<#>`, ujemny iloczyn skalarny) wyrażają BM25 wewnątrz Postgresa. Terminy są haszowane do 2^20 wymiarów, więc nie istnieje tabela słownika; kolizja haszy tylko łączy dwa terminy (docstring `bm25.py`). Migracja 0003 tworzy kolumny `sparsevec(1048576)` bez indeksu wektorowego, więc wyszukiwanie jest dokładnym skanem.
 
+Ingest zastępuje całą sesję przydziału (`session_id` = id przydziału) w `chips` w jednej transakcji pod blokadą doradczą. Przy rewizji wiedzy nowa runda zastępuje w ten sposób poprzednią, więc wyszukiwanie widzi jedną albo drugą, nigdy obie ani żadnej. Kolumny `vignette_version` w `chips` dla danych z aplikacji mają zawsze wartość 1.
+
 BM25 potrzebuje statystyk całego korpusu (`idf` i średnia długość dokumentu). Dlatego backend dopasowuje wektory rzadkie od nowa na całości `chips` po ingeście (`refresh_sparse` w `ingest.py`). Zmiana ustawień BM25 wymaga ponownego dopasowania, ale nie nowego embeddingu, ponieważ wektor gęsty nie zależy od ustawień rzadkich.
 
 ### Wyszukiwanie: ranking, fuzja i notatki
@@ -91,7 +93,7 @@ Projekt rezygnuje z pewnych rzeczy dla prostoty. BM25 jest dopasowywane od nowa 
 - `packages/expert-knowledge-rag/src/expert_knowledge_rag/chains.py` - powstrzymanie się od odpowiedzi i numeracja [E#]
 - `scripts/rag/rag_common.py:1-35` - embedder zapytań i ustawienia BM25 skryptów
 - `config/indexing.yaml` - ustawienia embeddingów i wektora rzadkiego
-- `backend/migrations/versions/0003_pipeline.py:55,94` - kolumny vector i sparsevec w chips
+- `backend/migrations/versions/0014_initial.py:72,110` - kolumny vector i sparsevec w chips
 - `backend/app/indexing/config.py` - IndexingConfig używa Bm25Config
 - `backend/app/indexing/__init__.py` - pakiet indexing importuje moduł bm25 z core
 - `backend/app/knowledge/ingest.py:285-377` - jednostki, klucze cue i ponowne dopasowanie BM25 po chips

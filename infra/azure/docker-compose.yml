@@ -119,7 +119,7 @@ services:
     restart: "no"
 
   # Not published: only the containers on this network reach it. The `vector` extension is created by
-  # migration 0003.
+  # migrations.
   postgres:
     image: pgvector/pgvector:pg16
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=30", "-c", "work_mem=8MB"]

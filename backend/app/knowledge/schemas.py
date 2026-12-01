@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field
 
 from app.assignments.answers import Direction
 from app.knowledge.models import UnitStatus
+from app.vignettes.models import VignetteStatus
+from app.vignettes.questions import QuestionId
 
 
 class UnitSentence(BaseModel):
@@ -27,7 +29,8 @@ class KnowledgeUnitListItem(BaseModel):
     id: UUID
     assignment_id: UUID
     vignette_code: str
-    vignette_version: int
+    # A retired vignette's knowledge stays: it is about that text.
+    vignette_status: VignetteStatus
     expert_id: UUID
     expert_pseudonym: str
     ordinal: int
@@ -40,6 +43,8 @@ class KnowledgeUnitListItem(BaseModel):
     # The citation's words, from the vignette; None for the case unit.
     patient_words: str | None
     status: UnitStatus
+    # For a unit a revision replaced: the unit of the new round on the same citation.
+    superseded_by: UUID | None = None
     created_at: datetime
     # What is embedded: I1, the reviewed text with its header.
     embed_text: str | None
@@ -97,3 +102,14 @@ class IndexStatus(BaseModel):
 
     state: Literal["up_to_date", "queued", "running", "failed"]
     last_error: str | None = None  # the exception class only
+
+
+class RevisionComment(BaseModel):
+    question_id: QuestionId
+    comment: str = Field(min_length=1, max_length=4000)
+
+
+class RevisionRequest(BaseModel):
+    """What the author should change, per answer; at least one."""
+
+    comments: list[RevisionComment] = Field(min_length=1)

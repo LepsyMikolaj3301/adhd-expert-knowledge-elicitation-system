@@ -1,14 +1,12 @@
 /** The parts of the vignette form that are plain logic. */
 import { ApiError, type VignetteDesign } from '@/api/client'
 
-export type FormField =
-  'code' | 'text' | 'q4_whatif' | 'patient_summary' | 'knowledge_target' | 'quotes'
+export type FormField = 'text' | 'q4_whatif' | 'patient_summary' | 'knowledge_target' | 'quotes'
 
 export const MIN_WORDS = 120
 export const MAX_WORDS = 250
 
 const FIELD_OF_CODE: Record<string, FormField> = {
-  vignette_code_taken: 'code',
   word_count_out_of_range: 'text',
   q4_without_whatif: 'q4_whatif',
   summary_missing: 'patient_summary',
@@ -16,13 +14,7 @@ const FIELD_OF_CODE: Record<string, FormField> = {
   span_not_in_text: 'quotes',
   control_with_cues: 'quotes',
 }
-const FIELDS: readonly string[] = [
-  'code',
-  'text',
-  'q4_whatif',
-  'patient_summary',
-  'knowledge_target',
-]
+const FIELDS: readonly string[] = ['text', 'q4_whatif', 'patient_summary', 'knowledge_target']
 
 /** Where on the form a refusal from the server belongs. Null: at the top of the form. */
 export function fieldForError(error: ApiError): FormField | null {
@@ -36,18 +28,6 @@ export function fieldForError(error: ApiError): FormField | null {
     return typeof field === 'string' && FIELDS.includes(field) ? (field as FormField) : null
   }
   return FIELD_OF_CODE[error.code] ?? null
-}
-
-export function nextCode(codes: string[]): string {
-  const numbers = codes.map((code) => Number(code.replace(/^V/, ''))).filter(Number.isFinite)
-  const next = Math.max(0, ...numbers) + 1
-  return `V${String(next).padStart(3, '0')}`
-}
-
-/** A code typed by hand, written the way the server takes it (`v7` → `V007`). Null if unusable. */
-export function codeFrom(typed: string): string | null {
-  const digits = /^V?(\d+)$/i.exec(typed.trim())?.[1]
-  return digits ? `V${digits.padStart(3, '0')}` : null
 }
 
 export function emptyDesign(): VignetteDesign {

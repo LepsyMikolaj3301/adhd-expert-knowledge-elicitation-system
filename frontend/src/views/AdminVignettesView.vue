@@ -2,7 +2,9 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import { openingWords } from '@/admin/vignetteForm'
 import { api, type VignetteAdminView } from '@/api/client'
+import CaseCard from '@/components/CaseCard.vue'
 import { describeAdminError } from '@/copy'
 
 const STATUS = { draft: 'Draft', published: 'Published', retired: 'Retired' }
@@ -10,10 +12,6 @@ const STATUS = { draft: 'Draft', published: 'Published', retired: 'Retired' }
 const vignettes = ref<VignetteAdminView[]>([])
 const loading = ref(true)
 const error = ref('')
-
-function latest(vignette: VignetteAdminView) {
-  return vignette.versions[vignette.versions.length - 1]
-}
 
 onMounted(async () => {
   try {
@@ -44,9 +42,9 @@ onMounted(async () => {
       <thead>
         <tr class="border-b border-line text-muted">
           <th scope="col" class="py-2 pr-4 font-medium">Vignette</th>
-          <th scope="col" class="py-2 pr-4 font-medium">Latest version</th>
+          <th scope="col" class="py-2 pr-4 font-medium">Patient</th>
           <th scope="col" class="py-2 pr-4 font-medium">Status</th>
-          <th scope="col" class="py-2 text-right font-medium">Words</th>
+          <th scope="col" class="py-2"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
@@ -56,14 +54,31 @@ onMounted(async () => {
           class="border-b border-line"
           data-testid="vignette"
         >
-          <td class="py-3 pr-4">
-            <RouterLink :to="`/vignettes/${vignette.id}`" class="font-serif text-lg">
-              {{ vignette.code }}
+          <td class="py-3 pr-4 whitespace-nowrap">
+            <span class="font-serif text-lg">
+              <CaseCard
+                :code="vignette.code"
+                :patient-summary="vignette.patient_summary"
+                :framing="vignette.framing"
+                :opening="openingWords(vignette.text)"
+              >
+                {{ vignette.code }}
+              </CaseCard>
+            </span>
+          </td>
+          <td class="py-3 pr-4 text-muted" data-testid="summary">
+            <span class="line-clamp-2">{{ vignette.patient_summary || '—' }}</span>
+          </td>
+          <td class="py-3 pr-4">{{ STATUS[vignette.status] }}</td>
+          <td class="py-3 text-right">
+            <RouterLink
+              :to="`/vignettes/${vignette.id}`"
+              class="btn-quiet !px-3 !py-1 hover:no-underline"
+              data-testid="details"
+            >
+              Details
             </RouterLink>
           </td>
-          <td class="py-3 pr-4">Version {{ latest(vignette)?.version }}</td>
-          <td class="py-3 pr-4">{{ STATUS[latest(vignette)?.status ?? 'draft'] }}</td>
-          <td class="py-3 text-right tabular-nums">{{ latest(vignette)?.word_count }}</td>
         </tr>
       </tbody>
     </table>

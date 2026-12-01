@@ -46,7 +46,7 @@ package ProcesElicytacji {
             action przygotujWiniete {
                 doc /*
                  * Wykonawca: inżynier wiedzy. Winieta (tekst pacjenta, streszczenie, pytania Q1-Q6)
-                 * jako wersja robocza, potem publish (VignetteVersion: draft -> published).
+                 * jako szkic, potem publish (Vignette: draft -> published); kod nadaje system.
                  */
                 in item wypowiedzi : WypowiedzPacjenta[1..*];
             }

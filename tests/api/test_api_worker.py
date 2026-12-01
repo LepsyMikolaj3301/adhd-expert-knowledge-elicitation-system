@@ -3,7 +3,7 @@
 import asyncio
 from datetime import timedelta
 
-from api_helpers import admin_api, answer_and_submit, assign, expert_api, published_version
+from api_helpers import admin_api, answer_and_submit, assign, expert_api, published_vignette
 from sqlalchemy import select, text
 
 from app.core.db import session_factory
@@ -14,7 +14,7 @@ from app.jobs.worker import run_once
 
 async def _submitted():
     admin, expert = await admin_api(), await expert_api("e@example.com")
-    [assignment_id] = await assign(admin, await published_version(admin), expert)
+    [assignment_id] = await assign(admin, await published_vignette(admin), expert)
     await answer_and_submit(expert, assignment_id)
     return admin, expert, assignment_id
 

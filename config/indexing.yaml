@@ -4,7 +4,7 @@
 # Schema + validation: backend/app/indexing/config.py.
 #
 # `dimensions` must match the vector column of the units table
-# (backend/migrations/versions/0003_pipeline.py); a different width needs a new
+# (backend/migrations/versions/0014_initial.py); a different width needs a new
 # migration and a re-embedding of every unit.
 # ============================================================================
 

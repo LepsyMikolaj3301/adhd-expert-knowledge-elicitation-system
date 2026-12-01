@@ -4,15 +4,13 @@ from uuid import UUID
 from fastapi import APIRouter, Query, status
 from sqlalchemy import select
 
-from app.assignments.models import Assignment
-from app.audit.service import record_event
 from app.auth.dependencies import AdminUser
 from app.core.db import DbSession
 from app.core.errors import not_found
 from app.jobs.models import Job, JobKind, JobStatus
 from app.knowledge import search as knowledge_search
 from app.knowledge.models import KnowledgeUnit, UnitStatus
-from app.knowledge.removal import enqueue_refit, remove_units
+from app.knowledge.removal import enqueue_refit, remove_units, withdraw_expert
 from app.knowledge.schemas import (
     IndexStatus,
     KnowledgeSearchRequest,
@@ -86,24 +84,6 @@ async def remove_expert_knowledge(expert_id: UUID, db: DbSession, admin: AdminUs
     expert = await db.get(User, expert_id)
     if expert is None:
         raise not_found("Expert")
-    units = list(
-        await db.scalars(
-            select(KnowledgeUnit)
-            .join(Assignment, Assignment.id == KnowledgeUnit.assignment_id)
-            .where(Assignment.expert_id == expert_id, KnowledgeUnit.status == UnitStatus.INGESTED)
-            .order_by(KnowledgeUnit.assignment_id, KnowledgeUnit.ordinal)
-            .with_for_update(of=KnowledgeUnit)
-        )
-    )
-    removed = await remove_units(db, units, admin.id)
-    if removed:
-        record_event(
-            db,
-            actor_id=admin.id,
-            entity_type="user",
-            entity_id=expert_id,
-            action="knowledge_withdrawn",
-            meta={"units": removed},
-        )
+    removed = await withdraw_expert(db, expert_id, admin.id)
     await db.commit()
     return UnitsRemoved(removed=removed)
