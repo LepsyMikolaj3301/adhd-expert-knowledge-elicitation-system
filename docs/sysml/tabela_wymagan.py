@@ -19,7 +19,7 @@ AREAS = {
     "ModeleJezykowe": "Modele językowe", "Niezawodnosc": "Niezawodność",
     "JakoscUzytkowa": "Jakość użytkowa", "Eksploatacja": "Eksploatacja",
 }
-STATUS = {"@Zaimplementowane": "zaimplementowane", "@Propozycja": "propozycja", "@Planowane": "planowane"}
+STATUS = {"@Zaimplementowane": "zaimplementowane", "@Planowane": "planowane"}
 
 
 def read(name):
@@ -68,7 +68,7 @@ def main():
     parts = ["# Tabela wymagań\n",
              "Wygenerowane z `src/model/02_Wymagania.sysml` przez `./tabela_wymagan.py`; nie edytować ręcznie.",
              "Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadane modelu",
-             "(`@Zaimplementowane`, `@Propozycja`, `@Planowane`; — = bez znacznika).\n"]
+             "(`@Zaimplementowane`, `@Planowane`; — = bez znacznika).\n"]
     for title, rows in sections:
         parts += [f"## {title} ({len(rows)})\n", table(rows), ""]
     with open(os.path.join(HERE, "tabela-wymagan.md"), "w", encoding="utf-8") as f:

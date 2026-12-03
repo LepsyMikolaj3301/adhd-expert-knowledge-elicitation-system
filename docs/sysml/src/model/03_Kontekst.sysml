@@ -25,7 +25,7 @@ package KontekstElicytacji {
              * RAG kliniki tylko czyta. Fizycznie ta sama instancja PostgreSQL co schemat `app`
              * systemu, ale to osobny, publiczny kontrakt danych.
              */
-            @OdwolanieDoKodu { sciezka = "backend/migrations/versions/0014_initial.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/migrations/versions/0014_initial.py"; }
             port zapis : PortSql;
             port odczyt : PortSql;
         }
@@ -36,8 +36,7 @@ package KontekstElicytacji {
              * medycznych kliniki. Może dołączyć bibliotekę expert-knowledge-rag (retrievery
              * ExpertQuestionRetriever, PatientTextRetriever) i czytać bazę wiedzy, tylko do odczytu.
              */
-            @Propozycja;
-            @OdwolanieDoKodu { sciezka = "packages/expert-knowledge-rag"; }
+            @OdwolanieDoKodu { :>> sciezka = "packages/expert-knowledge-rag"; }
             port wiedza : ~PortSql;
             port llm : ~PortOllama;
         }
@@ -52,7 +51,7 @@ package KontekstElicytacji {
              * Tailscale; bywa wyłączony (wtedy działa bramka mocy, Compute). Ollama: qwen3.5:9b
              * (klasyfikator, redakcja), bge-m3 (osadzanie). LanguageTool: pisownia i gramatyka (en-US).
              */
-            @OdwolanieDoKodu { sciezka = "docker-compose.yml"; }
+            @OdwolanieDoKodu { :>> sciezka = "docker-compose.yml"; }
             port ollama : PortOllama;
             port languagetool : PortLanguageTool;
         }
@@ -64,7 +63,7 @@ package KontekstElicytacji {
              * porty 80 i 443; SSH i wdrożenie przez Tailscale; codzienna kopia bazy. Szczegóły
              * wdrożenia są poza modelem (notes/azure-setup-guide.md).
              */
-            @OdwolanieDoKodu { sciezka = "infra/azure/docker-compose.yml"; }
+            @OdwolanieDoKodu { :>> sciezka = "infra/azure/docker-compose.yml"; }
         }
     }
 
@@ -146,7 +145,6 @@ package KontekstElicytacji {
         flow of ZapytanieModelu from hosting.system.languagetool.zapytanie to lokalnyLlm.languagetool.zapytanie;
         flow ragDoLlm of ZapytanieModelu from ragKliniki.llm.zapytanie to lokalnyLlm.ollama.zapytanie {
             doc /* RAG kliniki może generować odpowiedzi tym samym lokalnym modelem albo własnym. */
-            @Propozycja;
         }
     }
 

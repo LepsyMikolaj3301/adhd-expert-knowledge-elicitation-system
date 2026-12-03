@@ -38,7 +38,7 @@ package WymaganiaElicytacji {
             requirement <'WYM-F-01'> dostepWgRol : WymaganieSystemowe {
                 doc /* System rozróżnia role admin i expert; każde wywołanie API sprawdza uprawnienia roli. */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/auth/dependencies.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/auth/dependencies.py"; }
                 frame prywatnoscEksperta;
                 frame kontrolaNadBazaWiedzy;
             }
@@ -46,7 +46,7 @@ package WymaganiaElicytacji {
             requirement <'WYM-F-02'> kontaTylkoZZaproszen : WymaganieSystemowe {
                 doc /* Konto eksperta powstaje tylko z zaproszenia inżyniera wiedzy (ważnego 7 dni, INVITE_TTL). */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/auth/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/auth/service.py"; }
                 frame kontrolaNadBazaWiedzy;
                 attribute waznoscZaproszenia : DurationValue = 7 [d];
                 require constraint { system.api.auth.INVITE_TTL == waznoscZaproszenia }
@@ -62,7 +62,7 @@ package WymaganiaElicytacji {
                  * zmiana tekstu to nowa winieta. Kod nadaje system, kolejno (V001, V002...).
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/vignettes/models.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/vignettes/models.py"; }
                 frame sladowalnosc;
             }
 
@@ -72,14 +72,14 @@ package WymaganiaElicytacji {
                  * ekspert ma najwyżej jeden niezanulowany przydział do winiety.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/service.py"; }
                 frame sladowalnosc;
             }
 
             requirement <'WYM-F-05'> ukrytyProjektWiniety : WymaganieSystemowe {
                 doc /* Pole `design` (zaplanowane wskazówki, notatki punktacji) nigdy nie trafia do ekspertów ani recenzentów. */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/schemas.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/schemas.py"; }
                 frame odpowiedziBezWplywu;
             }
         }
@@ -90,7 +90,7 @@ package WymaganiaElicytacji {
             requirement <'WYM-F-06'> wszystkiePytaniaWidoczne : WymaganieSystemowe {
                 doc /* Ekspert widzi od razu wszystkie pytania Q1-Q6. */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/service.py"; }
                 frame malyNakladEksperta;
             }
 
@@ -100,14 +100,14 @@ package WymaganiaElicytacji {
                  * winiety, a każdy chip [n] w odpowiedzi wskazuje istniejący cytat.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/answers.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/answers.py"; }
                 frame wiernoscWiedzy;
             }
 
             requirement <'WYM-F-08'> kierunekCytatu : WymaganieSystemowe {
                 doc /* Przy zgłoszeniu każdy cytat ma kierunek: toward / away / neutral / unclear. */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/answers.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/answers.py"; }
                 frame wiernoscWiedzy;
             }
 
@@ -118,14 +118,14 @@ package WymaganiaElicytacji {
                  * uzasadnienie przy przesunięciu != 0. Q6: ocena 1-5 albo "za mało informacji".
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/answers.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/answers.py"; }
                 frame malyNakladEksperta;
             }
 
             requirement <'WYM-F-10'> autozapisSzkicu : WymaganieSystemowe {
                 doc /* Szkic zapisuje się z numerem wersji; nieaktualna karta dostaje draft_conflict zamiast nadpisać tekst. */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/service.py"; }
                 frame malyNakladEksperta;
             }
 
@@ -135,7 +135,7 @@ package WymaganiaElicytacji {
                  * oraz pseudonim eksperta.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/models.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/models.py"; }
                 frame sladowalnosc;
             }
         }
@@ -149,28 +149,28 @@ package WymaganiaElicytacji {
                  * zapisuje zdarzenie audytowe i kolejkuje zadanie nowego stanu (JOB_ON_ENTRY).
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/state_machine.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/state_machine.py"; }
                 frame sladowalnosc;
             }
 
             requirement <'WYM-F-13'> dozwoloneAkcje : WymaganieSystemowe {
                 doc /* Każdy widok przydziału zawiera allowed_actions - frontend nie powiela reguł przepływu. */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/service.py"; }
                 frame malyNakladEksperta;
             }
 
             requirement <'WYM-F-21'> ponawianieNieudanychZadan : WymaganieSystemowe {
                 doc /* Inżynier wiedzy ponawia nieudaną korektę, przetwarzanie lub ingestię (retry). */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/service.py"; }
                 frame ciagloscPracy;
             }
 
             requirement <'WYM-F-22'> sladAudytowy : WymaganieSystemowe {
                 doc /* Każde przejście stanu zapisuje zdarzenie audytowe (kto, co, z jakiego stanu do jakiego). */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/audit/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/audit/service.py"; }
                 frame sladowalnosc;
             }
         }
@@ -184,14 +184,14 @@ package WymaganiaElicytacji {
                  * odrzuca zdania-śmieci i wiąże zdania odpowiedzi z cytatami.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/proofread/pipeline.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/proofread/pipeline.py"; }
                 frame malyNakladEksperta;
             }
 
             requirement <'WYM-F-15'> autorSprawdzaKorekte : WymaganieSystemowe {
                 doc /* Autor sprawdza i może poprawić wynik korekty i powiązania przed oddaniem do recenzji. */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/proofread/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/proofread/service.py"; }
                 frame wiernoscWiedzy;
             }
 
@@ -202,7 +202,7 @@ package WymaganiaElicytacji {
                  * wyklucza recenzenta z przydziału tej winiety.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/reviews/access.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/reviews/access.py"; }
                 frame odpowiedziBezWplywu;
             }
 
@@ -212,7 +212,7 @@ package WymaganiaElicytacji {
                  * pytanie: approve, reject albo request_changes - wtedy zaczyna się nowa runda.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/reviews/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/reviews/service.py"; }
                 frame kontrolaNadBazaWiedzy;
             }
         }
@@ -223,14 +223,14 @@ package WymaganiaElicytacji {
             requirement <'WYM-F-18'> budowaJednostek : WymaganieSystemowe {
                 doc /* Zatwierdzone odpowiedzi są cięte na jednostki wiedzy (`fragment` przy cytacie, `case` - cały przypadek). */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/knowledge/findings.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/findings.py"; }
                 frame wiernoscWiedzy;
             }
 
             requirement <'WYM-F-19'> ingestiaJednostek : WymaganieSystemowe {
                 doc /* Jednostki są osadzane (bge-m3 + BM25) i zapisywane w bazie wiedzy (schemat chips). */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/knowledge/ingest.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/ingest.py"; }
                 frame sladowalnosc;
             }
 
@@ -242,7 +242,7 @@ package WymaganiaElicytacji {
                  * superseded_by). Odrzucenie rewizji zostawia w bazie poprzednią rundę.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/knowledge/revision.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/revision.py"; }
                 frame kontrolaNadBazaWiedzy;
                 frame sladowalnosc;
                 frame wiernoscWiedzy;
@@ -254,7 +254,7 @@ package WymaganiaElicytacji {
                  * retrieverami co RAG kliniki (pytanie albo tekst pacjenta), k = 1..20.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/knowledge/router.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/router.py"; }
                 frame kontrolaNadBazaWiedzy;
                 attribute maksymalneK : Integer = 20;
             }
@@ -262,7 +262,7 @@ package WymaganiaElicytacji {
             requirement <'WYM-F-24'> usuwanieWiedzy : WymaganieSystemowe {
                 doc /* Inżynier wiedzy usuwa jednostkę albo całą wiedzę eksperta; indeks BM25 jest przeliczany (zadanie refit). */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/knowledge/removal.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/removal.py"; }
                 frame kontrolaNadBazaWiedzy;
             }
 
@@ -273,7 +273,7 @@ package WymaganiaElicytacji {
                  * w transakcji READ ONLY. Zapisuje do niej tylko system elicytacji.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "packages/expert-knowledge-rag/src/expert_knowledge_rag/store.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "packages/expert-knowledge-rag/src/expert_knowledge_rag/store.py"; }
                 frame wiedzaDlaRagKliniki;
             }
         }
@@ -290,7 +290,7 @@ package WymaganiaElicytacji {
                  * tylko przez sieć Tailscale); odpowiedzi ekspertów i tekst winiet nie trafiają do
                  * zewnętrznych usług AI.
                  */
-                @Propozycja;
+                @Zaimplementowane;
                 frame prywatnoscEksperta;
                 frame ochronaDanychPacjenta;
             }
@@ -301,7 +301,7 @@ package WymaganiaElicytacji {
                  * LOCKOUT); ta sama odpowiedź dla każdego błędu logowania.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/auth/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/auth/service.py"; }
                 frame prywatnoscEksperta;
                 attribute maksymalnaLiczbaNieudanychLogowan : Integer = 5;
                 attribute czasBlokady : DurationValue = 15 [min];
@@ -312,7 +312,7 @@ package WymaganiaElicytacji {
             requirement <'WYM-N-05'> czasZyciaSesji : WymaganieSystemowe {
                 doc /* Sesja wygasa po 12 h (SESSION_TTL_HOURS). */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/settings.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/settings.py"; }
                 frame prywatnoscEksperta;
                 attribute waznoscSesji : DurationValue = 12 [h];
                 require constraint { system.api.auth.session_ttl_hours <= waznoscSesji }
@@ -321,7 +321,7 @@ package WymaganiaElicytacji {
             requirement <'WYM-N-06'> pseudonimizacja : WymaganieSystemowe {
                 doc /* Zgłoszenia i baza wiedzy identyfikują eksperta pseudonimem, nie nazwiskiem. */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/service.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/service.py"; }
                 frame prywatnoscEksperta;
             }
 
@@ -333,7 +333,7 @@ package WymaganiaElicytacji {
                  * zgłoszenie: dziś tylko wycofanie z indeksu, tekst zostaje w tabelach `app`.
                  */
                 @Planowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/users/erasure.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/users/erasure.py"; }
                 frame prywatnoscEksperta;
             }
 
@@ -342,7 +342,6 @@ package WymaganiaElicytacji {
                  * Tekst winiety (wypowiedzi pacjenta) nie zawiera danych pozwalających zidentyfikować
                  * pacjenta. Obowiązek inżyniera wiedzy przy pisaniu winiety; kod tego nie sprawdza.
                  */
-                @Propozycja;
                 frame ochronaDanychPacjenta;
             }
         }
@@ -353,7 +352,7 @@ package WymaganiaElicytacji {
             requirement <'WYM-N-02'> budzetKontekstu : WymaganieSystemowe {
                 doc /* Każde wywołanie LLM mieści się w oknie kontekstu małego modelu (num_ctx). */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/knowledge/classifier.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/classifier.py"; }
                 frame wiernoscWiedzy;
                 attribute rozmiarKontekstu : Integer = 8192;
             }
@@ -366,7 +365,7 @@ package WymaganiaElicytacji {
                  * blokadą wiersza - czyta ostatnią sondę.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/compute.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/compute.py"; }
                 frame malyNakladEksperta;
                 attribute limitCzasuSondy : DurationValue = 3 [s];
                 attribute maksymalnyWiekSondy : DurationValue = 30 [s];
@@ -381,7 +380,7 @@ package WymaganiaElicytacji {
                  * autor nie dostaje niesprawdzonej odpowiedzi.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/jobs/worker.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/worker.py"; }
                 frame wiernoscWiedzy;
             }
 
@@ -394,7 +393,7 @@ package WymaganiaElicytacji {
                  * polskie Bielik i PLLuM. Porównania PL/EN na danych systemu nie wykonano.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/settings.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/settings.py"; }
                 frame wiernoscWiedzy;
             }
         }
@@ -408,7 +407,7 @@ package WymaganiaElicytacji {
                  * w trakcie pracy, więc zadanie po awarii workera jest przejmowane po jednej dzierżawie.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/jobs/queue.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/queue.py"; }
                 frame ciagloscPracy;
                 attribute maksymalnaLiczbaProb : Integer = 3;
                 attribute dzierzawa : DurationValue = 5 [min];
@@ -419,7 +418,7 @@ package WymaganiaElicytacji {
             requirement <'WYM-N-07'> skalowalneWorkery : WymaganieSystemowe {
                 doc /* Wiele workerów może działać równolegle bez pobrania tego samego zadania (FOR UPDATE SKIP LOCKED). */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/jobs/queue.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/queue.py"; }
                 frame ciagloscPracy;
             }
         }
@@ -446,7 +445,7 @@ package WymaganiaElicytacji {
                  * API, worker i frontend będą zdrowe, a potem robi test dymny.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "infra/azure/docker-compose.yml"; }
+                @OdwolanieDoKodu { :>> sciezka = "infra/azure/docker-compose.yml"; }
                 frame ciagloscPracy;
                 attribute maksymalnyWiekPlikuZycia : DurationValue = 60 [s];
                 attribute czasOczekiwaniaNaZdrowie : DurationValue = 180 [s];
@@ -455,7 +454,7 @@ package WymaganiaElicytacji {
             requirement <'WYM-N-19'> kopieZapasoweBazy : WymaganieSystemowe {
                 doc /* Codzienna kopia bazy (pg_dump), przechowywana 7 dni; także po starcie wyłączonej na noc VM. */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "infra/azure/backup.sh"; }
+                @OdwolanieDoKodu { :>> sciezka = "infra/azure/backup.sh"; }
                 frame sladowalnosc;
                 frame ciagloscPracy;
                 attribute przechowywanie : DurationValue = 7 [d];
@@ -473,7 +472,7 @@ package WymaganiaElicytacji {
                  * żądania. Bez progu czasu odpowiedzi: system nie ma testów wydajności.
                  */
                 @Zaimplementowane;
-                @OdwolanieDoKodu { sciezka = "backend/app/assignments/state_machine.py"; }
+                @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/state_machine.py"; }
                 frame malyNakladEksperta;
             }
 
@@ -494,7 +493,6 @@ package WymaganiaElicytacji {
 
             requirement <'WYM-N-15'> dostepnoscInterfejsu : WymaganieSystemowe {
                 doc /* Interfejs dostępny według WCAG. */
-                @Propozycja;
                 frame malyNakladEksperta;
                 attribute poziomWcag : String;   // do uzupełnienia, np. "2.1 AA"
             }

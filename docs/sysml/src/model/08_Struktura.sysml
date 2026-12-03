@@ -48,6 +48,18 @@ package StrukturaElicytacji {
         item def WierszeSql {
             doc /* Wiersze wyniku zapytania SQL. */
         }
+        item def ZmianaStanu :> InstrukcjaSql {
+            doc /* Przejście stanu przydziału: Assignment.state + AuditEvent w jednej transakcji. */
+        }
+        item def NoweZadanie :> InstrukcjaSql {
+            doc /* Nowy wiersz tabeli jobs (JOB_ON_ENTRY albo enqueue_refit). */
+        }
+        item def PobraneZadanie :> WierszeSql {
+            doc /* Zadanie pobrane z tabeli jobs (SKIP LOCKED, tylko rodzaje z ready_kinds()). */
+        }
+        item def WynikZadania :> InstrukcjaSql {
+            doc /* Wyniki zadania: ProofreadRound, AnswerRevision, AnswerFindings, KnowledgeUnit. */
+        }
 
         // ---------------------------------------------------- porty
         port def PortHttp {
@@ -90,8 +102,9 @@ package StrukturaElicytacji {
              * (JOB_ON_ENTRY). Wołający trzyma blokadę wiersza (lock_assignment) i zatwierdza transakcję.
              * Ten sam kod działa w API (akcje osób) i w workerze (akcje systemu).
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/assignments/state_machine.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/state_machine.py"; }
             exhibit cyklZyciaPrzydzialu;
+            port sql : ~PortSql;
         }
 
         #ModulApi #ModulApiSesji #ModulWorkera part def Compute {
@@ -103,7 +116,7 @@ package StrukturaElicytacji {
              * is_down_for(kind) po błędzie zadania. FOLLOWED_BY: po process następuje ingest, więc
              * zatwierdzenie odpowiedzi sprawdza też model osadzeń.
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/compute.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/compute.py"; }
             attribute REQUIRE_COMPUTE : Boolean;
             attribute TIMEOUT : DurationValue = 3 [s];
             attribute WATCH_EVERY : DurationValue = 10 [s];
@@ -120,7 +133,9 @@ package StrukturaElicytacji {
 
         #ModulApi #ModulApiZarzadzania part def Auth {
             doc /* Logowanie, sesje (session_ttl_hours), zaproszenia, blokada konta; require_role w każdym routerze. */
-            @OdwolanieDoKodu { sciezka = "backend/app/auth/service.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/auth/service.py"; }
+            port http : PortHttp;
+            port sql : ~PortSql;
             attribute MAX_FAILED_LOGINS : Integer = 5;
             attribute LOCKOUT : DurationValue = 15 [min];
             attribute INVITE_TTL : DurationValue = 7 [d];
@@ -129,12 +144,16 @@ package StrukturaElicytacji {
 
         #ModulApi #ModulApiZarzadzania part def Users {
             doc /* Eksperci i zaproszenia (inżynier wiedzy). */
-            @OdwolanieDoKodu { sciezka = "backend/app/users"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/users"; }
+            port http : PortHttp;
+            port sql : ~PortSql;
         }
 
         #ModulApi #ModulApiZarzadzania part def Home {
             doc /* Strona startowa użytkownika: GET /me/home (zadania i aktywność), POST /me/activity/seen. */
-            @OdwolanieDoKodu { sciezka = "backend/app/home"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/home"; }
+            port http : PortHttp;
+            port sql : ~PortSql;
         }
 
         #ModulApi #ModulApiZarzadzania part def Vignettes {
@@ -142,7 +161,9 @@ package StrukturaElicytacji {
              * Winiety (draft -> published -> retired), kody nadawane kolejno z sekwencji, kopia jako
              * nowa winieta (duplicate); pytania Q1-Q6; pole design nie trafia do ekspertów.
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/vignettes"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/vignettes"; }
+            port http : PortHttp;
+            port sql : ~PortSql;
         }
 
         #ModulApi #ModulApiSesji part def Assignments {
@@ -152,8 +173,11 @@ package StrukturaElicytacji {
              * discard-revision (rewizja wiedzy w bazie, knowledge/revision.py). Każda akcja przepływu
              * przechodzi przez state_machine.transition().
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/assignments"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments"; }
+            port http : PortHttp;
+            port sql : ~PortSql;
             #ModulApi #ModulApiSesji part state_machine : StateMachine;
+            connect state_machine.sql to sql;
         }
 
         #ModulApi #ModulApiSesji part def Proofread {
@@ -162,7 +186,8 @@ package StrukturaElicytacji {
              * bez modelu, flagi liczone od nowa, 409 proofread_conflict; submit-for-review wymaga
              * powiązania każdej linii. Sam potok korekty wykonuje worker (ProofreadJob).
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/proofread/service.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/proofread/service.py"; }
+            port sql : ~PortSql;
         }
 
         #ModulApi #ModulApiSesji part def Reviews {
@@ -171,7 +196,9 @@ package StrukturaElicytacji {
              * answer-decisions: request_changes -> nowa runda (proofread_check); approve -> approve_answers;
              * brak zatwierdzonych odpowiedzi -> reject_all_answers.
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/reviews"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/reviews"; }
+            port http : PortHttp;
+            port sql : ~PortSql;
         }
 
         #ModulApi #ModulApiZarzadzania part def Knowledge {
@@ -180,7 +207,9 @@ package StrukturaElicytacji {
              * expert-knowledge-rag, osadzenie zapytania bge-m3), usuwanie jednostki albo wiedzy
              * eksperta (removal.py) i zadanie refit.
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/knowledge/router.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/router.py"; }
+            port http : PortHttp;
+            port sql : ~PortSql;
             port ollama : ~PortOllama;
             port chips : ~PortSql;
         }
@@ -197,9 +226,10 @@ package StrukturaElicytacji {
              * tego samego zadania. Indeks uq_jobs_active: najwyżej jedno żywe zadanie danego rodzaju
              * na przydział. last_error zapisuje tylko nazwę klasy wyjątku.
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/queue.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/queue.py"; }
             attribute MAX_ATTEMPTS : Integer = 3;
             attribute LEASE : DurationValue = 5 [min];
+            port sql : ~PortSql;
         }
 
         #ModulWorkera part def JobHandlers {
@@ -208,11 +238,22 @@ package StrukturaElicytacji {
              * HANDLERS[kind] - zapis wyniku pod blokadą wiersza przydziału, w tej samej transakcji
              * co przejście stanu; CORPUS_HANDLERS - zadania bez przydziału (refit).
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/handlers.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/handlers.py"; }
             #ModulWorkera part proofread : ProofreadJob;
             #ModulWorkera part process : ProcessJob;
             #ModulWorkera part ingest : IngestJob;
             #ModulWorkera part refit : RefitJob;
+
+            port sql : ~PortSql;
+            port chips : ~PortSql;
+            port ollama : ~PortOllama;
+            port languagetool : ~PortLanguageTool;
+
+            connect proofread.ollama to ollama;
+            connect proofread.languagetool to languagetool;
+            connect ingest.ollama to ollama;
+            connect ingest.chips to chips;
+            connect refit.chips to chips;
         }
 
         #ModulWorkera part def ProofreadJob {
@@ -226,7 +267,7 @@ package StrukturaElicytacji {
              * Bez REQUIRE_COMPUTE niedostępna usługa jest pomijana ("unavailable"); z REQUIRE_COMPUTE
              * zadanie kończy się błędem i czeka na komputer z modelami.
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/proofread/pipeline.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/proofread/pipeline.py"; }
             port ollama : ~PortOllama;
             port languagetool : ~PortLanguageTool;
         }
@@ -238,7 +279,7 @@ package StrukturaElicytacji {
              * build_units(): jednostka `fragment` na każde podświetlenie ze zdaniami i jedna `case`
              * -> KnowledgeUnit (approved). Brak ustaleń lub jednostek -> błąd trwały (NoFindings, NoUnits).
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/handlers.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/handlers.py"; }
         }
 
         #ModulWorkera part def IngestJob {
@@ -250,14 +291,14 @@ package StrukturaElicytacji {
              * sesji w chips, przeliczenie BM25 (refresh_sparse) dla całego schematu, jednostki -> ingested;
              * w rewizji jednostki poprzedniej rundy -> superseded (superseded_by).
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/knowledge/ingest.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/ingest.py"; }
             port ollama : ~PortOllama;
             port chips : ~PortSql;
         }
 
         #ModulWorkera part def RefitJob {
             doc /* Zadanie refit (CORPUS_HANDLERS, bez przydziału): po usunięciu wiedzy przelicza BM25 całej bazy wiedzy. */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/handlers.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/handlers.py"; }
             port chips : ~PortSql;
         }
     }
@@ -287,36 +328,16 @@ package StrukturaElicytacji {
             // przepływ = połączenie z tym, co nim płynie (kierunek żądania; odpowiedź wraca tą samą drogą)
             bind web = frontend.web;
             flow of ZapytanieHttp from frontend.klientApi.zapytanie to api.http.zapytanie;
-            flow of InstrukcjaSql from api.sql.instrukcja to db.sql.instrukcja;
-            flow of InstrukcjaSql from worker.sql.instrukcja to db.sql.instrukcja;
 
             // ---------------------------------------------------- IBD: przepływ przez bazę
-            // Połączenia logiczne: co z czym rozmawia przez bazę. Fizycznie każde z nich biegnie
-            // przez porty sql (flow wyżej i delegacje wewnątrz SerwerApi, Worker i BazaDanychAplikacji).
-            connection przejsciaApi connect api.assignments.state_machine to db.tabelePrzeplywu {
-                doc /* Akcje osób (submit, submit_for_review, decyzje, retry, cancel): Assignment.state + AuditEvent. */
-            }
-            connection kolejkowanieApi connect api.assignments.state_machine to db.jobs {
-                doc /* JOB_ON_ENTRY: wejście w proofreading / processing / ingesting tworzy Job w tej samej transakcji. */
-            }
-            connection kolejkowanieRefit connect api.knowledge to db.jobs {
-                doc /*
-                 * enqueue_refit(): usunięcie wiedzy (jednostki albo eksperta) tworzy Job refit bez
-                 * przydziału, o ile żaden refit już nie czeka (knowledge/removal.py).
-                 */
-            }
-            connection next_job connect db.jobs to worker.queue {
-                doc /* Worker pobiera Job (SKIP LOCKED, tylko rodzaje z ready_kinds()). */
-            }
-            connection zapisWynikow connect worker.handlers to db.tabelePrzeplywu {
-                doc /* HANDLERS: ProofreadRound, AnswerRevision, AnswerFindings, KnowledgeUnit - pod blokadą przydziału. */
-            }
-            connection przejsciaWorkera connect worker.state_machine to db.tabelePrzeplywu {
-                doc /* Akcje systemu (*_succeeded / *_failed): Assignment.state + AuditEvent. */
-            }
-            connection kolejkowanieWorkera connect worker.state_machine to db.jobs {
-                doc /* processing_succeeded -> ingesting: następne zadanie (ingest) bez udziału osoby. */
-            }
+            // API i worker nie rozmawiają ze sobą bezpośrednio: każdy przepływ biegnie przez port sql bazy
+            // (tabela jobs i tabele przepływu, schemat app).
+            flow przejsciaApi of ZmianaStanu from api.sql.instrukcja to db.sql.instrukcja;        // akcje osób
+            flow kolejkowanieApi of NoweZadanie from api.sql.instrukcja to db.sql.instrukcja;     // JOB_ON_ENTRY, enqueue_refit
+            flow next_job of PobraneZadanie from db.sql.wiersze to worker.sql.wiersze;            // SKIP LOCKED
+            flow zapisWynikow of WynikZadania from worker.sql.instrukcja to db.sql.instrukcja;    // pod blokadą przydziału
+            flow przejsciaWorkera of ZmianaStanu from worker.sql.instrukcja to db.sql.instrukcja; // *_succeeded / *_failed
+            flow kolejkowanieWorkera of NoweZadanie from worker.sql.instrukcja to db.sql.instrukcja; // processing_succeeded -> ingesting
 
             // ---------------------------------------------------- IBD: wyjścia poza system
             // delegacja do portów brzegowych: ten sam kierunek po obu stronach
@@ -333,14 +354,14 @@ package StrukturaElicytacji {
              * Vue 3 SPA serwowana przez nginx; nginx przekazuje /api/ do API (ciasteczko first-party).
              * Reguł przepływu nie powiela: pokazuje akcje z allowed_actions; w stanach zadań odpytuje API.
              */
-            @OdwolanieDoKodu { sciezka = "frontend/src"; }
+            @OdwolanieDoKodu { :>> sciezka = "frontend/src"; }
             port web : PortHttp;
             port klientApi : ~PortHttp;
         }
 
         #Kontener #ModulApi #ModulApiSesji #ModulApiZarzadzania part def SerwerApi {
             doc /* FastAPI (uvicorn), prefiks /api/v1, kontrola zdrowia /api/v1/health. Moduł = router + service + models + schemas. */
-            @OdwolanieDoKodu { sciezka = "backend/app/main.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/main.py"; }
 
             port http : PortHttp;
             port sql : ~PortSql;
@@ -358,16 +379,24 @@ package StrukturaElicytacji {
             #ModulApi #ModulApiZarzadzania part home : Home;
             #ModulApi #ModulApiSesji part compute : Compute;      // watch() startuje z aplikacją
 
+            // REST /api/v1: main.py włącza routery siedmiu modułów (proofread nie ma własnego routera)
+            connect http to auth.http;
+            connect http to users.http;
+            connect http to vignettes.http;
+            connect http to assignments.http;
+            connect http to reviews.http;
+            connect http to knowledge.http;
+            connect http to home.http;
+
             // schemat app: każdy moduł czyta i zapisuje przez jedno połączenie z bazą (port sql)
-            connect auth to sql;
-            connect users to sql;
-            connect vignettes to sql;
-            connect assignments to sql;
-            connect assignments.state_machine to sql;
-            connect proofread to sql;
-            connect reviews to sql;
-            connect knowledge to sql;    // także enqueue_refit (tabela jobs)
-            connect home to sql;
+            connect auth.sql to sql;
+            connect users.sql to sql;
+            connect vignettes.sql to sql;
+            connect assignments.sql to sql;
+            connect proofread.sql to sql;
+            connect reviews.sql to sql;
+            connect knowledge.sql to sql;    // także enqueue_refit (tabela jobs)
+            connect home.sql to sql;
 
             connect knowledge.ollama to ollama;
             connect knowledge.chips to chips;
@@ -375,16 +404,16 @@ package StrukturaElicytacji {
             connect compute.languagetool to languagetool;
 
             // wywołania między modułami (importy w service.py i router.py; najważniejsze)
-            connection decyzjeRecenzji connect reviews to assignments.state_machine;       // transition()
-            connection oddanieDoRecenzji connect proofread to assignments.state_machine;   // transition()
+            connection decyzjeRecenzji connect reviews to assignments;                 // transition()
+            connection oddanieDoRecenzji connect proofread to assignments;         // transition()
             connection require_compute connect assignments to compute;                     // state_machine.py
-            connection przydzielanaWinieta connect assignments to vignettes;               // get_vignette()
+            connection tekstWiniety connect assignments to vignettes;                      // get_vignette(): tekst winiety
             connection dostepRecenzenta connect assignments to reviews;                    // access.may_review(), has_opened()
             connection tekstPoKorekcie connect reviews to proofread;
             connection zadaniaRecenzenta connect home to reviews;
             connection issue_invite connect users to auth;
             connection kodWiniety connect knowledge to vignettes;                          // get_vignette()
-            connection rewizjaWiedzy connect knowledge to assignments.state_machine;       // revision.py: transition()
+            connection aktualizacjaWiedzy connect knowledge to assignments;                 // revision.py: transition(REVISE)
         }
 
         #Kontener #ModulWorkera part def Worker {
@@ -396,7 +425,7 @@ package StrukturaElicytacji {
              * transition(*_succeeded, system). Błędy: cyklZyciaZadania. _alive() dotyka ALIVE_FILE co
              * ALIVE_SECONDS (healthcheck kontenera).
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/worker.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/worker.py"; }
             attribute POLL_SECONDS : Real = 2.0;
             attribute ALIVE_SECONDS : Real = 10.0;
             attribute ALIVE_FILE : String = "/tmp/worker-alive";
@@ -414,15 +443,13 @@ package StrukturaElicytacji {
             exhibit cyklZyciaZadania;
 
             // schemat app: kolejka, zapis wyników i przejścia stanu przez port sql
-            connect queue to sql;
-            connect handlers to sql;
-            connect state_machine to sql;
+            connect queue.sql to sql;
+            connect handlers.sql to sql;
+            connect state_machine.sql to sql;
 
-            connect handlers.proofread.ollama to ollama;
-            connect handlers.proofread.languagetool to languagetool;
-            connect handlers.ingest.ollama to ollama;
-            connect handlers.ingest.chips to chips;
-            connect handlers.refit.chips to chips;
+            connect handlers.ollama to ollama;
+            connect handlers.languagetool to languagetool;
+            connect handlers.chips to chips;
             connect compute.ollama to ollama;
             connect compute.languagetool to languagetool;
 
@@ -439,22 +466,25 @@ package StrukturaElicytacji {
              * PostgreSQL 16 z pgvector, schemat app (migracje Alembic). Fizycznie ta sama instancja co
              * baza wiedzy (schemat chips), która jest osobnym elementem kontekstu.
              */
-            @OdwolanieDoKodu { sciezka = "backend/migrations/versions"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/migrations/versions"; }
             port sql : PortSql;
 
-            part jobs {
-                doc /* Tabela jobs: kolejka zadań (Job). */
-            }
-            part tabelePrzeplywu {
-                doc /*
-                 * Stan i wyniki przepływu: assignments, answer_drafts, submissions, proofread_rounds,
-                 * answer_revisions, review_participants, answer_comments, answer_votes, answer_decisions,
-                 * answer_findings, knowledge_units, audit_events.
-                 */
-            }
+            part jobs : TabelaJobs;
+            part tabelePrzeplywu : TabelePrzeplywu;
 
             connect sql to jobs;
             connect sql to tabelePrzeplywu;
+        }
+
+        part def TabelaJobs {
+            doc /* Tabela jobs: kolejka zadań (DaneElicytacji::Job). */
+        }
+        part def TabelePrzeplywu {
+            doc /*
+             * Stan i wyniki przepływu: assignments, answer_drafts, submissions, proofread_rounds,
+             * answer_revisions, review_participants, answer_comments, answer_votes, answer_decisions,
+             * answer_findings, knowledge_units, audit_events.
+             */
         }
     }
 }

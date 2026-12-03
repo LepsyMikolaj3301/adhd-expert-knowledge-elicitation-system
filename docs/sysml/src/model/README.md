@@ -4,7 +4,7 @@ Model systemu w notacji tekstowej **SysML v2**, wyprowadzony z **aktualnego kodu
 które miejscami są nieaktualne). Pokazuje jeden przepływ: od wypowiedzi pacjenta, przez sesję elicytacji
 z winietą, korektę, recenzję i decyzję, po bazę wiedzy, z której korzysta **osobny RAG kliniki**.
 
-Wartości docelowe wymagań (atrybuty bez wartości) i elementy `@Propozycja` są do uzupełnienia przez autora.
+Wartości docelowe wymagań (atrybuty bez wartości) są do uzupełnienia przez autora.
 
 ## Konwencja nazw
 
@@ -23,7 +23,7 @@ Wartości docelowe wymagań (atrybuty bez wartości) i elementy `@Propozycja` s�
 
 | Plik | Pakiet | Zawartość |
 |---|---|---|
-| `00_Biblioteka.sysml` | `BibliotekaElicytacji` | `Aktor` (abstrakcyjny typ bazowy aktorów); metadane `@OdwolanieDoKodu`, `@Zaimplementowane`, `@Propozycja`, `@Planowane`; metadane diagramów struktury `#Kontener`, `#ModulApi`, `#ModulWorkera` |
+| `00_Biblioteka.sysml` | `BibliotekaElicytacji` | `Aktor` (abstrakcyjny typ bazowy aktorów); metadane `@OdwolanieDoKodu`, `@Zaimplementowane`, `@Planowane`; metadane diagramów struktury `#Kontener`, `#ModulApi`, `#ModulWorkera` |
 | `01_Interesariusze.sysml` | `InteresariuszeElicytacji` | interesariusze (pacjent, ekspert, recenzent, inżynier wiedzy, klinicysta) i ich potrzeby (`concern` ZAG-01..09) |
 | `02_Wymagania.sysml` | `WymaganiaElicytacji` | wymagania WYM-F / WYM-N z `frame` do potrzeb, w podpakietach obszarów (`Funkcjonalne::Dostep`, `Niefunkcjonalne::Niezawodnosc`…; wdrożeniowe w `Niefunkcjonalne::Eksploatacja`, bez widoku); pakiety `ZaleznosciWymagan` (łańcuchy wymagań funkcjonalnych, `:>`), `RealizacjaWymagan` (przypadek użycia → wymaganie, `#refinement`) i `Spelnianie` (`satisfy`) |
 | `03_Kontekst.sysml` | `KontekstElicytacji` | systemy zewnętrzne, `kontekstKliniki` (diagram kontekstu, tory procesu, przepływy `flow`), przypadki użycia |
@@ -193,9 +193,7 @@ Stany zadania (`JobStatus::`): `oczekujace` = `queued`, `wykonywane` = `running`
 - `Compute.REQUIRE_COMPUTE`: bez wartości, bo zależy od środowiska (produkcja true, dev i testy false).
 - Bez `satisfy`: `WYM-N-11 dostepnosc` (0,99), `WYM-N-13 jakoscWyszukiwania` (progi z testu regresji),
   `WYM-N-15`.
-- `WYM-N-01 modeleLokalne`, `WYM-N-21 anonimowaWinieta` (@Propozycja): potwierdzić.
 - `WYM-N-10 usuwanieDanychRodo` (@Planowane): element spełniający po implementacji.
-- `RagKliniki` i część procesu `wykorzystanieWKlinice` (@Propozycja): to nie jest część systemu.
 - `WYM-F-17 administratorDecyduje` doprecyzowują też `SkomentujOdpowiedz` i `ZaglosujNaOdpowiedz`;
   do decyzji: osobne wymaganie „recenzenci komentują i głosują”.
 - `WYM-F-20 aktualizacjaWiedzy` (rewizja wiedzy w bazie) zajęło dawny wolny numer.

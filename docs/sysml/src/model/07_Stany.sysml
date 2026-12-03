@@ -66,7 +66,7 @@ package StanyElicytacji {
 
     action def ZakolejkujZadanie {
         doc /* JOB_ON_ENTRY: wejście w stan zadania tworzy Job tego rodzaju w tej samej transakcji. */
-        @OdwolanieDoKodu { sciezka = "backend/app/assignments/state_machine.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/state_machine.py"; }
         in rodzaj : JobKind;
     }
 
@@ -78,7 +78,7 @@ package StanyElicytacji {
          * niczego nie wysyła. Nazwy akcji (wyslij*) są inne niż nazwy stanów, bo wtyczka czyta
          * `then nazwaStanu` z tekstu i dorysowałaby przejście.
          */
-        @OdwolanieDoKodu { sciezka = "backend/app/jobs/worker.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/worker.py"; }
         in rodzaj : JobKind;
         in udane : Boolean;
         in item cel : Assignment[0..1];   // brak dla refit
@@ -120,7 +120,7 @@ package StanyElicytacji {
          * wszystkich odpowiedzi kończą się odrzuceniem rewizji (t21, t22; revision.cancel() i
          * submit_decisions()), stąd strażnik `not wRewizji` na t07, t09 i t11.
          */
-        @OdwolanieDoKodu { sciezka = "backend/app/assignments/state_machine.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/state_machine.py"; }
 
         attribute ostatniNieudanyRodzaj : JobKind[0..1] {
             doc /* Job.kind najnowszego zadania tego przydziału w stanie nieudane (zapytanie w retry()). */
@@ -137,7 +137,7 @@ package StanyElicytacji {
         }
         state korekta {
             doc /* State::proofreading */
-            entry action zakolejkuj : ZakolejkujZadanie { in rodzaj = JobKind::proofread; }
+            entry action zakolejkuj : ZakolejkujZadanie { in :>> rodzaj = JobKind::proofread; }
         }
         state sprawdzanieKorekty {
             doc /*
@@ -150,12 +150,12 @@ package StanyElicytacji {
         }
         state przetwarzanie {
             doc /* State::processing */
-            entry action zakolejkuj : ZakolejkujZadanie { in rodzaj = JobKind::process; }
+            entry action zakolejkuj : ZakolejkujZadanie { in :>> rodzaj = JobKind::process; }
         }
         state bladPrzetwarzania { doc /* State::processing_failed */ }
         state ingestia {
             doc /* State::ingesting */
-            entry action zakolejkuj : ZakolejkujZadanie { in rodzaj = JobKind::ingest; }
+            entry action zakolejkuj : ZakolejkujZadanie { in :>> rodzaj = JobKind::ingest; }
         }
         state bladIngestii { doc /* State::ingestion_failed */ }
         state wBazieWiedzy {

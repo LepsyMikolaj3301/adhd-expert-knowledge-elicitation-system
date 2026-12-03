@@ -26,7 +26,7 @@ package InteresariuszeElicytacji {
              * Psychiatra lub psycholog. Odpowiada na przydzielone winiety, sprawdza korektę swoich
              * odpowiedzi. W kodzie: rola `expert`, aktor przepływu `assignee`.
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/users/models.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/users/models.py"; }
         }
 
         part def Recenzent :> Ekspert {
@@ -34,7 +34,7 @@ package InteresariuszeElicytacji {
              * Ekspert, który czyta, komentuje i ocenia odpowiedzi kolegi (aktor przepływu
              * `reviewer`). Nie jest osobnym typem konta. Aktorem jest przez Ekspert.
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/reviews/access.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/reviews/access.py"; }
         }
 
         part def InzynierWiedzy :> Aktor {
@@ -43,7 +43,7 @@ package InteresariuszeElicytacji {
              * pisze i publikuje winiety, zaprasza i przydziela ekspertów, rozstrzyga recenzje,
              * ponawia nieudane zadania, zarządza bazą wiedzy.
              */
-            @OdwolanieDoKodu { sciezka = "backend/app/users/models.py"; }
+            @OdwolanieDoKodu { :>> sciezka = "backend/app/users/models.py"; }
         }
 
         part def Klinicysta {

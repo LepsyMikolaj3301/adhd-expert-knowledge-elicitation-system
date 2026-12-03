@@ -12,7 +12,7 @@ package DaneElicytacji {
     // =================================================================== wyliczenia (wartości z kodu)
     enum def State {
         doc /* Stan przydziału (Assignment.state). */
-        @OdwolanieDoKodu { sciezka = "backend/app/assignments/states.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/states.py"; }
         enum assigned;
         enum in_progress;
         enum proofreading;          // zadanie proofread
@@ -29,7 +29,7 @@ package DaneElicytacji {
 
     enum def Action {
         doc /* Akcja przepływu (argument transition()). */
-        @OdwolanieDoKodu { sciezka = "backend/app/assignments/states.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/states.py"; }
         enum start;
         enum cancel;
         enum submit;
@@ -52,7 +52,7 @@ package DaneElicytacji {
 
     enum def Actor {
         doc /* Kto wykonuje akcję: assignee (ekspert-autor), admin (inżynier wiedzy), reviewer, system (worker). */
-        @OdwolanieDoKodu { sciezka = "backend/app/assignments/states.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/states.py"; }
         enum assignee;
         enum admin;
         enum reviewer;
@@ -61,7 +61,7 @@ package DaneElicytacji {
 
     enum def JobKind {
         doc /* Rodzaj zadania w tle (Job.kind). */
-        @OdwolanieDoKodu { sciezka = "backend/app/jobs/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/models.py"; }
         enum proofread;
         enum process;
         enum ingest;
@@ -70,7 +70,7 @@ package DaneElicytacji {
 
     enum def JobStatus {
         doc /* Status zadania w kolejce (Job.status). */
-        @OdwolanieDoKodu { sciezka = "backend/app/jobs/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/models.py"; }
         enum queued;
         enum running;
         enum done;
@@ -80,7 +80,7 @@ package DaneElicytacji {
     // =================================================================== klasy ORM
     enum def VignetteStatus {
         doc /* Status winiety; przydzielić można tylko winietę published, edytować tylko draft. */
-        @OdwolanieDoKodu { sciezka = "backend/app/vignettes/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/vignettes/models.py"; }
         enum draft;
         enum published;
         enum retired;
@@ -92,7 +92,7 @@ package DaneElicytacji {
          * z bazy przez inżyniera wiedzy. pending i rejected zostały po dawnej recenzji jednostek;
          * kod ich nie ustawia.
          */
-        @OdwolanieDoKodu { sciezka = "backend/app/knowledge/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/models.py"; }
         enum pending;
         enum approved;
         enum rejected;
@@ -107,7 +107,7 @@ package DaneElicytacji {
          * zmiana tekstu to nowa winieta (kopia), a stara zostaje retired razem ze swoją wiedzą. Pole
          * design (zaplanowane wskazówki, notatki punktacji; JSONB) nigdy nie trafia do ekspertów.
          */
-        @OdwolanieDoKodu { sciezka = "backend/app/vignettes/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/vignettes/models.py"; }
         attribute code : String;
         attribute status : VignetteStatus;
         attribute text : String;
@@ -124,35 +124,35 @@ package DaneElicytacji {
          * przepływu. Rundy (review_round) obejmują poprawki przed ingestią i rewizje po niej;
          * ingested_round to runda, której jednostki są w bazie wiedzy.
          */
-        @OdwolanieDoKodu { sciezka = "backend/app/assignments/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/models.py"; }
         attribute 'state' : State;
         attribute review_round : Integer;
         attribute ingested_round : Integer[0..1];
     }
     part def Submission {
         doc /* Niezmienne zgłoszenie odpowiedzi (wyzwalacz w bazie), ze skrótem winiety. */
-        @OdwolanieDoKodu { sciezka = "backend/app/assignments/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/assignments/models.py"; }
         attribute vignette_hash : String;
     }
     part def ProofreadRound {
         doc /* Runda korekty (jedna na rundę recenzji): podświetlenia, flagi, przebiegi korekty. */
-        @OdwolanieDoKodu { sciezka = "backend/app/proofread/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/proofread/models.py"; }
         attribute review_round : Integer;
     }
     part def AnswerRevision {
         doc /* Tekst odpowiedzi na pytanie: original, proposed (korekta), final (po sprawdzeniu autora), lines. */
-        @OdwolanieDoKodu { sciezka = "backend/app/proofread/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/proofread/models.py"; }
         attribute question_id : String;
     }
     part def AnswerDecision {
         doc /* Decyzja inżyniera wiedzy o odpowiedzi na pytanie: approve / reject / request_changes. */
-        @OdwolanieDoKodu { sciezka = "backend/app/reviews/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/reviews/models.py"; }
         attribute question_id : String;
         attribute decision : String;
     }
     part def AnswerFindings {
         doc /* Rekord ustaleń: zdania odpowiedzi przypisane do cytatów; wejście do cięcia na jednostki. */
-        @OdwolanieDoKodu { sciezka = "backend/app/knowledge/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/models.py"; }
         attribute findings_version : Integer;
     }
     part def KnowledgeUnit {
@@ -160,7 +160,7 @@ package DaneElicytacji {
          * Jednostka wiedzy: słowa eksperta przy cytacie (`fragment`) albo cały przypadek (`case`).
          * Jednostka zastąpiona w rewizji ma status superseded i wskazuje następczynię z nowej rundy.
          */
-        @OdwolanieDoKodu { sciezka = "backend/app/knowledge/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/knowledge/models.py"; }
         attribute kind : String;
         attribute text : String;
         attribute content_hash : String;
@@ -169,7 +169,7 @@ package DaneElicytacji {
     }
     part def Job {
         doc /* Zadanie w tle: wiersz tabeli jobs (kolejka w Postgresie). */
-        @OdwolanieDoKodu { sciezka = "backend/app/jobs/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/models.py"; }
         attribute kind : JobKind;
         attribute status : JobStatus;
         attribute attempts : Integer;
@@ -177,7 +177,7 @@ package DaneElicytacji {
     }
     part def AuditEvent {
         doc /* Zdarzenie audytowe zapisywane przy każdym przejściu stanu. */
-        @OdwolanieDoKodu { sciezka = "backend/app/audit/models.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/audit/models.py"; }
         attribute 'action' : String;
         attribute from_state : String[0..1];
         attribute to_state : String[0..1];
@@ -192,7 +192,7 @@ package DaneElicytacji {
          * potrzebne na diagramach (pełna lista: backend/app/models.py). audit_events nie ma klucza
          * obcego do przydziału: wskazuje obiekt przez entity_type i entity_id.
          */
-        @OdwolanieDoKodu { sciezka = "backend/migrations/versions"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/migrations/versions"; }
         part vignette : Vignette[*];
         part assignment : Assignment[*];
         part submission : Submission[*];

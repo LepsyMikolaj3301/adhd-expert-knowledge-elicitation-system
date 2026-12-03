@@ -13,7 +13,7 @@ propozycję, co pokazać w pracy. Układ rozdziałów: `docs/sysml/uklad-pracy-i
 | Importy między pakietami | bez cykli: Biblioteka ← Interesariusze, Dane; Dane ← Stany, Proces; Stany ← Struktura; Struktura, Proces ← Kontekst; Sekwencja i Wymagania na górze |
 | `satisfy` (36), `#refinement` (33), `frame` | każdy cel istnieje |
 | Końce `flow` / `connect` (03, 08), `perform` (03 → 04) | wszystkie się rozwiązują |
-| Maszyna stanów przydziału a kod | 12 stanów, 16 akcji, 19 przejść zgodnych z `backend/app/assignments/states.py` i `TRANSITIONS` |
+| Maszyna stanów przydziału a kod | 12 stanów, 18 akcji, 22 przejścia zgodne z `backend/app/assignments/states.py` i `TRANSITIONS` (t20–t22: rewizja wiedzy w bazie; strażnik `wRewizji` odpowiada `Assignment.in_revision`) |
 | LSP wtyczki SysML v2 (sam folder modelu) | 0 błędów; 5 ostrzeżeń „unsatisfied” dla wymagań celowo bez `satisfy` (N-10, N-11, N-13, N-15, N-21) |
 | Wymagania bez potrzeby (`frame`) | 0 (przed audytem: 15) |
 
@@ -32,9 +32,9 @@ propozycję, co pokazać w pracy. Układ rozdziałów: `docs/sysml/uklad-pracy-i
 
 - WYM-F-17 `administratorDecyduje` jest doprecyzowane także przez `SkomentujOdpowiedz` i
   `ZaglosujNaOdpowiedz`, a komentowanie i głosowanie nie jest decyzją inżyniera wiedzy. Czyściej byłoby
-  dodać osobne wymaganie (wolny numer WYM-F-20) „recenzenci komentują i głosują”.
-- W kodzie `UnitStatus` ma wartości `pending`, `rejected`, `superseded`, których nic nie ustawia
-  (jednostka powstaje od razu jako `approved`, potem `ingested`, ewentualnie `removed`).
+  dodać osobne wymaganie „recenzenci komentują i głosują” (WYM-F-20 zajęła od 30.11 aktualizacja wiedzy).
+- W kodzie `UnitStatus` ma wartości `pending` i `rejected`, których nic nie ustawia (jednostka powstaje
+  od razu jako `approved`, potem `ingested`, a dalej `superseded` po rewizji albo `removed`).
 - Eksport SVG (`docs/sysml/eksport-diagramow.export.*`) pochodzi z 23.11: trzeba go zrobić od nowa
   z `docs/sysml/eksport-diagramow.md`.
 
@@ -72,7 +72,7 @@ Usunięte widoki wracają z historii gita. Elementy, które pokazywały, został
 | `wnetrzeSystemu` | ibd | porty, przepływy, praca przekazywana przez bazę |
 | `wnetrzeSerweraApi` | ibd | moduły API i ich porty |
 | `wnetrzeWorkera` | ibd | kolejka, obsługa zadań, maszyna stanów, bramka mocy (pokazuje też atrybuty i `exhibit state`) |
-| `stanyPrzydzialu` | stm | cykl życia przydziału, 19 przejść |
+| `stanyPrzydzialu` | stm | cykl życia przydziału, 22 przejścia |
 
 ## 2. Potrzeby (od najważniejszych)
 
@@ -108,8 +108,8 @@ Wszystkie 24 mają status @Zaimplementowane.
 | 12 | WYM-F-05 | `ukrytyProjektWiniety` | pole `design` nie trafia do ekspertów ani recenzentów | ZAG-02 | `api.assignments` |
 | 13 | WYM-F-22 | `sladAudytowy` | każde przejście stanu zapisuje zdarzenie audytowe | ZAG-06 | `api.assignments.state_machine` |
 | 14 | WYM-F-24 | `usuwanieWiedzy` | usunięcie jednostki albo wiedzy eksperta, przeliczenie BM25 | ZAG-04 | `api.knowledge` |
-| 15 | WYM-F-04 | `przydzialTylkoOpublikowanych` | przydzielić można tylko wersję opublikowaną | ZAG-06 | `api.assignments` |
-| 16 | WYM-F-03 | `statusyWiniet` | wersje winiety: draft → published → retired | ZAG-06 | `api.vignettes` |
+| 15 | WYM-F-04 | `przydzialTylkoOpublikowanych` | przydzielić można tylko opublikowaną winietę; ekspert najwyżej raz | ZAG-06 | `api.assignments` |
+| 16 | WYM-F-03 | `statusyWiniet` | winieta: draft → published → retired; kod nadaje system; zmiana tekstu = nowa winieta | ZAG-06 | `api.vignettes` |
 | 17 | WYM-F-01 | `dostepWgRol` | role admin i expert sprawdzane w każdym wywołaniu API | ZAG-05, ZAG-04 | `api.auth` |
 | 18 | WYM-F-02 | `kontaTylkoZZaproszen` | konto eksperta tylko z zaproszenia (7 dni) | ZAG-04 | `api.auth` |
 | 19 | WYM-F-08 | `kierunekCytatu` | każdy cytat ma kierunek: toward / away / neutral / unclear | ZAG-01 | `api.assignments` |
@@ -118,6 +118,7 @@ Wszystkie 24 mają status @Zaimplementowane.
 | 22 | WYM-F-21 | `ponawianieNieudanychZadan` | inżynier wiedzy ponawia nieudaną korektę, przetwarzanie lub ingestię | ZAG-09 | `api.assignments` |
 | 23 | WYM-F-10 | `autozapisSzkicu` | szkic z numerem wersji; nieaktualna karta dostaje `draft_conflict` | ZAG-03 | `api.assignments` |
 | 24 | WYM-F-23 | `wyszukiwanieWiedzy` | podgląd bazy wiedzy tymi samymi retrieverami co RAG kliniki, k ≤ 20 | ZAG-04 | `api.knowledge` |
+| 25 | WYM-F-20 | `aktualizacjaWiedzy` | rewizja odpowiedzi w bazie wiedzy; nowa runda zastępuje poprzednią po ingestii, poprzednia zostaje jako historia | ZAG-04, ZAG-06, ZAG-01 | `api.assignments`, `worker.handlers.ingest` |
 
 ## 4. Wymagania niefunkcjonalne (od najważniejszych)
 
@@ -156,17 +157,18 @@ Obszar `Eksploatacja` (w modelu, bez widoku; w pracy wystarczy wymienić):
 | 4 | `SprawdzKorekte` | ekspert | sprawdzić tekst po korekcie i powiązania z cytatami, oddać do recenzji | F-15 |
 | 5 | `KorektaAutomatyczna` | LokalnyLlm | poprawić pisownię, zredagować, powiązać zdania z cytatami | F-14, N-02, N-17 |
 | 6 | `RecenzujOdpowiedzi` | recenzent | przeczytać i przedyskutować odpowiedzi kolegi (include: `SkomentujOdpowiedz`, `ZaglosujNaOdpowiedz`) | F-16 |
-| 7 | `PrzygotujWiniete` | inżynier wiedzy | napisać winietę, opublikować albo wycofać wersję | F-03, N-21 |
-| 8 | `ZaprosIPrzydzielEksperta` | inżynier wiedzy | zaprosić eksperta i przydzielić mu opublikowaną wersję winiety | F-02, F-04 |
+| 7 | `PrzygotujWiniete` | inżynier wiedzy | napisać winietę, opublikować albo wycofać; nowy tekst przez kopię | F-03, N-21 |
+| 8 | `ZaprosIPrzydzielEksperta` | inżynier wiedzy | zaprosić eksperta i przydzielić mu opublikowaną winietę | F-02, F-04 |
 | 9 | `ZglosOdpowiedzi` | ekspert | zgłosić komplet odpowiedzi (include: `KorektaAutomatyczna`) | F-09, F-11, N-06, N-16 |
 | 10 | `CytujFragmenty` | ekspert | zaznaczyć fragment winiety i nadać mu kierunek | F-07, F-08 |
-| 11 | `ZarzadzajBazaWiedzy` | inżynier wiedzy | przeszukać jednostki, usunąć jednostkę albo wiedzę eksperta | F-23, F-24 |
+| 11 | `ZarzadzajBazaWiedzy` | inżynier wiedzy | przeszukać jednostki (także zastąpione i usunięte), usunąć jednostkę albo wiedzę eksperta | F-23, F-24 |
 | 12 | `PonowNieudaneZadanie` | inżynier wiedzy | ponowić nieudaną korektę, przetwarzanie lub ingestię | F-21, N-16 |
 | 13 | `SkomentujOdpowiedz` | recenzent | skomentować odpowiedź (support / challenge / question) | F-17 |
 | 14 | `ZaglosujNaOdpowiedz` | recenzent | zagłosować za albo przeciw odpowiedzi | F-17 |
 | 15 | `ZapiszSzkic` | ekspert | autozapis szkicu z kontrolą wersji | F-10 |
 | 16 | `ZalogujSie` | ekspert, inżynier wiedzy | zalogować się i pracować w swojej roli | F-01, N-04, N-05 |
 | 17 | `PrzyjmijZaproszenie` | ekspert | założyć konto z zaproszenia | F-02 |
+| 19 | `ZaktualizujWiedze` | inżynier wiedzy | otworzyć rewizję odpowiedzi w bazie wiedzy (include: `RozstrzygnijRecenzje`) | F-20 |
 | 18 | `UsunDaneEksperta` (@Planowane) | inżynier wiedzy | na żądanie eksperta usunąć jednostkę, zgłoszenie albo całą jego wiedzę | N-10 |
 
 Wymagania przekrojowe bez przypadku użycia (spełnia je struktura): F-12, F-13, F-22, F-25, N-01, N-03,

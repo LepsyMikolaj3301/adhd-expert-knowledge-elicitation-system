@@ -83,8 +83,8 @@ Tu jest najwięcej „mięsa” inżynierskiego. To dobre miejsce, żeby pokaza�
 
 ## 10. Weryfikacja i ewaluacja
 
-- 10.1 Weryfikacja wymagań: które są spełnione (`@Zaimplementowane`), a które zostały propozycją
-  (`@Propozycja` / `@Planowane`).
+- 10.1 Weryfikacja wymagań: które są spełnione (`@Zaimplementowane`), a które są zaplanowane
+  (`@Planowane`).
 - 10.2 Testy (CI, testy jednostkowe i integracyjne).
 - 10.3 Ewaluacja RAG: metryki wyszukiwania i ocena generacji przez sędziów LLM, łącznie z przypadkiem
   „crowding” przy wielu ekspertach.

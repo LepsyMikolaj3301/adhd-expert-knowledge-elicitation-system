@@ -2,7 +2,7 @@
 
 Wygenerowane z `src/model/02_Wymagania.sysml` przez `./tabela_wymagan.py`; nie edytować ręcznie.
 Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadane modelu
-(`@Zaimplementowane`, `@Propozycja`, `@Planowane`; — = bez znacznika).
+(`@Zaimplementowane`, `@Planowane`; — = bez znacznika).
 
 ## Wymagania funkcjonalne (25)
 
@@ -38,12 +38,12 @@ Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadan
 
 | ID | Obszar | Nazwa | Wymaganie | Potrzeby | Status |
 |---|---|---|---|---|---|
-| WYM-N-01 | Bezpieczeństwo i prywatność | `modeleLokalne` | Modele językowe działają lokalnie (Ollama na komputerze właściciela, osiągalnym z serwera tylko przez sieć Tailscale); odpowiedzi ekspertów i tekst winiet nie trafiają do zewnętrznych usług AI. | ZAG-05, ZAG-07 | propozycja |
+| WYM-N-01 | Bezpieczeństwo i prywatność | `modeleLokalne` | Modele językowe działają lokalnie (Ollama na komputerze właściciela, osiągalnym z serwera tylko przez sieć Tailscale); odpowiedzi ekspertów i tekst winiet nie trafiają do zewnętrznych usług AI. | ZAG-05, ZAG-07 | zaimplementowane |
 | WYM-N-04 | Bezpieczeństwo i prywatność | `ochronaLogowania` | Po 5 nieudanych logowaniach konto jest blokowane na 15 min (MAX_FAILED_LOGINS, LOCKOUT); ta sama odpowiedź dla każdego błędu logowania. | ZAG-05 | zaimplementowane |
 | WYM-N-05 | Bezpieczeństwo i prywatność | `czasZyciaSesji` | Sesja wygasa po 12 h (SESSION_TTL_HOURS). | ZAG-05 | zaimplementowane |
 | WYM-N-06 | Bezpieczeństwo i prywatność | `pseudonimizacja` | Zgłoszenia i baza wiedzy identyfikują eksperta pseudonimem, nie nazwiskiem. | ZAG-05 | zaimplementowane |
-| WYM-N-10 | Bezpieczeństwo i prywatność | `usuwanieDanychRodo` | Usunięcie danych na dwóch poziomach: jedna jednostka; całe zgłoszenie lub ekspert z odpowiedziami. Ekspert z odpowiedziami: `erase-expert` (`backend/app/users/erasure.py`). | ZAG-05 | planowane (częściowo) |
-| WYM-N-21 | Bezpieczeństwo i prywatność | `anonimowaWinieta` | Tekst winiety (wypowiedzi pacjenta) nie zawiera danych pozwalających zidentyfikować pacjenta. Obowiązek inżyniera wiedzy przy pisaniu winiety; kod tego nie sprawdza. | ZAG-07 | propozycja |
+| WYM-N-10 | Bezpieczeństwo i prywatność | `usuwanieDanychRodo` | Usunięcie danych na dwóch poziomach: jedna jednostka; całe zgłoszenie lub ekspert z odpowiedziami. Ekspert z odpowiedziami: polecenie operatora `erase-expert`; konto zostaje jako pseudonim bez danych osobowych (ślad audytu). Jedna jednostka i jedno zgłoszenie: dziś tylko wycofanie z indeksu, tekst zostaje w tabelach `app`. | ZAG-05 | planowane |
+| WYM-N-21 | Bezpieczeństwo i prywatność | `anonimowaWinieta` | Tekst winiety (wypowiedzi pacjenta) nie zawiera danych pozwalających zidentyfikować pacjenta. Obowiązek inżyniera wiedzy przy pisaniu winiety; kod tego nie sprawdza. | ZAG-07 | — |
 | WYM-N-02 | Modele językowe | `budzetKontekstu` | Każde wywołanie LLM mieści się w oknie kontekstu małego modelu (num_ctx). | ZAG-01 | zaimplementowane |
 | WYM-N-16 | Modele językowe | `gotowoscMocyPrzedZadaniem` | Gdy komputer z modelami nie jest gotowy, żądanie osoby, które zakolejkowałoby zadanie wymagające modeli, dostaje 503 compute_unavailable (z listą braków), zanim cokolwiek się zmieni: przydział zostaje w swoim stanie, zadanie nie powstaje. API nie czeka na sieć pod blokadą wiersza - czyta ostatnią sondę. | ZAG-03 | zaimplementowane |
 | WYM-N-17 | Modele językowe | `zadaniaCzekajaNaMoc` | Worker nie pobiera zadania, którego maszyna nie działa; błąd zadania przy niedziałającej maszynie nie zużywa próby. Korekta nie pomija wtedy LanguageTool ani modelu redakcji - autor nie dostaje niesprawdzonej odpowiedzi. | ZAG-01 | zaimplementowane |
@@ -52,7 +52,7 @@ Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadan
 | WYM-N-07 | Niezawodność | `skalowalneWorkery` | Wiele workerów może działać równolegle bez pobrania tego samego zadania (FOR UPDATE SKIP LOCKED). | ZAG-09 | zaimplementowane |
 | WYM-N-12 | Jakość użytkowa | `szybkoscDzialania` | Żądanie osoby nie czeka na modele językowe: korekta, przetwarzanie i ingestia są zadaniami w tle (JOB_ON_ENTRY, worker), a API od razu zwraca nowy stan przydziału. Wyjątek: wyszukiwanie w podglądzie bazy wiedzy osadza zapytanie (bge-m3) w trakcie żądania. Bez progu czasu odpowiedzi: system nie ma testów wydajności. | ZAG-03 | zaimplementowane |
 | WYM-N-13 | Jakość użytkowa | `jakoscWyszukiwania` | Jakość wyszukiwania jednostek na zamrożonym zbiorze ewaluacyjnym, progi jak w teście regresji (tests/integration/test_retrieval_regression.py): retriever hybrydowy (bge-m3 + BM25), pytanie eksperta jako zapytanie, k = 4. Dodatkowo żadna główna metryka nie spada o więcej niż tolerancjaRegresji poniżej zapisanej linii bazowej. | ZAG-08 | — |
-| WYM-N-15 | Jakość użytkowa | `dostepnoscInterfejsu` | Interfejs dostępny według WCAG. | ZAG-03 | propozycja |
+| WYM-N-15 | Jakość użytkowa | `dostepnoscInterfejsu` | Interfejs dostępny według WCAG. | ZAG-03 | — |
 
 ## Wymagania eksploatacyjne (poza widokami modelu) (3)
 

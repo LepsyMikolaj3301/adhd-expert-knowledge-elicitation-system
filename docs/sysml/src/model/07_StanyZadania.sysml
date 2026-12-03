@@ -18,7 +18,7 @@ package StanyZadania {
          * lub ostatnia próba kończy porażką. Wejście w wykonane / nieudane wysyła do przydziału
          * sygnał powodzenia / błędu (ZglosWynikZadania); zadanie refit nie ma przydziału.
          */
-        @OdwolanieDoKodu { sciezka = "backend/app/jobs/worker.py"; }
+        @OdwolanieDoKodu { :>> sciezka = "backend/app/jobs/worker.py"; }
 
         attribute kind : JobKind;
         ref item assignment : Assignment[0..1];   // brak dla refit
@@ -34,17 +34,17 @@ package StanyZadania {
         state wykonane {
             doc /* JobStatus::done; przydział dostaje sygnał powodzenia (SUCCESS_ACTION). */
             entry action zglos : ZglosWynikZadania {
-                in rodzaj = kind;
-                in udane = true;
-                in item cel = assignment;
+                in :>> rodzaj = kind;
+                in :>> udane = true;
+                in item :>> cel = assignment;
             }
         }
         state nieudane {
             doc /* JobStatus::failed (_fail); przydział dostaje sygnał błędu (FAILURE_ACTION). */
             entry action zglos : ZglosWynikZadania {
-                in rodzaj = kind;
-                in udane = false;
-                in item cel = assignment;
+                in :>> rodzaj = kind;
+                in :>> udane = false;
+                in item :>> cel = assignment;
             }
         }
 
