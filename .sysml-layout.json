@@ -1,0 +1,112 @@
+{
+  "req|": {
+    "docs/sysml/src/model/01_Interesariusze.sysml#InteresariuszeElicytacji::Potrzeby::ochronaDanychPacjenta": {
+      "dx": -11,
+      "dy": 14
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::WymaganieSystemowe": {
+      "dx": 6,
+      "dy": -69
+    }
+  },
+  "req|docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji": {
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny": {
+      "dx": 103,
+      "dy": 261
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_16": {
+      "dx": -11,
+      "dy": -19
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_01": {
+      "dx": 623,
+      "dy": 381
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_02": {
+      "dx": 102,
+      "dy": 40
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_04": {
+      "dx": -35,
+      "dy": -72
+    }
+  },
+  "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy": {
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::zbudujJednostki::jednostki": {
+      "dx": 175,
+      "dy": 44
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja": {
+      "dx": 524,
+      "dy": -644
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::wgDecyzji": {
+      "dx": 33,
+      "dy": 283
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::poPoprawkach": {
+      "dx": 7,
+      "dy": 121
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::wgrajDoBazyWiedzy": {
+      "dx": 548,
+      "dy": -37
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::zbudujJednostki": {
+      "dx": 910,
+      "dy": 499
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::wgrajDoBazyWiedzy::jednostki": {
+      "dx": -162,
+      "dy": -179
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::rozstrzygnij": {
+      "dx": -279,
+      "dy": 222
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::korektaAutomatyczna": {
+      "dx": 381,
+      "dy": 409
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::wgrajDoBazyWiedzy::zapisane": {
+      "dx": -10,
+      "dy": 33
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice": {
+      "dx": 10,
+      "dy": -409
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::zadajPytanie": {
+      "dx": 266,
+      "dy": 22
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::szukajWBazieWiedzy": {
+      "dx": -255,
+      "dy": 341
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::wygenerujOdpowiedz": {
+      "dx": 195,
+      "dy": 56
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::przeczytajOdpowiedz": {
+      "dx": 134,
+      "dy": -78
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::rozwidlenie": {
+      "dx": 101,
+      "dy": 96
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::szukajWDokumentachMedycznych": {
+      "dx": -45,
+      "dy": 42
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::polaczenie": {
+      "dx": 48,
+      "dy": -15
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::zebranieWypowiedziPacjenta": {
+      "dx": 1402,
+      "dy": 831
+    }
+  }
+}
