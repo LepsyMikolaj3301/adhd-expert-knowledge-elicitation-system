@@ -1,36 +1,15 @@
 {
   "req|": {
     "docs/sysml/src/model/01_Interesariusze.sysml#InteresariuszeElicytacji::Potrzeby::ochronaDanychPacjenta": {
-      "dx": -11,
-      "dy": 14
+      "dx": -106,
+      "dy": 84
     },
     "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::WymaganieSystemowe": {
-      "dx": 6,
-      "dy": -69
+      "dx": 0,
+      "dy": 12
     }
   },
-  "req|docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji": {
-    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny": {
-      "dx": 103,
-      "dy": 261
-    },
-    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_16": {
-      "dx": -11,
-      "dy": -19
-    },
-    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_01": {
-      "dx": 623,
-      "dy": 381
-    },
-    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_02": {
-      "dx": 102,
-      "dy": 40
-    },
-    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_04": {
-      "dx": -35,
-      "dy": -72
-    }
-  },
+  "req|docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji": {},
   "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy": {
     "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::zbudujJednostki::jednostki": {
       "dx": 175,
@@ -107,6 +86,1544 @@
     "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::zebranieWypowiedziPacjenta": {
       "dx": 1402,
       "dy": 831
+    }
+  },
+  "req|docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan": {
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_02": {
+      "dx": 183,
+      "dy": -39
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_01": {
+      "dx": 760,
+      "dy": -38
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_03": {
+      "dx": -490,
+      "dy": -41
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_04": {
+      "dx": 352,
+      "dy": 14
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_15": {
+      "dx": 973,
+      "dy": -42
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_12": {
+      "dx": 1180,
+      "dy": -83
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_13": {
+      "dx": 792,
+      "dy": 162
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_14": {
+      "dx": 962,
+      "dy": -40
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_11": {
+      "dx": 686,
+      "dy": -230
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_10": {
+      "dx": 641,
+      "dy": 106
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_09": {
+      "dx": 258,
+      "dy": 71
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_08": {
+      "dx": 10,
+      "dy": 87
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_06": {
+      "dx": 215,
+      "dy": 317
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_07": {
+      "dx": -287,
+      "dy": 11
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_05": {
+      "dx": 145,
+      "dy": 127
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_11~edge~specialize~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 65,
+          "y": 164
+        }
+      ],
+      "rel": true
+    }
+  },
+  "ibd|docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji": {
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::frontend": {
+      "dx": 68,
+      "dy": 9
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::api": {
+      "dx": 156,
+      "dy": -7
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::db": {
+      "dx": 131,
+      "dy": 96,
+      "mw": 173,
+      "mh": 78
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji": {
+      "dx": -46,
+      "dy": -669,
+      "mw": 990,
+      "mh": 610
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::worker": {
+      "dx": 350,
+      "dy": 251,
+      "mw": 173,
+      "mh": 87
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~edge~flow~2": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 183,
+          "y": -21
+        }
+      ],
+      "rel": true,
+      "anchorB": {
+        "side": "bottom",
+        "t": 0.05
+      }
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::worker~port~sql": {
+      "dx": 0,
+      "dy": 0,
+      "side": "right",
+      "t": 0.186
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~port~ollama": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.585
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::worker~port~ollama": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.25
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::db~port~sql": {
+      "dx": 0,
+      "dy": 0,
+      "side": "right",
+      "t": 0.593
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::api~port~sql": {
+      "dx": 0,
+      "dy": 0,
+      "side": "right",
+      "t": 0.623
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~port~web": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.185
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::api~port~chips": {
+      "dx": 0,
+      "dy": 0,
+      "side": "right",
+      "t": 0.46
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~edge~flow~6": {
+      "dx": 0,
+      "dy": 0,
+      "anchorA": {
+        "side": "right",
+        "t": 0.05
+      }
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::api~port~languagetool": {
+      "dx": 0,
+      "dy": 0,
+      "side": "right",
+      "t": 0.236
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~edge~flow~5": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 69,
+          "y": 40
+        }
+      ],
+      "rel": true,
+      "anchorA": {
+        "side": "bottom",
+        "t": 0.05
+      }
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::api~port~ollama": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.684
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::kolejkowanieWorkera~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -103,
+          "y": -7
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::przejsciaWorkera~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 47,
+          "y": -5
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::zapisWynikow~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 127,
+          "y": -6
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::worker~port~chips": {
+      "dx": 0,
+      "dy": 0,
+      "side": "right",
+      "t": 0.698
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::kolejkowanieApi~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -74,
+          "y": -5
+        }
+      ],
+      "rel": true,
+      "anchorB": {
+        "side": "top",
+        "t": 0.427
+      }
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~edge~flow~4": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 121,
+          "y": -7
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::worker~port~languagetool": {
+      "dx": 0,
+      "dy": 0,
+      "side": "right",
+      "t": 0.435
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~edge~flow~1": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 164,
+          "y": 23
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::kolejkowanieRefit~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 75,
+          "y": -5
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~port~wiedza": {
+      "dx": 0,
+      "dy": 0,
+      "side": "right",
+      "t": 0.63
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~port~languagetool": {
+      "dx": 0,
+      "dy": 0,
+      "side": "right",
+      "t": 0.38
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::next_job~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -38,
+          "y": -6
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~edge~flow~7": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 70,
+          "y": -9
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~edge~flow~8": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 121,
+          "y": 40
+        }
+      ],
+      "rel": true
+    }
+  },
+  "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan": {
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_01": {
+      "dx": 6,
+      "dy": -18
+    },
+    "docs/sysml/src/model/02_Wymagania.sysml#WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_04": {
+      "dx": 4,
+      "dy": 9
+    }
+  },
+  "": {
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji": {
+      "dx": -224,
+      "dy": -9
+    }
+  },
+  "uc|": {
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji": {
+      "dx": 514,
+      "dy": 522
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::szukajWBazieWiedzy": {
+      "dx": 746,
+      "dy": 240
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZalogujSie::ekspert~edge~assoc~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -236,
+          "y": 262
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::PrzyjmijZaproszenie::ekspert": {
+      "dx": 114,
+      "dy": 240
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::szukajWDokumentachMedycznych": {
+      "dx": 303,
+      "dy": 137
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::recenzja": {
+      "dx": 80,
+      "dy": 11
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::kontekstKliniki::ragKliniki": {
+      "dx": 320,
+      "dy": 75
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::UsunDaneEksperta": {
+      "dx": 0,
+      "dy": 373
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZarzadzajBazaWiedzy": {
+      "dx": 219,
+      "dy": 300
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::PonowNieudaneZadanie": {
+      "dx": 126,
+      "dy": 397
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZaprosIPrzydzielEksperta": {
+      "dx": 485,
+      "dy": 269
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::RozstrzygnijRecenzje": {
+      "dx": 30,
+      "dy": 162
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZasilenieBazyWiedzy": {
+      "dx": 138,
+      "dy": 126
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZaktualizujWiedze": {
+      "dx": 180,
+      "dy": 176
+    }
+  },
+  "uc|docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta": {
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZalogujSie::inzynierWiedzy": {
+      "dx": 723,
+      "dy": -635
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZalogujSie": {
+      "dx": -13,
+      "dy": -3
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::RecenzujOdpowiedzi": {
+      "dx": 146,
+      "dy": 221
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZaglosujNaOdpowiedz": {
+      "dx": 128,
+      "dy": 41
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::SkomentujOdpowiedz": {
+      "dx": 593,
+      "dy": 13
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::RecenzujOdpowiedzi::recenzent": {
+      "dx": 38,
+      "dy": -6
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::KorektaAutomatyczna": {
+      "dx": 122,
+      "dy": 178
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::PrzyjmijZaproszenie::ekspert": {
+      "dx": 76,
+      "dy": -672
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::CytujFragmenty": {
+      "dx": 52,
+      "dy": 170
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::PrzyjmijZaproszenie": {
+      "dx": 7,
+      "dy": 133
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZglosOdpowiedzi::ekspert~edge~assoc~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 32,
+          "y": 27
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZglosOdpowiedzi": {
+      "dx": 31,
+      "dy": 91
+    }
+  },
+  "uc|docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia": {
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::RecenzujOdpowiedzi::recenzent": {
+      "dx": 460,
+      "dy": -645
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::PrzyjmijZaproszenie::ekspert": {
+      "dx": 219,
+      "dy": 97
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZalogujSie::inzynierWiedzy": {
+      "dx": -584,
+      "dy": -491
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::KorektaAutomatyczna::llm": {
+      "dx": 563,
+      "dy": -408
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::UsunDaneEksperta": {
+      "dx": -42,
+      "dy": -388
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZasilenieBazyWiedzy": {
+      "dx": 405,
+      "dy": 181
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::KorektaAutomatyczna": {
+      "dx": 340,
+      "dy": 270
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZaktualizujWiedze": {
+      "dx": -564,
+      "dy": -189
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji": {
+      "dx": -370,
+      "dy": 69
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::PonowNieudaneZadanie": {
+      "dx": 78,
+      "dy": -423
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZarzadzajBazaWiedzy": {
+      "dx": 51,
+      "dy": -127
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::RozstrzygnijRecenzje": {
+      "dx": 242,
+      "dy": -148
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::PrzygotujWiniete": {
+      "dx": -433,
+      "dy": 216
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::ZaprosIPrzydzielEksperta": {
+      "dx": 481,
+      "dy": 52
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::RecenzujOdpowiedzi": {
+      "dx": 741,
+      "dy": -56
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZaglosujNaOdpowiedz": {
+      "dx": 445,
+      "dy": -145
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::SkomentujOdpowiedz": {
+      "dx": 642,
+      "dy": 53
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZapiszSzkic": {
+      "dx": 803,
+      "dy": 496
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::PrzyjmijZaproszenie": {
+      "dx": 102,
+      "dy": 559
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZglosOdpowiedzi": {
+      "dx": 645,
+      "dy": 638
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZalogujSie": {
+      "dx": -218,
+      "dy": 702
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::ZglosOdpowiedzi::ekspert~edge~assoc~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -25,
+          "y": 68
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::OdpowiedzNaWiniete": {
+      "dx": -123,
+      "dy": 645
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::SprawdzKorekte": {
+      "dx": -86,
+      "dy": 566
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::CytujFragmenty": {
+      "dx": -249,
+      "dy": 535
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiInzynieraWiedzy::UsunDaneEksperta::inzynierWiedzy~edge~assoc~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 137,
+          "y": 27
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::PrzypadkiUzycia::PrzypadkiEksperta::PrzyjmijZaproszenie::ekspert~edge~assoc~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -73,
+          "y": -6
+        }
+      ],
+      "rel": true
+    }
+  },
+  "action|docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji": {
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::przydzielEksperta": {
+      "dx": 170,
+      "dy": -15
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja": {
+      "dx": -158,
+      "dy": 186
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::zebranieWypowiedziPacjenta": {
+      "dx": 140,
+      "dy": 15
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::przygotujWiniete": {
+      "dx": 226,
+      "dy": 434
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::zglosOdpowiedzi": {
+      "dx": 0,
+      "dy": 103
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::odpowiedzNaWiniete": {
+      "dx": 95,
+      "dy": 88
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::wygenerujOdpowiedz": {
+      "dx": -218,
+      "dy": 173
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice": {
+      "dx": 232,
+      "dy": 221
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::wgrajDoBazyWiedzy": {
+      "dx": 367,
+      "dy": -100
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::zbudujJednostki": {
+      "dx": 498,
+      "dy": 109
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy": {
+      "dx": -15,
+      "dy": -243
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::zadajPytanie": {
+      "dx": 441,
+      "dy": -7
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::polaczenie": {
+      "dx": -42,
+      "dy": 9
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::rozwidlenie": {
+      "dx": 251,
+      "dy": -96
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::szukajWBazieWiedzy": {
+      "dx": 337,
+      "dy": 191
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::wykorzystanieWKlinice::przeczytajOdpowiedz": {
+      "dx": 39,
+      "dy": -28
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::rozstrzygnij": {
+      "dx": 38,
+      "dy": 24
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::recenzja": {
+      "dx": 41,
+      "dy": 28
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::korektaAutomatyczna": {
+      "dx": 223,
+      "dy": 4
+    },
+    "docs/sysml/src/model/04_Proces.sysml#ProcesElicytacji::ProcesBiznesowy::elicytacja::oddajDoRecenzji": {
+      "dx": -1,
+      "dy": 154
+    }
+  },
+  "seq|docs/sysml/src/model/05_Sekwencja.sysml#SekwencjaElicytacji": {
+    "docs/sysml/src/model/05_Sekwencja.sysml#SekwencjaElicytacji::SesjaElicytacji::ragKliniki": {
+      "dx": -25,
+      "dy": 52
+    },
+    "docs/sysml/src/model/05_Sekwencja.sysml#SekwencjaElicytacji::SesjaElicytacji::bazaWiedzy": {
+      "dx": -18,
+      "dy": 0
+    }
+  },
+  "bdd|docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery": {
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji": {
+      "dx": -82,
+      "dy": -40
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker": {
+      "dx": 78,
+      "dy": -779
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::BazaDanychAplikacji": {
+      "dx": -102,
+      "dy": -1
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::Frontend": {
+      "dx": -726,
+      "dy": 19
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi": {
+      "dx": 242,
+      "dy": -517
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::ProcessJob": {
+      "dx": 202,
+      "dy": 16
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::RefitJob": {
+      "dx": 229,
+      "dy": -8
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::IngestJob": {
+      "dx": 182,
+      "dy": 6
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::ProofreadJob": {
+      "dx": -11,
+      "dy": 8
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::JobQueue": {
+      "dx": -6,
+      "dy": 20
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::JobHandlers": {
+      "dx": 25,
+      "dy": 18
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi": {
+      "dx": -850,
+      "dy": -18
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::JobQueue": {
+      "dx": 130,
+      "dy": 86
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera": {
+      "dx": 121,
+      "dy": -702
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Auth": {
+      "dx": 285,
+      "dy": 204
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Reviews": {
+      "dx": 255,
+      "dy": 28
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Knowledge": {
+      "dx": 121,
+      "dy": -55
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Users": {
+      "dx": 20,
+      "dy": -238
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Home": {
+      "dx": 506,
+      "dy": -232
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Vignettes": {
+      "dx": 76,
+      "dy": 186
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Proofread": {
+      "dx": 54,
+      "dy": -17
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::ProcessJob": {
+      "dx": 55,
+      "dy": 199
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::ProofreadJob": {
+      "dx": 271,
+      "dy": 27
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::JobHandlers": {
+      "dx": 222,
+      "dy": 9
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::RefitJob": {
+      "dx": 149,
+      "dy": 39
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::IngestJob": {
+      "dx": 17,
+      "dy": 24
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::vignettes~edge~compose~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 60,
+          "y": 69
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Assignments": {
+      "dx": -28,
+      "dy": -81
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::reviews~edge~compose~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 12,
+          "y": 101
+        }
+      ],
+      "rel": true
+    }
+  },
+  "ibd|docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi": {
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::compute": {
+      "dx": 56,
+      "dy": 19
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::reviews": {
+      "dx": 800,
+      "dy": 216
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::knowledge": {
+      "dx": -93,
+      "dy": -39
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::auth": {
+      "dx": 947,
+      "dy": 22
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::users": {
+      "dx": 815,
+      "dy": 139
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi": {
+      "dx": -214,
+      "dy": 18,
+      "mw": 855,
+      "mh": 565
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::home": {
+      "dx": 652,
+      "dy": 225
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::vignettes": {
+      "dx": 85,
+      "dy": 104
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi~port~ollama": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.525
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::proofread": {
+      "dx": 429,
+      "dy": 168
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::assignments": {
+      "dx": 350,
+      "dy": 166
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi~port~languagetool": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.812
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::compute~port~languagetool": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.774
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::compute~port~ollama": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.37
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::knowledge~port~ollama": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.891
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::knowledge~port~chips": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.527
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi~port~chips": {
+      "dx": 0,
+      "dy": 0,
+      "side": "left",
+      "t": 0.234
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi~edge~connect~7": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 152,
+          "y": -182
+        }
+      ],
+      "rel": true,
+      "anchorA": {
+        "side": "top",
+        "t": 0.673
+      }
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::rewizjaWiedzy~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "anchorA": {
+        "side": "right",
+        "t": 0.503
+      }
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::kodWiniety~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "anchorA": {
+        "side": "right",
+        "t": 0.383
+      }
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi~port~sql": {
+      "dx": 0,
+      "dy": 0,
+      "side": "top",
+      "t": 0.706
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::dostepRecenzenta~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -266,
+          "y": 62
+        }
+      ],
+      "rel": true,
+      "anchorA": {
+        "side": "bottom",
+        "t": 0.263
+      }
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi~edge~connect~3": {
+      "dx": 0,
+      "dy": 0,
+      "anchorA": {
+        "side": "top",
+        "t": 0.95
+      }
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::decyzjeRecenzji~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "anchorB": {
+        "side": "bottom",
+        "t": 0.466
+      }
+    }
+  },
+  "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::kontekstKliniki": {
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::kontekstKliniki::recenzent::procesBiznesowy.elicytacja.recenzja": {
+      "dx": 1,
+      "dy": -18
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::kontekstKliniki::recenzent": {
+      "dx": 223,
+      "dy": 547
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::kontekstKliniki::hosting": {
+      "dx": 632,
+      "dy": -536
+    },
+    "docs/sysml/src/model/03_Kontekst.sysml#KontekstElicytacji::kontekstKliniki::klinicysta": {
+      "dx": -432,
+      "dy": 30
+    }
+  },
+  "bdd|docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji": {
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi": {
+      "dx": 83,
+      "dy": -16
+    }
+  },
+  "bdd|docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker": {
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::JobHandlers": {
+      "dx": -3,
+      "dy": -73
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::JobQueue": {
+      "dx": 5,
+      "dy": -93
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::ProofreadJob": {
+      "dx": 49,
+      "dy": -47
+    }
+  },
+  "bdd|docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi": {
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Auth": {
+      "dx": 276,
+      "dy": 149
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Users": {
+      "dx": 133,
+      "dy": 22
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Proofread": {
+      "dx": 91,
+      "dy": 67
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Assignments": {
+      "dx": 114,
+      "dy": 122
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Vignettes": {
+      "dx": 69,
+      "dy": 118
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Knowledge": {
+      "dx": -170,
+      "dy": -36
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Reviews": {
+      "dx": -221,
+      "dy": 20
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Home": {
+      "dx": -275,
+      "dy": -19
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi": {
+      "dx": 103,
+      "dy": -2
+    }
+  },
+  "ibd|docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery": {
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji": {
+      "dx": -192,
+      "dy": 106,
+      "mw": 1715,
+      "mh": 1188
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi": {
+      "dx": 248,
+      "dy": -474,
+      "mw": 944,
+      "mh": 489
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::BazaDanychAplikacji::tabelePrzeplywu": {
+      "dx": -265,
+      "dy": -7
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::BazaDanychAplikacji": {
+      "dx": -735,
+      "dy": -72
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::Assignments": {
+      "dx": -170,
+      "dy": 200
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker": {
+      "dx": 1143,
+      "dy": -1430
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji~edge~flow~2": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -1,
+          "y": 171
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::worker": {
+      "dx": 1054,
+      "dy": -86
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaWorkera::JobHandlers": {
+      "dx": -545,
+      "dy": -789
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::compute": {
+      "dx": -5,
+      "dy": 0
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::home": {
+      "dx": 243,
+      "dy": 127
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::knowledge": {
+      "dx": 520,
+      "dy": -98
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::proofread": {
+      "dx": 134,
+      "dy": 102
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::reviews": {
+      "dx": 234,
+      "dy": 121
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::assignments": {
+      "dx": -7,
+      "dy": 75
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::auth": {
+      "dx": 21,
+      "dy": -7
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::users": {
+      "dx": 20,
+      "dy": 13
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi~edge~connect~8": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 302,
+          "y": 292
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi~edge~connect~10": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 749,
+          "y": 49
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi~edge~connect~12": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -366,
+          "y": -222
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::db": {
+      "dx": -7,
+      "dy": 80
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::kolejkowanieRefit~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -76,
+          "y": -23
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::kolejkowanieApi~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 92,
+          "y": 34
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::przejsciaApi~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 41,
+          "y": 14
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::kolejkowanieWorkera~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 68,
+          "y": 32
+        }
+      ],
+      "rel": true
+    },
+    "docs/sysml/src/model/08_Struktura.sysml#StrukturaElicytacji::Kontenery::SystemElicytacji::przejsciaWorkera~edge~connection~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 62,
+          "y": -54
+        }
+      ],
+      "rel": true
+    }
+  },
+  "state|docs/sysml/src/model/07_Stany.sysml#StanyElicytacji": {
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::odrzucony": {
+      "dx": 917,
+      "dy": -231
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu": {
+      "dx": 73,
+      "dy": -84,
+      "mw": 1029,
+      "mh": 470
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::przydzielony": {
+      "dx": 130,
+      "dy": 196
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::korekta": {
+      "dx": 299,
+      "dy": 202
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::odpowiadanie": {
+      "dx": 177,
+      "dy": 199
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::wBazieWiedzy": {
+      "dx": 879,
+      "dy": 168
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::anulowany": {
+      "dx": 602,
+      "dy": -638
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::bladIngestii": {
+      "dx": 408,
+      "dy": 166
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::przetwarzanie": {
+      "dx": 738,
+      "dy": 343
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::ingestia": {
+      "dx": 938,
+      "dy": 160
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::bladPrzetwarzania": {
+      "dx": 615,
+      "dy": 57
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t16_ponowPrzetwarzanie~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -172,
+          "y": -29
+        }
+      ],
+      "rel": true,
+      "style": "curve",
+      "anchorA": {
+        "side": "right",
+        "t": 0.192
+      },
+      "anchorB": {
+        "side": "left",
+        "t": 0.267
+      }
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t14_bladPrzetwarzania~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 21,
+          "y": 31
+        }
+      ],
+      "rel": true,
+      "style": "curve",
+      "anchorA": {
+        "side": "left",
+        "t": 0.631
+      },
+      "anchorB": {
+        "side": "right",
+        "t": 0.614
+      }
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t02_anuluj~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -145,
+          "y": -114
+        }
+      ],
+      "rel": true,
+      "style": "curve",
+      "anchorA": {
+        "side": "top",
+        "t": 0.355
+      },
+      "anchorB": {
+        "side": "left",
+        "t": 0.209
+      }
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t01_rozpocznij~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::redakcja": {
+      "dx": 1044,
+      "dy": -9,
+      "mw": 351,
+      "mh": 281
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::redakcja::sprawdzanieKorekty": {
+      "dx": 99,
+      "dy": 4
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t15_ponowKorekte~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -113,
+          "y": 24
+        }
+      ],
+      "rel": true,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::redakcja::recenzja": {
+      "dx": 124,
+      "dy": 47
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t12_doPoprawy~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -54,
+          "y": 7
+        }
+      ],
+      "rel": true,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t08_doRecenzji~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 76,
+          "y": 14
+        }
+      ],
+      "rel": true,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t20_rewizja~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 167,
+          "y": -179
+        }
+      ],
+      "rel": true,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t06_bladKorekty~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 172,
+          "y": -26
+        }
+      ],
+      "rel": true,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t19_ponowIngestie~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -72,
+          "y": 28
+        }
+      ],
+      "rel": true,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t18_bladIngestii~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -25,
+          "y": -45
+        }
+      ],
+      "rel": true,
+      "style": "curve",
+      "anchorA": {
+        "side": "left",
+        "t": 0.17
+      }
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t07_09_anuluj~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 187,
+          "y": -116
+        }
+      ],
+      "rel": true,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t03_anuluj~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -119,
+          "y": -69
+        }
+      ],
+      "rel": true,
+      "style": "curve",
+      "anchorA": {
+        "side": "top",
+        "t": 0.573
+      },
+      "anchorB": {
+        "side": "left",
+        "t": 0.72
+      }
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t04_zglos~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t05_skorygowano~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t10_zatwierdz~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -11,
+          "y": -17
+        }
+      ],
+      "rel": true,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t11_odrzuc~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t13_przetworzono~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": -8,
+          "y": -1
+        }
+      ],
+      "rel": true,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t17_wgrano~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "style": "curve"
+    },
+    "docs/sysml/src/model/07_Stany.sysml#StanyElicytacji::cyklZyciaPrzydzialu::t21_22_odrzucRewizje~edge~transition~0": {
+      "dx": 0,
+      "dy": 0,
+      "wp": [
+        {
+          "x": 114,
+          "y": -39
+        }
+      ],
+      "rel": true,
+      "style": "curve",
+      "anchorA": {
+        "side": "right",
+        "t": 0.884
+      },
+      "anchorB": {
+        "side": "top",
+        "t": 0.18
+      }
     }
   }
 }

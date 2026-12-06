@@ -60,44 +60,35 @@ package WidokiElicytacji {
         expose WymaganiaElicytacji::Niefunkcjonalne::JakoscUzytkowa::*;
     }
 
-    // Zależności wymagań funkcjonalnych w trzech kawałkach; wymaganie graniczne (WYM_F_11, WYM_F_17)
-    // powtarza się na sąsiednich diagramach i łączy je w jeden łańcuch.
+    // Zależności wymagań funkcjonalnych w trzech kawałkach; wymaganie graniczne (WYM_F_04, WYM_F_05,
+    // WYM_F_11) powtarza się na sąsiednich diagramach i łączy je w jeden łańcuch.
     view zaleznosciOdpowiadanie : GeneralView {
-        doc /* SysML 1.x: req. Od dostępu i winiety do niezmiennego zgłoszenia (WYM-F-01..11). */
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_01;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_02;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_03;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_04;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_05;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_06;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_07;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_08;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_09;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_10;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_11;
+        doc /* SysML 1.x: req. Od dostępu i winiety do zgłoszenia i szkicu (WYM-F-01..06). */
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_01;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_02;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_03;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_04;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_05;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_06;
     }
     view zaleznosciPrzeplyw : GeneralView {
-        doc /* SysML 1.x: req. Przejścia stanów, korekta, recenzja, decyzja (WYM-F-12..17, 21, 22; granica: 01 i 11). */
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_01;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_11;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_12;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_13;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_14;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_15;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_16;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_17;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_21;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_22;
+        doc /* SysML 1.x: req. Przejścia stanów, korekta, recenzja, decyzja (WYM-F-07..11; granica: 01, 04 i 05). */
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_01;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_04;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_05;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_07;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_08;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_09;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_10;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_11;
     }
     view zaleznosciBazaWiedzy : GeneralView {
-        doc /* SysML 1.x: req. Od decyzji do bazy wiedzy (WYM-F-18..20, 23..25; granica: 17). */
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_17;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_18;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_19;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_20;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_23;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_24;
-        expose WymaganiaElicytacji::ZaleznosciWymagan::lancuchFunkcjonalny::WYM_F_25;
+        doc /* SysML 1.x: req. Od decyzji do bazy wiedzy (WYM-F-12..15; granica: 11). */
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_11;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_12;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_13;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_14;
+        expose WymaganiaElicytacji::ZaleznosciWymagan::WYM_F_15;
     }
 
     // ---- 2. przypadki użycia (przegląd + po jednym diagramie na aktora głównego)
@@ -164,33 +155,35 @@ package WidokiElicytacji {
          * worker[1..*] i db. Szczegóły: strukturaApi, strukturaWorkera, połączenia: wnetrzeSystemu.
          */
         expose StrukturaElicytacji::Kontenery::*;
+        expose StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi;
+        expose StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker;
         filter @Kontener;
     }
     view strukturaApi : GeneralView {
         doc /* SysML 1.x: bdd. SerwerApi i jego moduły; Assignments zawiera StateMachine. */
-        expose StrukturaElicytacji::Kontenery::SerwerApi;
-        expose StrukturaElicytacji::ModulyApi::*;
+        expose StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi;
+        expose StrukturaElicytacji::Kontenery::WarstwaApi::*;
         expose StrukturaElicytacji::Wspolne::*;
         filter @ModulApi;
     }
     // strukturaApi w dwóch kawałkach (cały diagram jest za szeroki na stronę)
     view strukturaApiSesja : GeneralView {
         doc /* SysML 1.x: bdd. Moduły API sesji: assignments ze state_machine, proofread, reviews, compute. */
-        expose StrukturaElicytacji::Kontenery::SerwerApi;
-        expose StrukturaElicytacji::ModulyApi::*;
+        expose StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi;
+        expose StrukturaElicytacji::Kontenery::WarstwaApi::*;
         expose StrukturaElicytacji::Wspolne::*;
         filter @ModulApiSesji;
     }
     view strukturaApiZarzadzanie : GeneralView {
         doc /* SysML 1.x: bdd. Pozostałe moduły API: auth, users, vignettes, knowledge, home. */
-        expose StrukturaElicytacji::Kontenery::SerwerApi;
-        expose StrukturaElicytacji::ModulyApi::*;
+        expose StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi;
+        expose StrukturaElicytacji::Kontenery::WarstwaApi::*;
         filter @ModulApiZarzadzania;
     }
     view strukturaWorkera : GeneralView {
         doc /* SysML 1.x: bdd. Worker: kolejka, obsługa zadań (proofread, process, ingest, refit), kod wspólny z API. */
-        expose StrukturaElicytacji::Kontenery::Worker;
-        expose StrukturaElicytacji::Zadania::*;
+        expose StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker;
+        expose StrukturaElicytacji::Kontenery::WarstwaWorkera::*;
         expose StrukturaElicytacji::Wspolne::*;
         filter @ModulWorkera;
     }
@@ -274,8 +267,8 @@ package WidokiElicytacji {
          * baza wiedzy, ollama i languagetool - lokalne modele).
          */
         render asInterconnectionDiagram;
-        expose StrukturaElicytacji::Kontenery::SerwerApi;
-        expose StrukturaElicytacji::Kontenery::SerwerApi::**;
+        expose StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi;
+        expose StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi::**;
     }
     view wnetrzeWorkera : InterconnectionView {
         doc /*
@@ -283,8 +276,8 @@ package WidokiElicytacji {
          * z portami (sql, chips, ollama, languagetool).
          */
         render asInterconnectionDiagram;
-        expose StrukturaElicytacji::Kontenery::Worker;
-        expose StrukturaElicytacji::Kontenery::Worker::**;
+        expose StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker;
+        expose StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker::**;
     }
 
     // ---- 7. maszyna stanów

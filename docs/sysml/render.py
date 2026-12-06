@@ -34,8 +34,8 @@ DIAGRAMS = [
     ("06_wnetrze_systemu", "Wnętrze systemu (IBD)", "interconnection", "StrukturaElicytacji::Kontenery::SystemElicytacji", ["LR"]),
     ("07_model_danych", "Model danych (BDD)", "tree", "DaneElicytacji", ["LR"]),
     ("08a_struktura_systemu", "Struktura systemu (BDD)", "tree", "StrukturaElicytacji::Kontenery::SystemElicytacji", ["LR"]),
-    ("08b_struktura_api", "Struktura API (BDD)", "tree", "StrukturaElicytacji::Kontenery::SerwerApi", ["LR"]),
-    ("08c_struktura_workera", "Struktura workera (BDD)", "tree", "StrukturaElicytacji::Kontenery::Worker", ["LR"]),
+    ("08b_struktura_api", "Struktura API (BDD)", "tree", "StrukturaElicytacji::Kontenery::WarstwaApi::SerwerApi", ["LR"]),
+    ("08c_struktura_workera", "Struktura workera (BDD)", "tree", "StrukturaElicytacji::Kontenery::WarstwaWorkera::Worker", ["LR"]),
 ]
 
 

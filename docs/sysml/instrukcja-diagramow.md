@@ -45,16 +45,17 @@ SysML Views → `wymaganiaFunkcjonalne`, `wymaganiaNiefunkcjonalne` (stałe kolu
 
 Folder → SysML Views, układ **Connection**.
 
-| Rysunek | Widok | Pokazuje | Rozmiar |
-|---|---|---|---|
-| Wymagania 1/3 | `zaleznosciOdpowiadanie` | F-01..F-11: od dostępu do zgłoszenia | 530×950 |
-| Wymagania 2/3 | `zaleznosciPrzeplyw` | F-12..F-17, F-21, F-22 (granica: F-01, F-11) | 730×670 |
-| Wymagania 3/3 | `zaleznosciBazaWiedzy` | F-18, F-19, F-23..F-25 (granica: F-17) | 530×530 |
+| Rysunek | Widok | Pokazuje |
+|---|---|---|
+| Wymagania 1/3 | `zaleznosciOdpowiadanie` | F-01..F-06: od dostępu i winiety do zgłoszenia i szkicu |
+| Wymagania 2/3 | `zaleznosciPrzeplyw` | F-07..F-11 (granica: F-01, F-04, F-05) |
+| Wymagania 3/3 | `zaleznosciBazaWiedzy` | F-12..F-15 (granica: F-11) |
 
-Strzałka z napisem `subsetting` od B do A: **B zakłada A** (nie da się spełnić B bez A). Podpis do pracy:
-„Zależności wymagań funkcjonalnych; strzałka prowadzi do wymagania zakładanego (`:>`, odpowiednik
-«deriveReqt» z SysML 1.x)”. F-11 i F-17 powtarzają się, bo łączą trzy rysunki w jeden łańcuch:
-F-01 → F-02 → F-04 → F-06 → F-10 → F-09 → F-11 → F-14 → F-15 → F-16 → F-17 → F-18 → F-19.
+Strzałka od B do A: **B zakłada A** (nie da się spełnić B bez A). Wtyczka rysuje ją grotem
+specjalizacji, bo zapis to `:>`; nie znaczy to, że B jest rodzajem A ani że jest z A wyprowadzone.
+Podpis do pracy: „Zależności wymagań funkcjonalnych; strzałka prowadzi od wymagania do wymagania,
+którego spełnienie ono zakłada”. Wymagania graniczne powtarzają się na sąsiednich rysunkach i łączą
+je w jeden łańcuch: F-01 → F-02 → F-04 → F-05 → F-09 → F-10 → F-11 → F-12 → F-13 / F-14 / F-15.
 
 Zależności zapisuje pakiet `ZaleznosciWymagan` w `02_Wymagania.sysml`. Dodanie zależności: dopisz
 ` :> WYM_F_xx` w wierszu wymagania (każda osobno, `:> A :> B`, nie po przecinku).

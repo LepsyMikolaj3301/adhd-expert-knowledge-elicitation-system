@@ -307,7 +307,7 @@ package KontekstElicytacji {
             }
 
             use case def UsunDaneEksperta {
-                doc /* WYM-N-10. Szerzej niż ZarzadzajBazaWiedzy: także zgłoszenia i konto. Zaimplementowane dla całego eksperta (`erase-expert`); jedna jednostka i jedno zgłoszenie jeszcze nie. */
+                doc /* WYM-N-04. Szerzej niż ZarzadzajBazaWiedzy: także zgłoszenia i konto. Zaimplementowane dla całego eksperta (`erase-expert`); jedna jednostka i jedno zgłoszenie jeszcze nie. */
                 @Planowane;
                 subject system : SystemElicytacji;
                 actor inzynierWiedzy : InzynierWiedzy;

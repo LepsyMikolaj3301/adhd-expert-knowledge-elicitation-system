@@ -32,7 +32,7 @@ Wartości docelowe wymagań (atrybuty bez wartości) i elementy `@Propozycja` s�
 | `06_Dane.sysml` | `DaneElicytacji` | klasy ORM (`Vignette`, `Assignment`, `KnowledgeUnit`…), ich powiązania (`schematApp`: klucze obce) i wyliczenia z kodu (`State`, `Action`, `Actor`, `JobKind`, `JobStatus`, `VignetteStatus`, `UnitStatus`) |
 | `07_Stany.sysml` | `StanyElicytacji` | sygnały przepływu (`Sygnaly`), `ZakolejkujZadanie`, `ZglosWynikZadania`; `cyklZyciaPrzydzialu` |
 | `07_StanyZadania.sysml` | `StanyZadania` | `cyklZyciaZadania` (osobny plik, bo widok State rysuje wszystkie maszyny z wczytanych plików) |
-| `08_Struktura.sysml` | `StrukturaElicytacji` | podpakiety jak w kodzie: `Kontenery` (`SystemElicytacji`, `Frontend`, `SerwerApi`, `Worker`, `BazaDanychAplikacji`; IBD systemu z przepływami), `ModulyApi` (moduły API), `Zadania` (kolejka i zadania workera), `Wspolne` (`StateMachine`, `Compute`), `Porty` (komunikaty i porty) |
+| `08_Struktura.sysml` | `StrukturaElicytacji` | podpakiety jak w kodzie: `Kontenery` (`SystemElicytacji`, `Frontend`, `BazaDanychAplikacji`; IBD systemu z przepływami; podpakiety `WarstwaApi`: `SerwerApi` i moduły API, `WarstwaWorkera`: `Worker`, kolejka i zadania), `Wspolne` (`StateMachine`, `Compute`), `Porty` (komunikaty i porty) |
 | `09_Widoki.sysml` | `WidokiElicytacji` | 24 widoki (diagramy) pod pracę inżynierską i wizualizator VS Code; `view def CaseView` dla diagramu przypadków użycia |
 
 Zależności między pakietami (importy) idą w jedną stronę, bez cykli:
@@ -148,7 +148,7 @@ Najważniejsze decyzje w modelu:
 | recenzja koleżeńska | `peer_review` (`ReviewParticipant`, `AnswerComment`, `AnswerVote`) |
 | decyzja | `AnswerDecision` (`approve` / `reject` / `request_changes`) |
 | rekord ustaleń, jednostka wiedzy | `AnswerFindings`, `KnowledgeUnit` (`fragment`, `case`) |
-| rewizja wiedzy | `Action::revise`, `Action::discard_revision` (przejścia t20–t22), `Assignment.ingested_round`, `UnitStatus::superseded` z `superseded_by` |
+| rewizja wiedzy | `Action::revise`, `Action::discard_revision` (przejścia t20, t21_22), `Assignment.ingested_round`, `UnitStatus::superseded` z `superseded_by` |
 | przetwarzanie, ingestia | zadania `process`, `ingest` |
 | zadanie w tle | `Job`, `JobKind`, `JobStatus` |
 | bramka mocy | `compute.py`, `REQUIRE_COMPUTE`, `503 compute_unavailable` |
@@ -189,17 +189,15 @@ Stany zadania (`JobStatus::`): `oczekujace` = `queued`, `wykonywane` = `running`
 
 ## Do uzupełnienia
 
-- `WYM-N-15 dostepnoscInterfejsu`: `poziomWcag` (np. "2.1 AA").
+- `WYM-N-12 dostepnoscInterfejsu`: `poziomWcag` (np. "2.1 AA").
 - `Compute.REQUIRE_COMPUTE`: bez wartości, bo zależy od środowiska (produkcja true, dev i testy false).
-- Bez `satisfy`: `WYM-N-11 dostepnosc` (0,99), `WYM-N-13 jakoscWyszukiwania` (progi z testu regresji),
-  `WYM-N-15`.
-- `WYM-N-01 modeleLokalne`, `WYM-N-21 anonimowaWinieta` (@Propozycja): potwierdzić.
-- `WYM-N-10 usuwanieDanychRodo` (@Planowane): element spełniający po implementacji.
+- Bez `satisfy`: `WYM-N-09 dostepnosc` (0,99), `WYM-N-11 jakoscWyszukiwania` (progi z testu regresji),
+  `WYM-N-12`.
+- `WYM-N-01 modeleLokalne`, `WYM-N-05 anonimowaWinieta` (@Propozycja): potwierdzić.
+- `WYM-N-04 usuwanieDanychRodo` (@Planowane): element spełniający po implementacji.
 - `RagKliniki` i część procesu `wykorzystanieWKlinice` (@Propozycja): to nie jest część systemu.
-- `WYM-F-17 administratorDecyduje` doprecyzowują też `SkomentujOdpowiedz` i `ZaglosujNaOdpowiedz`;
+- `WYM-F-11 administratorDecyduje` doprecyzowują też `SkomentujOdpowiedz` i `ZaglosujNaOdpowiedz`;
   do decyzji: osobne wymaganie „recenzenci komentują i głosują”.
-- `WYM-F-20 aktualizacjaWiedzy` (rewizja wiedzy w bazie) zajęło dawny wolny numer.
-- Numery `WYM-N-08`, `WYM-N-09`, `WYM-N-14` i `WYM-N-20` są wolne (usunięte wymagania); numerów nie przesuwano.
 
 ## Rozbieżności kod ↔ dokumentacja
 

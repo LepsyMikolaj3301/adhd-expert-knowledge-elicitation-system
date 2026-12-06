@@ -3,13 +3,16 @@ package StanyElicytacji {
      * Maszyny stanów (State Transition View). Nazwy stanów i sygnałów są po polsku;
      * odpowiednik w kodzie (State::*, Action::*) jest w `doc` stanu i sygnału, tabela w README.
      *   cyklZyciaPrzydzialu - cykl życia przydziału, 1:1 z TRANSITIONS w
-     *                         backend/app/assignments/state_machine.py (22 przejścia tNN_<sygnał>,
-     *                         w kolejności z kodu; strażnik = aktor uprawniony do akcji)
+     *                         backend/app/assignments/state_machine.py (22 reguły jako 20 przejść
+     *                         tNN_<sygnał> w kolejności z kodu; t07_09 i t21_22 wychodzą ze stanu
+     *                         złożonego redakcja; aktor jest stały dla sygnału, strażnik
+     *                         tylko dla rewizji i ponowienia)
      * Cykl życia zadania w kolejce: 07_StanyZadania. Maszyny są użyciami (`state`, nie `state def`),
      * bo tylko wtedy widok State wtyczki nie miesza przejść różnych maszyn. Stany końcowe nie mają
      * przejść wyjściowych (wtyczka rysowałaby `done` jako zwykły stan).
-     * Sygnał przepływu niesie aktora (`'actor'`), strażnik sprawdza go jak check_transition().
-     * Prefiks tNN_ w nazwach przejść odróżnia powtórzone akcje (anuluj z czterech stanów).
+     * Sygnał przepływu ma stałego aktora (`'actor'`, jak reguły TRANSITIONS), więc strażniki przejść
+     * nie sprawdzają aktora.
+     * Prefiks tNN_ w nazwach przejść odróżnia powtórzone akcje (anuluj z trzech stanów).
      * Obie maszyny łączą się w dwie strony: wejście przydziału w stan zadania tworzy Job
      * (ZakolejkujZadanie, JOB_ON_ENTRY), a koniec zadania wysyła do przydziału sygnał powodzenia albo
      * błędu (ZglosWynikZadania, SUCCESS_ACTION / FAILURE_ACTION w worker.py).
@@ -21,29 +24,36 @@ package StanyElicytacji {
 
     // =================================================================== signals
     package Sygnaly {
-        doc /* Jeden sygnał na akcję przepływu; `'actor'` = kto ją wykonuje. */
+        doc /*
+         * Jeden sygnał na akcję przepływu; `'actor'` = kto ją wykonuje. W TRANSITIONS każda akcja ma
+         * jednego uprawnionego aktora, więc aktor jest stały dla sygnału (SygnalAutora, SygnalAdmina,
+         * SygnalSystemu); check_transition() odrzuca innego aktora (403).
+         */
 
         item def SygnalPrzeplywu {
             attribute 'actor' : Actor;
         }
-        item def Rozpocznij :> SygnalPrzeplywu { doc /* Action::start */ }
-        item def Anuluj :> SygnalPrzeplywu { doc /* Action::cancel */ }
-        item def Zglos :> SygnalPrzeplywu { doc /* Action::submit */ }
-        item def Skorygowano :> SygnalPrzeplywu { doc /* Action::proofread_succeeded */ }
-        item def BladKorekty :> SygnalPrzeplywu { doc /* Action::proofread_failed */ }
-        item def DoRecenzji :> SygnalPrzeplywu { doc /* Action::submit_for_review */ }
-        item def Przetworzono :> SygnalPrzeplywu { doc /* Action::processing_succeeded */ }
-        item def BladPrzetwarzania :> SygnalPrzeplywu { doc /* Action::processing_failed */ }
-        item def PonowKorekte :> SygnalPrzeplywu { doc /* Action::retry_proofread */ }
-        item def PonowPrzetwarzanie :> SygnalPrzeplywu { doc /* Action::retry_processing */ }
-        item def PonowIngestie :> SygnalPrzeplywu { doc /* Action::retry_ingestion */ }
-        item def Zatwierdz :> SygnalPrzeplywu { doc /* Action::approve_answers */ }
-        item def DoPoprawy :> SygnalPrzeplywu { doc /* Action::request_changes */ }
-        item def Odrzuc :> SygnalPrzeplywu { doc /* Action::reject_all_answers */ }
-        item def Wgrano :> SygnalPrzeplywu { doc /* Action::ingestion_succeeded */ }
-        item def BladIngestii :> SygnalPrzeplywu { doc /* Action::ingestion_failed */ }
-        item def Rewizja :> SygnalPrzeplywu { doc /* Action::revise */ }
-        item def OdrzucRewizje :> SygnalPrzeplywu { doc /* Action::discard_revision */ }
+        item def SygnalAutora :> SygnalPrzeplywu { attribute :>> 'actor' = Actor::assignee; }
+        item def SygnalAdmina :> SygnalPrzeplywu { attribute :>> 'actor' = Actor::admin; }
+        item def SygnalSystemu :> SygnalPrzeplywu { attribute :>> 'actor' = Actor::system; }
+        item def Rozpocznij :> SygnalAutora { doc /* Action::start */ }
+        item def Anuluj :> SygnalAdmina { doc /* Action::cancel */ }
+        item def Zglos :> SygnalAutora { doc /* Action::submit */ }
+        item def Skorygowano :> SygnalSystemu { doc /* Action::proofread_succeeded */ }
+        item def BladKorekty :> SygnalSystemu { doc /* Action::proofread_failed */ }
+        item def DoRecenzji :> SygnalAutora { doc /* Action::submit_for_review */ }
+        item def Przetworzono :> SygnalSystemu { doc /* Action::processing_succeeded */ }
+        item def BladPrzetwarzania :> SygnalSystemu { doc /* Action::processing_failed */ }
+        item def PonowKorekte :> SygnalAdmina { doc /* Action::retry_proofread */ }
+        item def PonowPrzetwarzanie :> SygnalAdmina { doc /* Action::retry_processing */ }
+        item def PonowIngestie :> SygnalAdmina { doc /* Action::retry_ingestion */ }
+        item def Zatwierdz :> SygnalAdmina { doc /* Action::approve_answers */ }
+        item def DoPoprawy :> SygnalAdmina { doc /* Action::request_changes */ }
+        item def Odrzuc :> SygnalAdmina { doc /* Action::reject_all_answers */ }
+        item def Wgrano :> SygnalSystemu { doc /* Action::ingestion_succeeded */ }
+        item def BladIngestii :> SygnalSystemu { doc /* Action::ingestion_failed */ }
+        item def Rewizja :> SygnalAdmina { doc /* Action::revise */ }
+        item def OdrzucRewizje :> SygnalAdmina { doc /* Action::discard_revision */ }
 
         // zadania
         item def Pobranie {
@@ -94,13 +104,13 @@ package StanyElicytacji {
             else done;   // refit
 
         // SUCCESS_ACTION
-        action wyslijSkorygowano send Skorygowano(Actor::system) to cel;
-        action wyslijPrzetworzono send Przetworzono(Actor::system) to cel;
-        action wyslijWgrano send Wgrano(Actor::system) to cel;
+        action wyslijSkorygowano send Skorygowano() to cel;
+        action wyslijPrzetworzono send Przetworzono() to cel;
+        action wyslijWgrano send Wgrano() to cel;
         // FAILURE_ACTION
-        action wyslijBladKorekty send BladKorekty(Actor::system) to cel;
-        action wyslijBladPrzetwarzania send BladPrzetwarzania(Actor::system) to cel;
-        action wyslijBladIngestii send BladIngestii(Actor::system) to cel;
+        action wyslijBladKorekty send BladKorekty() to cel;
+        action wyslijBladPrzetwarzania send BladPrzetwarzania() to cel;
+        action wyslijBladIngestii send BladIngestii() to cel;
     }
 
     // =================================================================== assignment
@@ -117,8 +127,11 @@ package StanyElicytacji {
          * (cyklZyciaZadania).
          * Rewizja (t20) cofa przydział z bazy wiedzy do sprawdzania korekty w nowej rundzie; do
          * ingestii nowej rundy baza zawiera poprzednią. W trakcie rewizji anulowanie i odrzucenie
-         * wszystkich odpowiedzi kończą się odrzuceniem rewizji (t21, t22; revision.cancel() i
-         * submit_decisions()), stąd strażnik `not wRewizji` na t07, t09 i t11.
+         * wszystkich odpowiedzi kończą się odrzuceniem rewizji (t21_22; revision.cancel() i
+         * submit_decisions()), stąd strażnik `not wRewizji` na t07_09 i t11.
+         * Stan złożony redakcja grupuje sprawdzanieKorekty i recenzję: oba mają te same wyjścia
+         * anuluj (t07_09) i odrzuć rewizję (t21_22), więc te dwie pary reguł z kodu to po jednym
+         * przejściu ze stanu redakcja.
          */
         @OdwolanieDoKodu { sciezka = "backend/app/assignments/state_machine.py"; }
 
@@ -139,14 +152,17 @@ package StanyElicytacji {
             doc /* State::proofreading */
             entry action zakolejkuj : ZakolejkujZadanie { in rodzaj = JobKind::proofread; }
         }
-        state sprawdzanieKorekty {
-            doc /*
-             * State::proofread_check. Autor sprawdza korektę i powiązania; wraca tu po sygnale
-             * DoPoprawy (nowa runda przed ingestią) albo Rewizja (nowa runda po ingestii).
-             */
-        }
-        state recenzja {
-            doc /* State::peer_review. Komentarze i głosy recenzentów; decyduje inżynier wiedzy (admin). */
+        state redakcja {
+            doc /* Sprawdzanie korekty i recenzja: przydział u autora albo u recenzentów (bez stanu w kodzie). */
+            state sprawdzanieKorekty {
+                doc /*
+                 * State::proofread_check. Autor sprawdza korektę i powiązania; wraca tu po sygnale
+                 * DoPoprawy (nowa runda przed ingestią) albo Rewizja (nowa runda po ingestii).
+                 */
+            }
+            state recenzja {
+                doc /* State::peer_review. Komentarze i głosy recenzentów; decyduje inżynier wiedzy (admin). */
+            }
         }
         state przetwarzanie {
             doc /* State::processing */
@@ -166,115 +182,106 @@ package StanyElicytacji {
 
         // stany końcowe (TERMINAL_STATES): odrzucony, anulowany - bez przejść wyjściowych
 
-        // ---------------------------------------------------- TRANSITIONS (22)
+        // ---------------------------------------------------- TRANSITIONS (22 reguły, 20 przejść)
         transition t01_rozpocznij
             first przydzielony
-            accept s : Rozpocznij if s.'actor' == Actor::assignee
+            accept Rozpocznij
             then odpowiadanie;
 
         transition t02_anuluj
             first przydzielony
-            accept s : Anuluj if s.'actor' == Actor::admin
+            accept Anuluj
             then anulowany;
 
         transition t03_anuluj
             first odpowiadanie
-            accept s : Anuluj if s.'actor' == Actor::admin
+            accept Anuluj
             then anulowany;
 
         transition t04_zglos
             first odpowiadanie
-            accept s : Zglos if s.'actor' == Actor::assignee
+            accept Zglos
             then korekta;
 
         transition t05_skorygowano
             first korekta
-            accept s : Skorygowano if s.'actor' == Actor::system
-            then sprawdzanieKorekty;
+            accept Skorygowano
+            then redakcja::sprawdzanieKorekty;
 
         transition t06_bladKorekty
             first korekta
-            accept s : BladKorekty if s.'actor' == Actor::system
+            accept BladKorekty
             then bladPrzetwarzania;
 
-        transition t07_anuluj
-            first sprawdzanieKorekty
-            accept s : Anuluj if s.'actor' == Actor::admin and not wRewizji
+        transition t07_09_anuluj
+            first redakcja
+            accept Anuluj if not wRewizji
             then anulowany;
 
         transition t08_doRecenzji
-            first sprawdzanieKorekty
-            accept s : DoRecenzji if s.'actor' == Actor::assignee
-            then recenzja;
-
-        transition t09_anuluj
-            first recenzja
-            accept s : Anuluj if s.'actor' == Actor::admin and not wRewizji
-            then anulowany;
+            first redakcja::sprawdzanieKorekty
+            accept DoRecenzji
+            then redakcja::recenzja;
 
         transition t10_zatwierdz
-            first recenzja
-            accept s : Zatwierdz if s.'actor' == Actor::admin
+            first redakcja::recenzja
+            accept Zatwierdz
             then przetwarzanie;
 
         transition t11_odrzuc
-            first recenzja
-            accept s : Odrzuc if s.'actor' == Actor::admin and not wRewizji
+            first redakcja::recenzja
+            accept Odrzuc if not wRewizji
             then odrzucony;
 
         transition t12_doPoprawy
-            first recenzja
-            accept s : DoPoprawy if s.'actor' == Actor::admin
-            then sprawdzanieKorekty;
+            first redakcja::recenzja
+            accept DoPoprawy
+            then redakcja::sprawdzanieKorekty;
 
         transition t13_przetworzono
             first przetwarzanie
-            accept s : Przetworzono if s.'actor' == Actor::system
+            accept Przetworzono
             then ingestia;
 
         transition t14_bladPrzetwarzania
             first przetwarzanie
-            accept s : BladPrzetwarzania if s.'actor' == Actor::system
+            accept BladPrzetwarzania
             then bladPrzetwarzania;
 
         transition t15_ponowKorekte
             first bladPrzetwarzania
-            accept s : PonowKorekte if s.'actor' == Actor::admin and ostatniNieudanyRodzaj == JobKind::proofread
+            accept PonowKorekte if ostatniNieudanyRodzaj == JobKind::proofread
             then korekta;
 
         transition t16_ponowPrzetwarzanie
             first bladPrzetwarzania
-            accept s : PonowPrzetwarzanie if s.'actor' == Actor::admin and ostatniNieudanyRodzaj == JobKind::process
+            accept PonowPrzetwarzanie if ostatniNieudanyRodzaj == JobKind::process
             then przetwarzanie;
 
         transition t17_wgrano
             first ingestia
-            accept s : Wgrano if s.'actor' == Actor::system
+            accept Wgrano
             then wBazieWiedzy;
 
         transition t18_bladIngestii
             first ingestia
-            accept s : BladIngestii if s.'actor' == Actor::system
+            accept BladIngestii
             then bladIngestii;
 
         transition t19_ponowIngestie
             first bladIngestii
-            accept s : PonowIngestie if s.'actor' == Actor::admin
+            accept PonowIngestie
             then ingestia;
 
         transition t20_rewizja
             first wBazieWiedzy
-            accept s : Rewizja if s.'actor' == Actor::admin
-            then sprawdzanieKorekty;
+            accept Rewizja
+            then redakcja::sprawdzanieKorekty;
 
-        transition t21_odrzucRewizje
-            first sprawdzanieKorekty
-            accept s : OdrzucRewizje if s.'actor' == Actor::admin and wRewizji
+        transition t21_22_odrzucRewizje
+            first redakcja
+            accept OdrzucRewizje if wRewizji
             then wBazieWiedzy;
 
-        transition t22_odrzucRewizje
-            first recenzja
-            accept s : OdrzucRewizje if s.'actor' == Actor::admin and wRewizji
-            then wBazieWiedzy;
     }
 }

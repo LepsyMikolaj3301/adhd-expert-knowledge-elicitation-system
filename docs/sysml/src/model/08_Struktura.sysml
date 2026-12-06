@@ -74,8 +74,6 @@ package StrukturaElicytacji {
 
     private import Porty::*;
     private import Wspolne::*;
-    private import ModulyApi::*;
-    private import Zadania::*;
 
     // =================================================================== shared code (API + worker)
     package Wspolne {
@@ -114,157 +112,12 @@ package StrukturaElicytacji {
         }
     }
 
-    // =================================================================== API modules
-    package ModulyApi {
-        doc /* Moduły backendu API (backend/app/<moduł>): router + service + models + schemas. */
-
-        #ModulApi #ModulApiZarzadzania part def Auth {
-            doc /* Logowanie, sesje (session_ttl_hours), zaproszenia, blokada konta; require_role w każdym routerze. */
-            @OdwolanieDoKodu { sciezka = "backend/app/auth/service.py"; }
-            attribute MAX_FAILED_LOGINS : Integer = 5;
-            attribute LOCKOUT : DurationValue = 15 [min];
-            attribute INVITE_TTL : DurationValue = 7 [d];
-            attribute session_ttl_hours : DurationValue = 12 [h];   // settings.session_ttl_hours
-        }
-
-        #ModulApi #ModulApiZarzadzania part def Users {
-            doc /* Eksperci i zaproszenia (inżynier wiedzy). */
-            @OdwolanieDoKodu { sciezka = "backend/app/users"; }
-        }
-
-        #ModulApi #ModulApiZarzadzania part def Home {
-            doc /* Strona startowa użytkownika: GET /me/home (zadania i aktywność), POST /me/activity/seen. */
-            @OdwolanieDoKodu { sciezka = "backend/app/home"; }
-        }
-
-        #ModulApi #ModulApiZarzadzania part def Vignettes {
-            doc /*
-             * Winiety (draft -> published -> retired), kody nadawane kolejno z sekwencji, kopia jako
-             * nowa winieta (duplicate); pytania Q1-Q6; pole design nie trafia do ekspertów.
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/vignettes"; }
-        }
-
-        #ModulApi #ModulApiSesji part def Assignments {
-            doc /*
-             * Przydziały, szkice (draft z numerem wersji), zgłoszenia (answers.py: check_draft,
-             * clean_submission), widoki z allowed_actions, start, cancel, retry, revise i
-             * discard-revision (rewizja wiedzy w bazie, knowledge/revision.py). Każda akcja przepływu
-             * przechodzi przez state_machine.transition().
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/assignments"; }
-            #ModulApi #ModulApiSesji part state_machine : StateMachine;
-        }
-
-        #ModulApi #ModulApiSesji part def Proofread {
-            doc /*
-             * Sprawdzenie korekty przez autora (stan proofread_check): GET/PUT .../proofread, relink()
-             * bez modelu, flagi liczone od nowa, 409 proofread_conflict; submit-for-review wymaga
-             * powiązania każdej linii. Sam potok korekty wykonuje worker (ProofreadJob).
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/proofread/service.py"; }
-        }
-
-        #ModulApi #ModulApiSesji part def Reviews {
-            doc /*
-             * Otwarta recenzja: dostęp (access.py), review/open (ReviewParticipant), komentarze, głosy,
-             * answer-decisions: request_changes -> nowa runda (proofread_check); approve -> approve_answers;
-             * brak zatwierdzonych odpowiedzi -> reject_all_answers.
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/reviews"; }
-        }
-
-        #ModulApi #ModulApiZarzadzania part def Knowledge {
-            doc /*
-             * Podgląd bazy wiedzy dla inżyniera wiedzy: lista i wyszukiwanie jednostek (retrievery
-             * expert-knowledge-rag, osadzenie zapytania bge-m3), usuwanie jednostki albo wiedzy
-             * eksperta (removal.py) i zadanie refit.
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/knowledge/router.py"; }
-            port ollama : ~PortOllama;
-            port chips : ~PortSql;
-        }
-    }
-
-    // =================================================================== worker parts
-    package Zadania {
-        doc /* Kolejka zadań i zadania wykonywane przez workera (backend/app/jobs, potoki modułów). */
-
-        #ModulWorkera part def JobQueue {
-            doc /*
-             * next_job(kinds): najstarsze zadanie queued albo running z wygasłą dzierżawą (padnięty
-             * worker), tylko z gotowych rodzajów, FOR UPDATE SKIP LOCKED - wiele workerów nie pobierze
-             * tego samego zadania. Indeks uq_jobs_active: najwyżej jedno żywe zadanie danego rodzaju
-             * na przydział. last_error zapisuje tylko nazwę klasy wyjątku.
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/queue.py"; }
-            attribute MAX_ATTEMPTS : Integer = 3;
-            attribute LEASE : DurationValue = 5 [min];
-        }
-
-        #ModulWorkera part def JobHandlers {
-            doc /*
-             * handlers.py: PREPARE[kind] - wolna część (modele), bez transakcji i blokady;
-             * HANDLERS[kind] - zapis wyniku pod blokadą wiersza przydziału, w tej samej transakcji
-             * co przejście stanu; CORPUS_HANDLERS - zadania bez przydziału (refit).
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/handlers.py"; }
-            #ModulWorkera part proofread : ProofreadJob;
-            #ModulWorkera part process : ProcessJob;
-            #ModulWorkera part ingest : IngestJob;
-            #ModulWorkera part refit : RefitJob;
-        }
-
-        #ModulWorkera part def ProofreadJob {
-            doc /*
-             * Zadanie proofread (stan proofreading). PREPARE (bez transakcji i blokady): dla każdej
-             * odpowiedzi śmieci -> LanguageTool -> redakcja LLM (Answer_enhance.v1, ENHANCE_MODEL;
-             * pusty = wyłączona) -> LanguageTool ponownie -> jedno zdanie na linię; potem wiązanie
-             * linii z cytatami: warstwa 1 chip [n], warstwa 2 cytowane słowa, warstwa 3 klasyfikator
-             * LLM (Expert_sentence_targets.v1, num_ctx 8192); flagi findings.check().
-             * HANDLERS (pod blokadą przydziału): ProofreadRound + AnswerRevision.
-             * Bez REQUIRE_COMPUTE niedostępna usługa jest pomijana ("unavailable"); z REQUIRE_COMPUTE
-             * zadanie kończy się błędem i czeka na komputer z modelami.
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/proofread/pipeline.py"; }
-            port ollama : ~PortOllama;
-            port languagetool : ~PortLanguageTool;
-        }
-
-        #ModulWorkera part def ProcessJob {
-            doc /*
-             * Zadanie process (stan processing), bez PREPARE i bez modeli: odpowiedzi zatwierdzone
-             * w bieżącej rundzie, z liniami powiązanymi przez autora -> AnswerFindings ->
-             * build_units(): jednostka `fragment` na każde podświetlenie ze zdaniami i jedna `case`
-             * -> KnowledgeUnit (approved). Brak ustaleń lub jednostek -> błąd trwały (NoFindings, NoUnits).
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/handlers.py"; }
-        }
-
-        #ModulWorkera part def IngestJob {
-            doc /*
-             * Zadanie ingest (stan ingesting). PREPARE: ingest.load (odmowy: NoUnits,
-             * UnitsNotEmbeddable, NoFindings) i osadzenie bge-m3 w jednym wywołaniu: I1 tekst jednostki,
-             * I2 słowa pacjenta cytatów. HANDLERS (pod blokadą przydziału,
-             * w transakcji przejścia): pg_advisory_xact_lock (jedna ingestia naraz), zastąpienie wierszy
-             * sesji w chips, przeliczenie BM25 (refresh_sparse) dla całego schematu, jednostki -> ingested;
-             * w rewizji jednostki poprzedniej rundy -> superseded (superseded_by).
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/knowledge/ingest.py"; }
-            port ollama : ~PortOllama;
-            port chips : ~PortSql;
-        }
-
-        #ModulWorkera part def RefitJob {
-            doc /* Zadanie refit (CORPUS_HANDLERS, bez przydziału): po usunięciu wiedzy przelicza BM25 całej bazy wiedzy. */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/handlers.py"; }
-            port chips : ~PortSql;
-        }
-    }
-
     // =================================================================== containers + system of interest
     package Kontenery {
         doc /* Kontenery wdrożeniowe (frontend, API, worker, baza) i system jako całość (granica systemu). */
+
+        private import WarstwaApi::*;
+        private import WarstwaWorkera::*;
 
         #Kontener part def SystemElicytacji {
             doc /*
@@ -338,101 +191,7 @@ package StrukturaElicytacji {
             port klientApi : ~PortHttp;
         }
 
-        #Kontener #ModulApi #ModulApiSesji #ModulApiZarzadzania part def SerwerApi {
-            doc /* FastAPI (uvicorn), prefiks /api/v1, kontrola zdrowia /api/v1/health. Moduł = router + service + models + schemas. */
-            @OdwolanieDoKodu { sciezka = "backend/app/main.py"; }
 
-            port http : PortHttp;
-            port sql : ~PortSql;
-            port chips : ~PortSql;
-            port ollama : ~PortOllama;
-            port languagetool : ~PortLanguageTool;
-
-            #ModulApi #ModulApiZarzadzania part auth : Auth;
-            #ModulApi #ModulApiZarzadzania part users : Users;
-            #ModulApi #ModulApiZarzadzania part vignettes : Vignettes;
-            #ModulApi #ModulApiSesji part assignments : Assignments;
-            #ModulApi #ModulApiSesji part proofread : Proofread;
-            #ModulApi #ModulApiSesji part reviews : Reviews;
-            #ModulApi #ModulApiZarzadzania part knowledge : Knowledge;
-            #ModulApi #ModulApiZarzadzania part home : Home;
-            #ModulApi #ModulApiSesji part compute : Compute;      // watch() startuje z aplikacją
-
-            // schemat app: każdy moduł czyta i zapisuje przez jedno połączenie z bazą (port sql)
-            connect auth to sql;
-            connect users to sql;
-            connect vignettes to sql;
-            connect assignments to sql;
-            connect assignments.state_machine to sql;
-            connect proofread to sql;
-            connect reviews to sql;
-            connect knowledge to sql;    // także enqueue_refit (tabela jobs)
-            connect home to sql;
-
-            connect knowledge.ollama to ollama;
-            connect knowledge.chips to chips;
-            connect compute.ollama to ollama;
-            connect compute.languagetool to languagetool;
-
-            // wywołania między modułami (importy w service.py i router.py; najważniejsze)
-            connection decyzjeRecenzji connect reviews to assignments.state_machine;       // transition()
-            connection oddanieDoRecenzji connect proofread to assignments.state_machine;   // transition()
-            connection require_compute connect assignments to compute;                     // state_machine.py
-            connection przydzielanaWinieta connect assignments to vignettes;               // get_vignette()
-            connection dostepRecenzenta connect assignments to reviews;                    // access.may_review(), has_opened()
-            connection tekstPoKorekcie connect reviews to proofread;
-            connection zadaniaRecenzenta connect home to reviews;
-            connection issue_invite connect users to auth;
-            connection kodWiniety connect knowledge to vignettes;                          // get_vignette()
-            connection rewizjaWiedzy connect knowledge to assignments.state_machine;       // revision.py: transition()
-        }
-
-        #Kontener #ModulWorkera part def Worker {
-            doc /*
-             * python -m app.jobs.worker; można uruchomić wiele instancji. main() woła run_once() w pętli
-             * (POLL_SECONDS przerwy, gdy nie ma pracy). run_once: ready_kinds() -> next_job() (running,
-             * attempts + 1, dzierżawa) -> PREPARE z odnawianiem dzierżawy (_heartbeat) -> lock_assignment
-             * i sprawdzenie, że dzierżawa nadal jest tego workera -> HANDLERS -> done ->
-             * transition(*_succeeded, system). Błędy: cyklZyciaZadania. _alive() dotyka ALIVE_FILE co
-             * ALIVE_SECONDS (healthcheck kontenera).
-             */
-            @OdwolanieDoKodu { sciezka = "backend/app/jobs/worker.py"; }
-            attribute POLL_SECONDS : Real = 2.0;
-            attribute ALIVE_SECONDS : Real = 10.0;
-            attribute ALIVE_FILE : String = "/tmp/worker-alive";
-
-            port sql : ~PortSql;
-            port chips : ~PortSql;
-            port ollama : ~PortOllama;
-            port languagetool : ~PortLanguageTool;
-
-            #ModulWorkera part queue : JobQueue;
-            #ModulWorkera part handlers : JobHandlers;
-            #ModulWorkera part state_machine : StateMachine;   // ten sam kod co w API, aktor system
-            #ModulWorkera part compute : Compute;
-
-            exhibit cyklZyciaZadania;
-
-            // schemat app: kolejka, zapis wyników i przejścia stanu przez port sql
-            connect queue to sql;
-            connect handlers to sql;
-            connect state_machine to sql;
-
-            connect handlers.proofread.ollama to ollama;
-            connect handlers.proofread.languagetool to languagetool;
-            connect handlers.ingest.ollama to ollama;
-            connect handlers.ingest.chips to chips;
-            connect handlers.refit.chips to chips;
-            connect compute.ollama to ollama;
-            connect compute.languagetool to languagetool;
-
-            // jedna iteracja run_once()
-            connection ready_kinds connect compute to queue;                 // tylko rodzaje z gotową maszyną
-            connection wykonanieZadania connect queue to handlers;           // PREPARE, HANDLERS
-            connection sukces connect handlers to state_machine;             // transition(SUCCESS_ACTION, system)
-            connection porazka connect queue to state_machine;               // _fail(): transition(FAILURE_ACTION, system)
-            connection is_down_for connect handlers to compute;              // błąd przy braku mocy nie zużywa próby
-        }
 
         #Kontener part def BazaDanychAplikacji {
             doc /*
@@ -456,5 +215,250 @@ package StrukturaElicytacji {
             connect sql to jobs;
             connect sql to tabelePrzeplywu;
         }
+
+        // ---------------------------------------------------- warstwa serwerowa: SerwerApi i definicje jego modułów
+        package WarstwaApi {
+            doc /* SerwerApi i moduły backendu API (backend/app/<moduł>): router + service + models + schemas. */
+
+            #Kontener #ModulApi #ModulApiSesji #ModulApiZarzadzania part def SerwerApi {
+                doc /* FastAPI (uvicorn), prefiks /api/v1, kontrola zdrowia /api/v1/health. Moduł = router + service + models + schemas. */
+                @OdwolanieDoKodu { sciezka = "backend/app/main.py"; }
+
+                port http : PortHttp;
+                port sql : ~PortSql;
+                port chips : ~PortSql;
+                port ollama : ~PortOllama;
+                port languagetool : ~PortLanguageTool;
+
+                #ModulApi #ModulApiZarzadzania part auth : Auth;
+                #ModulApi #ModulApiZarzadzania part users : Users;
+                #ModulApi #ModulApiZarzadzania part vignettes : Vignettes;
+                #ModulApi #ModulApiSesji part assignments : Assignments;
+                #ModulApi #ModulApiSesji part proofread : Proofread;
+                #ModulApi #ModulApiSesji part reviews : Reviews;
+                #ModulApi #ModulApiZarzadzania part knowledge : Knowledge;
+                #ModulApi #ModulApiZarzadzania part home : Home;
+                #ModulApi #ModulApiSesji part compute : Compute;      // watch() startuje z aplikacją
+
+                // schemat app: każdy moduł czyta i zapisuje przez jedno połączenie z bazą (port sql)
+                connect auth to sql;
+                connect users to sql;
+                connect vignettes to sql;
+                connect assignments to sql;
+                connect proofread to sql;
+                connect reviews to sql;
+                connect knowledge to sql;    // także enqueue_refit (tabela jobs)
+                connect home to sql;
+
+                connect knowledge.ollama to ollama;
+                connect knowledge.chips to chips;
+                connect compute.ollama to ollama;
+                connect compute.languagetool to languagetool;
+
+                // wywołania między modułami (importy w service.py i router.py; najważniejsze)
+                connection decyzjeRecenzji connect reviews to assignments.state_machine;       // transition()
+                connection oddanieDoRecenzji connect proofread to assignments.state_machine;   // transition()
+                connection require_compute connect assignments to compute;                     // state_machine.py
+                connection przydzielanaWinieta connect assignments to vignettes;               // get_vignette()
+                connection dostepRecenzenta connect assignments to reviews;                    // access.may_review(), has_opened()
+                connection tekstPoKorekcie connect reviews to proofread;
+                connection zadaniaRecenzenta connect home to reviews;
+                connection issue_invite connect users to auth;
+                connection kodWiniety connect knowledge to vignettes;                          // get_vignette()
+                connection rewizjaWiedzy connect knowledge to assignments.state_machine;       // revision.py: transition()
+            }
+
+            #ModulApi #ModulApiZarzadzania part def Auth {
+                doc /* Logowanie, sesje (session_ttl_hours), zaproszenia, blokada konta; require_role w każdym routerze. */
+                @OdwolanieDoKodu { sciezka = "backend/app/auth/service.py"; }
+                attribute MAX_FAILED_LOGINS : Integer = 5;
+                attribute LOCKOUT : DurationValue = 15 [min];
+                attribute INVITE_TTL : DurationValue = 7 [d];
+                attribute session_ttl_hours : DurationValue = 12 [h];   // settings.session_ttl_hours
+            }
+
+            #ModulApi #ModulApiZarzadzania part def Users {
+                doc /* Eksperci i zaproszenia (inżynier wiedzy). */
+                @OdwolanieDoKodu { sciezka = "backend/app/users"; }
+            }
+
+            #ModulApi #ModulApiZarzadzania part def Home {
+                doc /* Strona startowa użytkownika: GET /me/home (zadania i aktywność), POST /me/activity/seen. */
+                @OdwolanieDoKodu { sciezka = "backend/app/home"; }
+            }
+
+            #ModulApi #ModulApiZarzadzania part def Vignettes {
+                doc /*
+                 * Winiety (draft -> published -> retired), kody nadawane kolejno z sekwencji, kopia jako
+                 * nowa winieta (duplicate); pytania Q1-Q6; pole design nie trafia do ekspertów.
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/vignettes"; }
+            }
+
+            #ModulApi #ModulApiSesji part def Assignments {
+                doc /*
+                 * Przydziały, szkice (draft z numerem wersji), zgłoszenia (answers.py: check_draft,
+                 * clean_submission), widoki z allowed_actions, start, cancel, retry, revise i
+                 * discard-revision (rewizja wiedzy w bazie, knowledge/revision.py). Każda akcja przepływu
+                 * przechodzi przez state_machine.transition().
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/assignments"; }
+                #ModulApi #ModulApiSesji part state_machine : StateMachine;
+            }
+
+            #ModulApi #ModulApiSesji part def Proofread {
+                doc /*
+                 * Sprawdzenie korekty przez autora (stan proofread_check): GET/PUT .../proofread, relink()
+                 * bez modelu, flagi liczone od nowa, 409 proofread_conflict; submit-for-review wymaga
+                 * powiązania każdej linii. Sam potok korekty wykonuje worker (ProofreadJob).
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/proofread/service.py"; }
+            }
+
+            #ModulApi #ModulApiSesji part def Reviews {
+                doc /*
+                 * Otwarta recenzja: dostęp (access.py), review/open (ReviewParticipant), komentarze, głosy,
+                 * answer-decisions: request_changes -> nowa runda (proofread_check); approve -> approve_answers;
+                 * brak zatwierdzonych odpowiedzi -> reject_all_answers.
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/reviews"; }
+            }
+
+            #ModulApi #ModulApiZarzadzania part def Knowledge {
+                doc /*
+                 * Podgląd bazy wiedzy dla inżyniera wiedzy: lista i wyszukiwanie jednostek (retrievery
+                 * expert-knowledge-rag, osadzenie zapytania bge-m3), usuwanie jednostki albo wiedzy
+                 * eksperta (removal.py) i zadanie refit.
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/knowledge/router.py"; }
+                port ollama : ~PortOllama;
+                port chips : ~PortSql;
+            }
+        }
+
+        // ---------------------------------------------------- warstwa zadań w tle: Worker, kolejka i zadania
+        package WarstwaWorkera {
+            doc /* Worker, kolejka zadań i zadania (backend/app/jobs, potoki modułów). */
+
+            #Kontener #ModulWorkera part def Worker {
+                doc /*
+                 * python -m app.jobs.worker; można uruchomić wiele instancji. main() woła run_once() w pętli
+                 * (POLL_SECONDS przerwy, gdy nie ma pracy). run_once: ready_kinds() -> next_job() (running,
+                 * attempts + 1, dzierżawa) -> PREPARE z odnawianiem dzierżawy (_heartbeat) -> lock_assignment
+                 * i sprawdzenie, że dzierżawa nadal jest tego workera -> HANDLERS -> done ->
+                 * transition(*_succeeded, system). Błędy: cyklZyciaZadania. _alive() dotyka ALIVE_FILE co
+                 * ALIVE_SECONDS (healthcheck kontenera).
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/jobs/worker.py"; }
+                attribute POLL_SECONDS : Real = 2.0;
+                attribute ALIVE_SECONDS : Real = 10.0;
+                attribute ALIVE_FILE : String = "/tmp/worker-alive";
+
+                port sql : ~PortSql;
+                port chips : ~PortSql;
+                port ollama : ~PortOllama;
+                port languagetool : ~PortLanguageTool;
+
+                #ModulWorkera part queue : JobQueue;
+                #ModulWorkera part handlers : JobHandlers;
+                #ModulWorkera part state_machine : StateMachine;   // ten sam kod co w API, aktor system
+                #ModulWorkera part compute : Compute;
+
+                exhibit cyklZyciaZadania;
+
+                // schemat app: kolejka, zapis wyników i przejścia stanu przez port sql
+                connect queue to sql;
+                connect handlers to sql;
+                connect state_machine to sql;
+
+                connect handlers.proofread.ollama to ollama;
+                connect handlers.proofread.languagetool to languagetool;
+                connect handlers.ingest.ollama to ollama;
+                connect handlers.ingest.chips to chips;
+                connect handlers.refit.chips to chips;
+                connect compute.ollama to ollama;
+                connect compute.languagetool to languagetool;
+
+                // jedna iteracja run_once()
+                connection ready_kinds connect compute to queue;                 // tylko rodzaje z gotową maszyną
+                connection wykonanieZadania connect queue to handlers;           // PREPARE, HANDLERS
+                connection sukces connect handlers to state_machine;             // transition(SUCCESS_ACTION, system)
+                connection porazka connect queue to state_machine;               // _fail(): transition(FAILURE_ACTION, system)
+                connection is_down_for connect handlers to compute;              // błąd przy braku mocy nie zużywa próby
+            }
+
+            #ModulWorkera part def JobQueue {
+                doc /*
+                 * next_job(kinds): najstarsze zadanie queued albo running z wygasłą dzierżawą (padnięty
+                 * worker), tylko z gotowych rodzajów, FOR UPDATE SKIP LOCKED - wiele workerów nie pobierze
+                 * tego samego zadania. Indeks uq_jobs_active: najwyżej jedno żywe zadanie danego rodzaju
+                 * na przydział. last_error zapisuje tylko nazwę klasy wyjątku.
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/jobs/queue.py"; }
+                attribute MAX_ATTEMPTS : Integer = 3;
+                attribute LEASE : DurationValue = 5 [min];
+            }
+
+            #ModulWorkera part def JobHandlers {
+                doc /*
+                 * handlers.py: PREPARE[kind] - wolna część (modele), bez transakcji i blokady;
+                 * HANDLERS[kind] - zapis wyniku pod blokadą wiersza przydziału, w tej samej transakcji
+                 * co przejście stanu; CORPUS_HANDLERS - zadania bez przydziału (refit).
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/jobs/handlers.py"; }
+                #ModulWorkera part proofread : ProofreadJob;
+                #ModulWorkera part process : ProcessJob;
+                #ModulWorkera part ingest : IngestJob;
+                #ModulWorkera part refit : RefitJob;
+            }
+
+            #ModulWorkera part def ProofreadJob {
+                doc /*
+                 * Zadanie proofread (stan proofreading). PREPARE (bez transakcji i blokady): dla każdej
+                 * odpowiedzi śmieci -> LanguageTool -> redakcja LLM (Answer_enhance.v1, ENHANCE_MODEL;
+                 * pusty = wyłączona) -> LanguageTool ponownie -> jedno zdanie na linię; potem wiązanie
+                 * linii z cytatami: warstwa 1 chip [n], warstwa 2 cytowane słowa, warstwa 3 klasyfikator
+                 * LLM (Expert_sentence_targets.v1, num_ctx 8192); flagi findings.check().
+                 * HANDLERS (pod blokadą przydziału): ProofreadRound + AnswerRevision.
+                 * Bez REQUIRE_COMPUTE niedostępna usługa jest pomijana ("unavailable"); z REQUIRE_COMPUTE
+                 * zadanie kończy się błędem i czeka na komputer z modelami.
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/proofread/pipeline.py"; }
+                port ollama : ~PortOllama;
+                port languagetool : ~PortLanguageTool;
+            }
+
+            #ModulWorkera part def ProcessJob {
+                doc /*
+                 * Zadanie process (stan processing), bez PREPARE i bez modeli: odpowiedzi zatwierdzone
+                 * w bieżącej rundzie, z liniami powiązanymi przez autora -> AnswerFindings ->
+                 * build_units(): jednostka `fragment` na każde podświetlenie ze zdaniami i jedna `case`
+                 * -> KnowledgeUnit (approved). Brak ustaleń lub jednostek -> błąd trwały (NoFindings, NoUnits).
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/jobs/handlers.py"; }
+            }
+
+            #ModulWorkera part def IngestJob {
+                doc /*
+                 * Zadanie ingest (stan ingesting). PREPARE: ingest.load (odmowy: NoUnits,
+                 * UnitsNotEmbeddable, NoFindings) i osadzenie bge-m3 w jednym wywołaniu: I1 tekst jednostki,
+                 * I2 słowa pacjenta cytatów. HANDLERS (pod blokadą przydziału,
+                 * w transakcji przejścia): pg_advisory_xact_lock (jedna ingestia naraz), zastąpienie wierszy
+                 * sesji w chips, przeliczenie BM25 (refresh_sparse) dla całego schematu, jednostki -> ingested;
+                 * w rewizji jednostki poprzedniej rundy -> superseded (superseded_by).
+                 */
+                @OdwolanieDoKodu { sciezka = "backend/app/knowledge/ingest.py"; }
+                port ollama : ~PortOllama;
+                port chips : ~PortSql;
+            }
+
+            #ModulWorkera part def RefitJob {
+                doc /* Zadanie refit (CORPUS_HANDLERS, bez przydziału): po usunięciu wiedzy przelicza BM25 całej bazy wiedzy. */
+                @OdwolanieDoKodu { sciezka = "backend/app/jobs/handlers.py"; }
+                port chips : ~PortSql;
+            }
+        }
     }
 }
+
+connect StrukturaElicytacji::Kontenery::SystemElicytacji to StrukturaElicytacji::Kontenery::SystemElicytacji;
