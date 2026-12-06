@@ -63,7 +63,7 @@ package StanyElicytacji {
         item def ZadanieUdane;
         item def BladZadania {
             doc /*
-             * trwaly = PermanentJobError (np. NoUnits, UnitsNotEmbeddable);
+             * trwaly = PermanentJobError (np. NoUnits, NoFindings);
              * brakMocy = compute.is_down_for(kind) po błędzie (komputer z modelami nie działa).
              */
             attribute trwaly : Boolean;
@@ -104,13 +104,13 @@ package StanyElicytacji {
             else done;   // refit
 
         // SUCCESS_ACTION
-        action wyslijSkorygowano send Skorygowano() to cel;
-        action wyslijPrzetworzono send Przetworzono() to cel;
-        action wyslijWgrano send Wgrano() to cel;
+        action wyslijSkorygowano send new Skorygowano() to cel;
+        action wyslijPrzetworzono send new Przetworzono() to cel;
+        action wyslijWgrano send new Wgrano() to cel;
         // FAILURE_ACTION
-        action wyslijBladKorekty send BladKorekty() to cel;
-        action wyslijBladPrzetwarzania send BladPrzetwarzania() to cel;
-        action wyslijBladIngestii send BladIngestii() to cel;
+        action wyslijBladKorekty send new BladKorekty() to cel;
+        action wyslijBladPrzetwarzania send new BladPrzetwarzania() to cel;
+        action wyslijBladIngestii send new BladIngestii() to cel;
     }
 
     // =================================================================== assignment
@@ -206,7 +206,7 @@ package StanyElicytacji {
         transition t05_skorygowano
             first korekta
             accept Skorygowano
-            then redakcja::sprawdzanieKorekty;
+            then redakcja.sprawdzanieKorekty;
 
         transition t06_bladKorekty
             first korekta
@@ -219,24 +219,24 @@ package StanyElicytacji {
             then anulowany;
 
         transition t08_doRecenzji
-            first redakcja::sprawdzanieKorekty
+            first redakcja.sprawdzanieKorekty
             accept DoRecenzji
-            then redakcja::recenzja;
+            then redakcja.recenzja;
 
         transition t10_zatwierdz
-            first redakcja::recenzja
+            first redakcja.recenzja
             accept Zatwierdz
             then przetwarzanie;
 
         transition t11_odrzuc
-            first redakcja::recenzja
+            first redakcja.recenzja
             accept Odrzuc if not wRewizji
             then odrzucony;
 
         transition t12_doPoprawy
-            first redakcja::recenzja
+            first redakcja.recenzja
             accept DoPoprawy
-            then redakcja::sprawdzanieKorekty;
+            then redakcja.sprawdzanieKorekty;
 
         transition t13_przetworzono
             first przetwarzanie
@@ -276,7 +276,7 @@ package StanyElicytacji {
         transition t20_rewizja
             first wBazieWiedzy
             accept Rewizja
-            then redakcja::sprawdzanieKorekty;
+            then redakcja.sprawdzanieKorekty;
 
         transition t21_22_odrzucRewizje
             first redakcja

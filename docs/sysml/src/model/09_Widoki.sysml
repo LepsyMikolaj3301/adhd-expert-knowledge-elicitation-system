@@ -20,6 +20,7 @@ package WidokiElicytacji {
 
     private import Views::*;
     private import StandardViewDefinitions::*;
+    private import BibliotekaElicytacji::*;
 
     view def CaseView {
         doc /*

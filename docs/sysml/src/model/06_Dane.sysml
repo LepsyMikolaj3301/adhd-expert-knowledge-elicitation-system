@@ -89,13 +89,10 @@ package DaneElicytacji {
         doc /*
          * Status jednostki wiedzy (KnowledgeUnit.status). Wyszukiwanie czyta tylko ingested.
          * superseded: zastąpiona w rewizji (superseded_by wskazuje następczynię); removed: wycofana
-         * z bazy przez inżyniera wiedzy. pending i rejected zostały po dawnej recenzji jednostek;
-         * kod ich nie ustawia.
+         * z bazy przez inżyniera wiedzy. approved: pocięta z zatwierdzonych odpowiedzi, czeka na ingest.
          */
         @OdwolanieDoKodu { sciezka = "backend/app/knowledge/models.py"; }
-        enum pending;
         enum approved;
-        enum rejected;
         enum ingested;
         enum superseded;
         enum removed;
@@ -111,7 +108,6 @@ package DaneElicytacji {
         attribute code : String;
         attribute status : VignetteStatus;
         attribute text : String;
-        attribute content_hash : String;
         attribute framing : String;
         attribute q4_whatif : String[0..1];
         attribute patient_summary : String;
@@ -130,9 +126,8 @@ package DaneElicytacji {
         attribute ingested_round : Integer[0..1];
     }
     part def Submission {
-        doc /* Niezmienne zgłoszenie odpowiedzi (wyzwalacz w bazie), ze skrótem winiety. */
+        doc /* Niezmienne zgłoszenie odpowiedzi (wyzwalacz w bazie). */
         @OdwolanieDoKodu { sciezka = "backend/app/assignments/models.py"; }
-        attribute vignette_hash : String;
     }
     part def ProofreadRound {
         doc /* Runda korekty (jedna na rundę recenzji): podświetlenia, flagi, przebiegi korekty. */
@@ -153,7 +148,6 @@ package DaneElicytacji {
     part def AnswerFindings {
         doc /* Rekord ustaleń: zdania odpowiedzi przypisane do cytatów; wejście do cięcia na jednostki. */
         @OdwolanieDoKodu { sciezka = "backend/app/knowledge/models.py"; }
-        attribute findings_version : Integer;
     }
     part def KnowledgeUnit {
         doc /*
@@ -208,10 +202,10 @@ package DaneElicytacji {
         connection zgloszenie connect submission to assignment;               // 0..1 do 1
         connection rundaKorekty connect proofread_round to assignment;        // 0..* do 1
         connection tekstOdpowiedzi connect answer_revision to proofread_round; // 0..* do 1
-        connection decyzja connect answer_decision to assignment;             // 0..* do 1
+        connection decyzja connect answer_decision to answer_revision;        // 0..* do 1
         connection ustalenia connect answer_findings to assignment;           // 0..1 do 1
         connection wiedzaZPrzydzialu connect knowledge_unit to assignment;    // 0..* do 1
-        connection wiedzaZeZgloszenia connect knowledge_unit to submission;   // 0..* do 1
+        connection wiedzaZRundy connect knowledge_unit to proofread_round;    // 0..* do 1
         connection zastapionaPrzez connect knowledge_unit to knowledge_unit;  // superseded_by: 0..* do 0..1
         connection zadaniePrzydzialu connect job to assignment;               // 0..* do 0..1; refit: bez przydziału
     }

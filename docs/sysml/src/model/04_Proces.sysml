@@ -119,9 +119,9 @@ package ProcesElicytacji {
             first zbudujJednostki then wgrajDoBazyWiedzy;
             first wgrajDoBazyWiedzy then done;
 
-            flow from wypowiedzi to przygotujWiniete.wypowiedzi;
+            bind przygotujWiniete.wypowiedzi = wypowiedzi;
             flow from zbudujJednostki.jednostki to wgrajDoBazyWiedzy.jednostki;
-            flow from wgrajDoBazyWiedzy.zapisane to jednostki;
+            bind jednostki = wgrajDoBazyWiedzy.zapisane;
         }
 
         // ---------------------------------------------------- poza systemem: RAG kliniki
