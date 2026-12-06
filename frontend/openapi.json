@@ -1111,10 +1111,6 @@
             "title": "Code",
             "type": "string"
           },
-          "content_hash": {
-            "title": "Content Hash",
-            "type": "string"
-          },
           "framing": {
             "enum": [
               "forum_post",
@@ -1150,7 +1146,6 @@
           "framing",
           "patient_summary",
           "word_count",
-          "content_hash",
           "questions"
         ],
         "title": "ExpertVignette",
@@ -1296,21 +1291,6 @@
       "FindingsView": {
         "description": "The sentences of the approved answers filed under citations, as cut into units. For the\nadmin only: the author links lines in the proofread check and never sees this.",
         "properties": {
-          "check_outcome": {
-            "anyOf": [
-              {
-                "enum": [
-                  "completed",
-                  "skipped"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Check Outcome"
-          },
           "flags": {
             "items": {
               "$ref": "#/components/schemas/FindingFlag"
@@ -1335,16 +1315,10 @@
             },
             "title": "Sentences",
             "type": "array"
-          },
-          "version": {
-            "title": "Version",
-            "type": "integer"
           }
         },
         "required": [
-          "version",
           "review_round",
-          "check_outcome",
           "highlights",
           "sentences",
           "flags"
@@ -1684,15 +1658,8 @@
             "title": "Direction"
           },
           "embed_text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Embed Text"
+            "title": "Embed Text",
+            "type": "string"
           },
           "expert_id": {
             "format": "uuid",
@@ -1742,15 +1709,8 @@
             "type": "string"
           },
           "kind": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kind"
+            "title": "Kind",
+            "type": "string"
           },
           "ordinal": {
             "title": "Ordinal",
@@ -2880,26 +2840,10 @@
             "additionalProperties": true,
             "title": "Payload",
             "type": "object"
-          },
-          "payload_format": {
-            "title": "Payload Format",
-            "type": "integer"
-          },
-          "submitted_at": {
-            "format": "date-time",
-            "title": "Submitted At",
-            "type": "string"
-          },
-          "vignette_hash": {
-            "title": "Vignette Hash",
-            "type": "string"
           }
         },
         "required": [
           "assignment_id",
-          "payload_format",
-          "vignette_hash",
-          "submitted_at",
           "payload"
         ],
         "title": "SubmissionView",
@@ -2989,9 +2933,7 @@
       },
       "UnitStatus": {
         "enum": [
-          "pending",
           "approved",
-          "rejected",
           "ingested",
           "superseded",
           "removed"
@@ -3253,10 +3195,6 @@
             "title": "Code",
             "type": "string"
           },
-          "content_hash": {
-            "title": "Content Hash",
-            "type": "string"
-          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -3334,7 +3272,6 @@
           "code",
           "status",
           "text",
-          "content_hash",
           "framing",
           "q4_whatif",
           "patient_summary",

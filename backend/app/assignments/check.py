@@ -22,9 +22,7 @@ async def get(db: AsyncSession, assignment: Assignment, actor: Actor) -> Finding
         raise not_found("Findings")
     record = row.record
     return FindingsView(
-        version=row.version,
         review_round=assignment.review_round,
-        check_outcome=row.check_outcome,  # ty: ignore[invalid-argument-type]
         highlights=[
             FindingHighlight(
                 id=h["id"],

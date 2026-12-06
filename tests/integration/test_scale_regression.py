@@ -271,7 +271,10 @@ def test_agreement_groups_follow_the_pool(dsn, scale_schema, run):
         with psycopg.connect(dsn) as conn:
             sch = f'"{scale_schema}"'
             outside = conn.execute(
-                f"SELECT count(*) FROM {sch}.fragment_group_members WHERE expert_id <> ALL(%s)",
+                f"SELECT count(*) FROM {sch}.fragment_group_members m "
+                f"JOIN {sch}.highlights h ON h.id = m.highlight_id "
+                f"JOIN {sch}.elicitation_sessions s ON s.id = h.session_id "
+                f"WHERE s.expert_id <> ALL(%s)",
                 (pool,),
             ).fetchone()[0]
             answered = conn.execute(

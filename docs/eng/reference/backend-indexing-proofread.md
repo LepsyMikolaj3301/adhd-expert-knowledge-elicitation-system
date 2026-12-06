@@ -156,7 +156,7 @@ A line is a dict `{text, targets, assigned_by}`. `targets` holds highlight ids (
 | `open_next_round(db, assignment, feedback)` | adds a round numbered `assignment.review_round` that copies the previous round's highlights, flags, passes, classifier, prompt and each answer's text and lines; `feedback` is stored on the round | |
 | `prepare(assignment_id) -> dict` | job part without a transaction: runs `proofread_answer` for each answered question in question order, links filed answers (`link_lines`, then `classify_rest`), computes flags | |
 | `record(db, assignment, prepared)` | deletes the round for `assignment.review_round` and inserts the round and its `AnswerRevision` rows with `final` equal to `proposed` | |
-| `get_round`, `revisions`, `answer_hash`, `highlight_views`, `line_views` | helpers: read a round, read its answers in question order, hash text plus link targets, build view models | |
+| `get_round`, `revisions`, `highlight_views`, `line_views` | helpers: read a round, read its answers in question order, build view models | |
 
 `prepare` stores `classifier` and `prompt` on the round only when `classify_rest` reported lines left (`info["left"]`). `passes` holds one entry per question (the pipeline's `passes`) and a `links` entry.
 
@@ -190,7 +190,7 @@ The assignments router mounts these under `/api/v1` (`backend/app/assignments/ro
 
 | Model | Table | Columns |
 |---|---|---|
-| `ProofreadRound` | `proofread_rounds` | PK (`assignment_id` FK cascade delete, `review_round`); `version` (default 1, incremented by each save), `highlights` JSONB, `flags` JSONB, `passes` JSONB, `classifier`, `prompt`, `feedback` JSONB (`[{question_id, comment}]`), `submitted_at`, `created_at`, `updated_at` |
+| `ProofreadRound` | `proofread_rounds` | PK (`assignment_id` FK cascade delete, `review_round`); `version` (default 1, incremented by each save), `highlights` JSONB, `flags` JSONB, `passes` JSONB, `classifier`, `prompt`, `feedback` JSONB (`[{question_id, comment}]`), `submitted_at` |
 | `AnswerRevision` | `answer_revisions` | PK (`assignment_id`, `review_round`, `question_id`) with a composite FK to `proofread_rounds` (cascade delete); `original`, `proposed`, `final`, `lines` JSONB, `dropped` JSONB |
 
 ## Sources in code

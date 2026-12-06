@@ -12,7 +12,3 @@ class NoFindings(PermanentJobError):
 
 class NoUnits(PermanentJobError):
     pass
-
-
-class UnitsNotEmbeddable(PermanentJobError):
-    """Units from before the pipeline (the verbatim stub) have no text to embed."""

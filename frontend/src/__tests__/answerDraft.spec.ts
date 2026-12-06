@@ -43,7 +43,6 @@ function assignment(overrides: Partial<ExpertAssignment> = {}): ExpertAssignment
       framing: 'personal_journal',
       patient_summary: 'A student.',
       word_count: 3,
-      content_hash: 'x',
       questions: FIRST_THREE,
     },
     draft: {
@@ -416,10 +415,7 @@ describe('useAnswerDraft', () => {
       call.url.endsWith('/submission')
         ? jsonResponse(200, {
             assignment_id: 'a1',
-            payload_format: 2,
-            vignette_hash: 'x',
-            submitted_at: 'now',
-            payload: { answers: { Q1: 'frozen' }, highlights: [], rating: 2 },
+                        payload: { answers: { Q1: 'frozen' }, highlights: [], rating: 2 },
           })
         : jsonResponse(200, submitted)
     const draft = useAnswerDraft('a1')

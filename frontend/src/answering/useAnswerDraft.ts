@@ -81,7 +81,6 @@ export function useAnswerDraft(id: string) {
     apply(current)
     if (current.submitted_at) {
       const { data } = await api.GET('/api/v1/assignments/{assignment_id}/submission', path)
-      // A format 1 submission has no citations.
       payload.value = { ...EMPTY_PAYLOAD, ...(data?.payload as Partial<AnswerPayload>) }
     } else if (current.draft) {
       payload.value = structuredClone(current.draft.payload)

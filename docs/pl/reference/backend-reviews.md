@@ -56,7 +56,7 @@ Głosować może tylko recenzent (inaczej 403 `forbidden`). Przydział musi być
 1. `check_transition(state, approve_answers, actor)`: 409 `illegal_transition` poza `peer_review`, 403 `forbidden` dla nie-administratora.
 2. Każda decyzja `request_changes` wymaga niepustego `comment` (422 `comment_required`).
 3. Zbiór `question_id` musi być równy zbiorowi odpowiedzi bieżącej rundy, każdy raz (422 `decisions_incomplete`).
-4. Wstawiany jest jeden wiersz `AnswerDecision` na odpowiedź, z `content_hash = proofread.answer_hash(...)` recenzowanego tekstu i powiązań.
+4. Wstawiany jest jeden wiersz `AnswerDecision` na odpowiedź.
 5. Wynik wynika z decyzji:
 
 | Decyzje | Efekt |
@@ -96,10 +96,10 @@ Docstring modułu stwierdza, że reguła jest oceniana przy każdym żądaniu, a
 
 | Tabela (`Model`) | Klucz | Kolumny |
 |---|---|---|
-| `review_participants` (`ReviewParticipant`) | `assignment_id`, `expert_id` | `opened_at` |
-| `answer_comments` (`AnswerComment`) | `id` | `assignment_id`, `review_round`, `question_id` (8 znaków), `author_id`, `parent_id` (odwołanie do samej siebie, jeden poziom), `stance`, `body`, `created_at` |
-| `answer_votes` (`AnswerVote`) | `assignment_id`, `review_round`, `question_id`, `voter_id` | `vote`, `created_at`, `updated_at` |
-| `answer_decisions` (`AnswerDecision`) | `assignment_id`, `review_round`, `question_id` | `reviewer_id` (administrator podejmujący decyzję), `decision`, `comment`, `content_hash` (64 znaki), `decided_at` |
+| `review_participants` (`ReviewParticipant`) | `assignment_id`, `expert_id` | - |
+| `answer_comments` (`AnswerComment`) | `id` | `assignment_id`, `review_round`, `question_id` (8 znaków), `author_id`, `parent_id` (odwołanie do samej siebie, jeden poziom), `stance`, `body`, `created_at`; złożony FK (`assignment_id`, `review_round`, `question_id`) do `answer_revisions` |
+| `answer_votes` (`AnswerVote`) | `assignment_id`, `review_round`, `question_id`, `voter_id` | `vote`, `created_at`, `updated_at`; złożony FK (`assignment_id`, `review_round`, `question_id`) do `answer_revisions` |
+| `answer_decisions` (`AnswerDecision`) | `assignment_id`, `review_round`, `question_id` | `decision`, `comment`, `decided_at`; złożony FK (`assignment_id`, `review_round`, `question_id`) do `answer_revisions` |
 
 `answer_comments` ma indeks `ix_answer_comments_answer` na (`assignment_id`, `review_round`). Docstring modelu stwierdza, że komentarze nie są edytowane.
 
@@ -130,4 +130,4 @@ Wszystkie modele żądań zabraniają dodatkowych pól.
 - `backend/app/reviews/schemas.py` - modele żądań i odpowiedzi
 - `backend/app/assignments/service.py:68-107` - actor_for, load i lock, które odwzorowują przeglądających na aktorów i wymuszają review_not_opened
 - `backend/app/knowledge/findings.py:76-79` - is_filed
-- `backend/app/proofread/service.py:65-69,247-286` - answer_hash i open_next_round, wywoływane w kroku decyzji
+- `backend/app/proofread/service.py:65-69,247-286` - open_next_round, wywoływane w kroku decyzji

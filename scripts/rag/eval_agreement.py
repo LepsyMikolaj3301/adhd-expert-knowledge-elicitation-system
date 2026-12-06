@@ -54,20 +54,20 @@ DIRECTIONS = ["toward", "away", "neutral", "unclear", "mixed"]
 
 
 def read_marks(conn: psycopg.Connection, schema: str):
-    """marks[(vignette, version)] -> [Mark], answered[(vignette, version)] -> {expert}."""
-    marks: dict[tuple[str, int], list[Mark]] = defaultdict(list)
+    """marks[vignette] -> [Mark], answered[vignette] -> {expert}."""
+    marks: dict[str, list[Mark]] = defaultdict(list)
     query = (
-        f"SELECT h.id, s.expert_id, lower(h.span), upper(h.span), h.direction, h.vignette_id, "
-        f"h.vignette_version FROM {schema}.highlights h "
+        f"SELECT h.id, s.expert_id, lower(h.span), upper(h.span), h.direction, h.vignette_id "
+        f"FROM {schema}.highlights h "
         f"JOIN {schema}.elicitation_sessions s ON s.id = h.session_id WHERE h.origin = 'expert'"
     )
-    for hid, expert, a, b, direction, vid, ver in conn.execute(query).fetchall():
-        marks[(vid, ver)].append(Mark(hid, expert, (a, b), direction))
-    answered: dict[tuple[str, int], set[str]] = defaultdict(set)
-    for expert, vid, ver in conn.execute(
-        f"SELECT DISTINCT expert_id, vignette_id, vignette_version FROM {schema}.finding_units"
+    for hid, expert, a, b, direction, vid in conn.execute(query).fetchall():
+        marks[vid].append(Mark(hid, expert, (a, b), direction))
+    answered: dict[str, set[str]] = defaultdict(set)
+    for expert, vid in conn.execute(
+        f"SELECT DISTINCT expert_id, vignette_id FROM {schema}.finding_units"
     ).fetchall():
-        answered[(vid, ver)].add(expert)
+        answered[vid].add(expert)
     return marks, answered
 
 
@@ -121,7 +121,7 @@ def bootstrap_alpha(
 def alphas(marks, answered, threshold: float, rng, rounds: int, vignettes=None) -> dict:
     attention, direction = {}, {}
     for key, vignette_marks in marks.items():
-        if vignettes is not None and key[0] not in vignettes:
+        if vignettes is not None and key not in vignettes:
             continue
         coders = answered.get(key, set())
         groups = agreement_groups(vignette_marks, len(coders), threshold)
@@ -181,19 +181,19 @@ def level_two(
     conn: psycopg.Connection, schema: str, marks, answered, cosine: float, out: Path
 ) -> dict:
     """Units of different experts, same text, in different groups, same direction, cosine >= `cosine`."""
-    group_of: dict[str, tuple[str, int, int]] = {}
-    for (vid, ver), vignette_marks in marks.items():
+    group_of: dict[str, tuple[str, int]] = {}
+    for vid, vignette_marks in marks.items():
         for number, (members, _) in enumerate(
-            agreement_groups(vignette_marks, len(answered.get((vid, ver), ())), IOU_THRESHOLD)
+            agreement_groups(vignette_marks, len(answered.get(vid, ())), IOU_THRESHOLD)
         ):
             for m in members:
-                group_of[m.id] = (vid, ver, number)
+                group_of[m.id] = (vid, number)
     rows = conn.execute(
         f"SELECT a.id, b.id, a.vignette_id, a.expert_id, b.expert_id, a.direction, "
         f"1 - (a.embedding <=> b.embedding) AS cosine, a.embed_text, b.embed_text, "
         f"ha.id, hb.id FROM {schema}.finding_units a "
         f"JOIN {schema}.finding_units b ON a.vignette_id = b.vignette_id "
-        f"AND a.vignette_version = b.vignette_version AND a.id < b.id AND a.expert_id <> b.expert_id "
+        f"AND a.id < b.id AND a.expert_id <> b.expert_id "
         f"AND a.direction = b.direction AND a.kind = 'fragment' AND b.kind = 'fragment' "
         f"JOIN {schema}.highlights ha ON ha.id = a.highlight_id "
         f"JOIN {schema}.highlights hb ON hb.id = b.highlight_id "

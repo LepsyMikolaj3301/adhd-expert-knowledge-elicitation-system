@@ -83,7 +83,6 @@ async def process(db: AsyncSession, assignment: Assignment, prepared: Any = None
         ],
         "track": vignette.design.get("track", "general"),
         "origin": vignette.design.get("origin", "hand_written"),
-        "corrections": [],
         # Which round's units this record cut: a revision rewrites it.
         "review_round": assignment.review_round,
     }
@@ -92,18 +91,13 @@ async def process(db: AsyncSession, assignment: Assignment, prepared: Any = None
         raise NoUnits
     row = await db.get(AnswerFindings, assignment.id)
     if row is None:
-        row = AnswerFindings(assignment_id=assignment.id, version=1)
+        row = AnswerFindings(assignment_id=assignment.id)
         db.add(row)
     row.record = record
-    row.classifier = round_.classifier
-    row.prompt = round_.prompt
-    row.findings_version = findings.FINDINGS_VERSION
-    row.check_outcome = "completed"
     by_id = {h["id"]: h for h in record["highlights"]}
     db.add_all(
         KnowledgeUnit(
             assignment_id=assignment.id,
-            submission_id=assignment.id,
             ordinal=ordinal,
             review_round=assignment.review_round,
             text=unit["body"],

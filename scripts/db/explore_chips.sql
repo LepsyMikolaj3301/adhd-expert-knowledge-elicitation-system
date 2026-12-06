@@ -9,12 +9,14 @@
 --   * every chips id is  <session uuid>-<vignette code>-<local id>,  local id = h1, h2, .., i1 .. or case.
 --   * a unit stores ONE embedded text: I1 (embed_text). I2 is not a unit column: it is
 --     chips.cue_keys (the patient's words alone).
+--   * the answer sentences and which unit holds which sentence are not tables: they live in
+--     elicitation_sessions.document ("sentences", and "units"[].sentences).
 
 \pset null '∅'
 \x auto
 
 -- Pick a session and a unit to look at in detail; change these two lines to look elsewhere.
-SELECT id AS session_id FROM chips.elicitation_sessions ORDER BY created_at LIMIT 1 \gset
+SELECT id AS session_id FROM chips.elicitation_sessions ORDER BY id LIMIT 1 \gset
 SELECT id AS unit_id FROM chips.finding_units
  WHERE session_id = :'session_id' AND kind = 'fragment' ORDER BY id LIMIT 1 \gset
 \echo 'looking at session' :session_id
@@ -29,15 +31,13 @@ SELECT id AS unit_id FROM chips.finding_units
 SELECT 'app.answer_findings'      AS tbl, count(*) FROM app.answer_findings
 UNION ALL SELECT 'app.knowledge_units',       count(*) FROM app.knowledge_units
 UNION ALL SELECT 'chips.experts',             count(*) FROM chips.experts
-UNION ALL SELECT 'chips.vignettes',           count(*) FROM chips.vignettes
 UNION ALL SELECT 'chips.elicitation_sessions',count(*) FROM chips.elicitation_sessions
 UNION ALL SELECT 'chips.cue_keys',            count(*) FROM chips.cue_keys
 UNION ALL SELECT 'chips.highlights',          count(*) FROM chips.highlights
-UNION ALL SELECT 'chips.answer_sentences',    count(*) FROM chips.answer_sentences
 UNION ALL SELECT 'chips.finding_units',       count(*) FROM chips.finding_units
-UNION ALL SELECT 'chips.finding_unit_sentences', count(*) FROM chips.finding_unit_sentences
 UNION ALL SELECT 'chips.unit_cues',           count(*) FROM chips.unit_cues
-UNION ALL SELECT 'chips.review_events',       count(*) FROM chips.review_events;
+UNION ALL SELECT 'chips.fragment_groups',     count(*) FROM chips.fragment_groups
+UNION ALL SELECT 'chips.fragment_group_members', count(*) FROM chips.fragment_group_members;
 
 \echo
 \echo '== 1.2 one row per session: who, which vignette, how much came out of it =='
@@ -45,16 +45,15 @@ SELECT s.id AS session_id,
        u.pseudonym AS expert,
        (SELECT min(vignette_id) FROM chips.finding_units f WHERE f.session_id = s.id) AS vignette,
        (SELECT count(*) FROM chips.highlights h        WHERE h.session_id = s.id)     AS highlights,
-       (SELECT count(*) FROM chips.answer_sentences a  WHERE a.session_id = s.id)     AS sentences,
+       jsonb_array_length(s.document -> 'sentences')                                AS sentences,
        (SELECT count(*) FROM chips.finding_units f
          WHERE f.session_id = s.id AND f.kind = 'fragment')                           AS fragment_units,
        (SELECT count(*) FROM chips.finding_units f
-         WHERE f.session_id = s.id AND f.kind = 'case')                               AS case_units,
-       s.created_at
+         WHERE f.session_id = s.id AND f.kind = 'case')                               AS case_units
 FROM chips.elicitation_sessions s
 JOIN chips.experts e ON e.id = s.expert_id
 LEFT JOIN app.users u ON u.id::text = e.id
-ORDER BY s.created_at;
+ORDER BY s.id;
 
 \echo
 \echo '== 1.3 anatomy of an id: <session>-<vignette>-<local id> =='
@@ -69,23 +68,23 @@ ORDER BY id;
 
 
 -- ======================================================================================
--- 2. THE PATIENT'S TEXT: vignettes, highlights, cue keys (this is I2)
+-- 2. THE PATIENT'S TEXT: highlights, cue keys (this is I2); the vignette text is app.vignettes
 -- ======================================================================================
 \echo
 \echo '== 2.1 highlights: a span of the vignette (0-based offsets, [a,b)) + the expert''s toggle =='
 -- cue_ok must be true everywhere: the span cut out of the vignette IS the cue key's text.
-SELECT h.id, h.chip, h.origin, h.direction,
+SELECT h.id, h.origin, h.direction,
        lower(h.span) AS a, upper(h.span) AS b,
        left(substr(v.text, lower(h.span) + 1, upper(h.span) - lower(h.span)), 60) AS patient_words,
        substr(v.text, lower(h.span) + 1, upper(h.span) - lower(h.span)) = k.text AS cue_ok
 FROM chips.highlights h
-JOIN chips.vignettes v ON (v.id, v.version) = (h.vignette_id, h.vignette_version) AND v.tier = 'app'
+JOIN app.vignettes v ON v.code = h.vignette_id
 JOIN chips.cue_keys  k ON k.id = h.cue_key_id
 WHERE h.session_id = :'session_id'
 ORDER BY lower(h.span);
 
 \echo
-\echo '== 2.2 cue keys are shared: one row per distinct (vignette, version, span), however many experts cite it =='
+\echo '== 2.2 cue keys are shared: one row per distinct (vignette, span), however many experts cite it =='
 -- Today every cue key has 1 highlight because only one expert answered each vignette. With several
 -- experts on the same vignette, `highlights_using` > 1 and that is the join that links them.
 SELECT k.id, k.vignette_id, k.span, left(k.text, 50) AS patient_words,
@@ -101,27 +100,23 @@ LIMIT 20;
 -- 3. THE EXPERT'S TEXT: sentences
 -- ======================================================================================
 \echo
-\echo '== 3.1 the sentences of one session, with their text (kept in the session document, not in the table) =='
--- answer_sentences holds only offsets + targets; the words live in elicitation_sessions.document.
-SELECT a.question_id, a.idx, a.assigned_by,
-       (SELECT string_agg(CASE WHEN t = 'case' THEN 'case'
-                               ELSE substr(t, length(a.session_id) + length(a.vignette_id) + 3) END, ', ')
-          FROM unnest(a.targets) t) AS targets,
+\echo '== 3.1 the sentences of one session, with what they are filed under =='
+SELECT j ->> 'question_id' AS question_id, (j ->> 'idx')::int AS idx, j ->> 'assigned_by' AS assigned_by,
+       (SELECT string_agg(t, ', ') FROM jsonb_array_elements_text(j -> 'targets') t) AS targets,
        left(j ->> 'text', 80) AS sentence
-FROM chips.answer_sentences a
-JOIN chips.elicitation_sessions s ON s.id = a.session_id
+FROM chips.elicitation_sessions s
 CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'sentences') j
-WHERE a.session_id = :'session_id'
-  AND j ->> 'id' = substr(a.id, length(a.session_id) + length(a.vignette_id) + 3)
-ORDER BY a.question_id, a.idx;
+WHERE s.id = :'session_id'
+ORDER BY 1, 2;
 
 \echo
 \echo '== 3.2 how sentences were filed: chip (expert clicked), quote (matched the vignette), llm (classifier), expert =='
-SELECT assigned_by, count(*) AS sentences,
-       count(*) FILTER (WHERE targets = ARRAY['case']) AS filed_as_case_only,
-       count(*) FILTER (WHERE cardinality(targets) > 1) AS several_targets
-FROM chips.answer_sentences
-GROUP BY assigned_by
+SELECT j ->> 'assigned_by' AS assigned_by, count(*) AS sentences,
+       count(*) FILTER (WHERE j -> 'targets' = '["case"]'::jsonb) AS filed_as_case_only,
+       count(*) FILTER (WHERE jsonb_array_length(j -> 'targets') > 1) AS several_targets
+FROM chips.elicitation_sessions s
+CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'sentences') j
+GROUP BY 1
 ORDER BY sentences DESC;
 
 
@@ -132,7 +127,10 @@ ORDER BY sentences DESC;
 \echo '== 4.1 units of the session: a fragment unit per cited highlight + one case unit =='
 SELECT substr(f.id, length(f.session_id) + length(f.vignette_id) + 3) AS unit,
        f.kind, f.direction,
-       (SELECT count(*) FROM chips.finding_unit_sentences x WHERE x.unit_id = f.id) AS sentences,
+       (SELECT jsonb_array_length(u -> 'sentences')
+          FROM chips.elicitation_sessions s, jsonb_array_elements(s.document -> 'units') u
+         WHERE s.id = f.session_id
+           AND u ->> 'id' = substr(f.id, length(f.session_id) + length(f.vignette_id) + 3)) AS sentences,
        (SELECT count(*) FROM chips.unit_cues c WHERE c.unit_id = f.id AND c.role = 'context') AS context_cues,
        length(f.embed_text) AS len_i1
 FROM chips.finding_units f
@@ -142,27 +140,25 @@ ORDER BY f.kind DESC, f.id;
 \echo
 \echo '== 4.2 the full lineage of the session: unit -> sentence -> where it was filed from =='
 -- A sentence that cites two highlights appears under both units: that duplication is by design.
-SELECT substr(f.id, length(f.session_id) + length(f.vignette_id) + 3) AS unit,
-       fs.ord, a.question_id || '.' || a.idx AS sentence, a.assigned_by,
+SELECT u ->> 'id' AS unit, n.ord, n.sentence_id AS sentence, j ->> 'assigned_by' AS assigned_by,
        left(j ->> 'text', 70) AS text
-FROM chips.finding_units f
-JOIN chips.finding_unit_sentences fs ON fs.unit_id = f.id
-JOIN chips.answer_sentences a ON a.id = fs.sentence_id
-JOIN chips.elicitation_sessions s ON s.id = f.session_id
-CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'sentences') j
-WHERE f.session_id = :'session_id'
-  AND j ->> 'id' = substr(a.id, length(a.session_id) + length(a.vignette_id) + 3)
-ORDER BY f.kind DESC, f.id, fs.ord;
+FROM chips.elicitation_sessions s
+CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'units') u
+CROSS JOIN LATERAL jsonb_array_elements_text(u -> 'sentences') WITH ORDINALITY n(sentence_id, ord)
+JOIN LATERAL jsonb_array_elements(s.document -> 'sentences') j ON j ->> 'id' = n.sentence_id
+WHERE s.id = :'session_id'
+ORDER BY u ->> 'kind' DESC, u ->> 'id', n.ord;
 
 \echo
 \echo '== 4.3 sentences that sit in more than one unit =='
-SELECT fs.sentence_id, count(*) AS in_units,
-       string_agg(f.kind || ':' || coalesce(substr(f.highlight_id, length(f.session_id) + length(f.vignette_id) + 3), 'case'), ', ') AS units
-FROM chips.finding_unit_sentences fs
-JOIN chips.finding_units f ON f.id = fs.unit_id
-GROUP BY fs.sentence_id
+SELECT s.id AS session_id, n.sentence_id, count(*) AS in_units,
+       string_agg(u ->> 'id', ', ') AS units
+FROM chips.elicitation_sessions s
+CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'units') u
+CROSS JOIN LATERAL jsonb_array_elements_text(u -> 'sentences') n(sentence_id)
+GROUP BY s.id, n.sentence_id
 HAVING count(*) > 1
-ORDER BY in_units DESC, fs.sentence_id
+ORDER BY in_units DESC, s.id, n.sentence_id
 LIMIT 20;
 
 \echo
@@ -276,8 +272,7 @@ SELECT ku.assignment_id, ku.review_round AS round, ku.ordinal, ku.status, ku.kin
        fu.embed_text = ku.embed_text AS same_i1
 FROM app.knowledge_units ku
 JOIN app.assignments a ON a.id = ku.assignment_id
-JOIN app.vignette_versions vv ON vv.id = a.vignette_version_id
-JOIN app.vignettes v ON v.id = vv.vignette_id
+JOIN app.vignettes v ON v.id = a.vignette_id
 LEFT JOIN chips.finding_units fu
        ON fu.id = ku.assignment_id::text || '-' || v.code || '-' || coalesce(ku.highlight_id, 'case')
 ORDER BY ku.assignment_id, ku.review_round, ku.ordinal;
@@ -297,8 +292,10 @@ ORDER BY a.updated_at DESC;
 -- ======================================================================================
 \echo
 \echo '== 8.1 units with no sentence =='
-SELECT f.id FROM chips.finding_units f
-WHERE NOT EXISTS (SELECT 1 FROM chips.finding_unit_sentences x WHERE x.unit_id = f.id);
+SELECT u ->> 'id' AS unit, s.id AS session_id
+FROM chips.elicitation_sessions s
+CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'units') u
+WHERE jsonb_array_length(u -> 'sentences') = 0;
 
 \echo
 \echo '== 8.2 cue keys no highlight uses (removal should have deleted them) =='
@@ -307,9 +304,12 @@ WHERE NOT EXISTS (SELECT 1 FROM chips.highlights h WHERE h.cue_key_id = k.id);
 
 \echo
 \echo '== 8.3 sentence targets that name no highlight of the same session =='
-SELECT a.id, t AS dangling_target
-FROM chips.answer_sentences a, unnest(a.targets) t
-WHERE t <> 'case' AND NOT EXISTS (SELECT 1 FROM chips.highlights h WHERE h.id = t AND h.session_id = a.session_id);
+SELECT s.id AS session_id, j ->> 'id' AS sentence, t AS dangling_target
+FROM chips.elicitation_sessions s
+CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'sentences') j
+CROSS JOIN LATERAL jsonb_array_elements_text(j -> 'targets') t
+WHERE t <> 'case'
+  AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(s.document -> 'highlights') h WHERE h ->> 'id' = t);
 
 \echo
 \echo '== 8.4 missing vectors (dense or sparse), units and cue keys =='

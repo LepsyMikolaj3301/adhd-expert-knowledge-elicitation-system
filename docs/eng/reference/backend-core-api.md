@@ -260,7 +260,7 @@ Entries in `missing` are `ollama`, `model <name>` and `languagetool`. A model na
 | Class (table) | Columns |
 |---|---|
 | `User` (`users`) | `id` UUID; `email` String(320), unique, CHECK `email = lower(email)`; `display_name` String(200); `role` (`Role`); `pseudonym` String(32), unique; `password_hash` String(255), null until the invite is accepted; `is_active` (default true); `failed_logins` (default 0); `locked_until`; `activity_seen_at`; `created_at` |
-| `AuthSession` (`auth_sessions`) | `token_hash` String(64), primary key; `user_id` FK to `users` (cascade); `expires_at`; `created_at` |
+| `AuthSession` (`auth_sessions`) | `token_hash` String(64), primary key; `user_id` FK to `users` (cascade); `expires_at` |
 | `Invite` (`invites`) | `id`; `user_id` FK to `users` (cascade); `token_hash` String(64), unique; `expires_at`; `used_at`, null until used |
 | `AuditEvent` (`audit_events`) | `id`; `actor_id` FK to `users`, null for the system; `entity_type` String(32); `entity_id`; `action` String(64); `from_state`, `to_state` String(32); `meta` JSONB in the column `metadata`; `at`. Indexes on (`entity_type`, `entity_id`, `at`) and (`action`, `at`) |
 

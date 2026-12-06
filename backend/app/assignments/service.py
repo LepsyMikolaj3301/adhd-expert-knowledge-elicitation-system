@@ -4,12 +4,7 @@ from sqlalchemy import String, cast, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.assignments.answers import (
-    PAYLOAD_FORMAT,
-    AnswerPayload,
-    check_draft,
-    clean_submission,
-)
+from app.assignments.answers import AnswerPayload, check_draft, clean_submission
 from app.assignments.models import AnswerDraft, Assignment, Submission
 from app.assignments.schemas import (
     AdminAssignment,
@@ -39,14 +34,12 @@ from app.jobs.models import Job, JobKind, JobStatus
 from app.reviews import access
 from app.reviews.models import ReviewParticipant
 from app.users.models import Role, User
-from app.vignettes.models import CHIPS_VIGNETTE_VERSION, Vignette, VignetteStatus
+from app.vignettes.models import Vignette, VignetteStatus
 from app.vignettes.questions import Q4_WORDING, QUESTIONS, render_question
 from app.vignettes.service import get_vignette, opening_words
 
 # Events of the discussion, which the author's timeline leaves out: it is for the workflow.
 REVIEW_CHATTER = ("review_opened", "comment_added", "vote_cast")
-# What peers' decisions were called before reviews were open. Old events keep these names.
-LEGACY_PEER_ACTIONS = frozenset({"peers_approved", "peer_rejected"})
 
 
 def allowed_actions(assignment: Assignment, actor: Actor) -> list[str]:
@@ -148,7 +141,6 @@ async def build_view(
                 framing=vignette.framing,  # ty: ignore[invalid-argument-type]
                 patient_summary=vignette.patient_summary,
                 word_count=words,
-                content_hash=vignette.content_hash,
                 questions=_visible_questions(vignette),
             ),
             draft=DraftView(
@@ -282,8 +274,7 @@ async def assign(
         )
 
     assignments = [
-        Assignment(vignette_id=vignette.id, expert_id=expert_id, assigned_by=admin.id)
-        for expert_id in unique_ids
+        Assignment(vignette_id=vignette.id, expert_id=expert_id) for expert_id in unique_ids
     ]
     db.add_all(assignments)
     try:
@@ -359,17 +350,7 @@ async def submit(db: AsyncSession, assignment: Assignment, actor: Actor, viewer:
     db.add(
         Submission(
             assignment_id=assignment.id,
-            payload_format=PAYLOAD_FORMAT,
-            vignette_hash=vignette.content_hash,
-            submitted_at=now,
-            payload={
-                **clean.model_dump(mode="json"),
-                "vignette_code": vignette.code,
-                "vignette_version": CHIPS_VIGNETTE_VERSION,
-                "expert_pseudonym": viewer.pseudonym,
-                "started_at": assignment.started_at.isoformat() if assignment.started_at else None,
-                "submitted_at": now.isoformat(),
-            },
+            payload=clean.model_dump(mode="json"),
         )
     )
     await transition(db, assignment, Action.SUBMIT, actor, viewer.id)
@@ -457,6 +438,4 @@ def _author_sees_actor(event: AuditEvent, viewer: User):
         return "system"
     if event.actor_id == viewer.id:
         return "you"
-    if event.action in LEGACY_PEER_ACTIONS:
-        return "reviewer"
     return "admin"

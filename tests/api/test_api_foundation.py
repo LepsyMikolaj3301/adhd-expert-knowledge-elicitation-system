@@ -90,7 +90,8 @@ def test_downgrade_leaves_other_schemas_alone(migrated_database):
 
     others = {t for t in before if t[0] != "app"}
     assert any(schema == "chips" for schema, _ in others), "the migrations create the RAG tables"
-    assert {t for t in after if t[0] != "app"} == others
+    # Nothing outside `app` is dropped; 0017's downgrade brings back the `chips` tables it dropped.
+    assert others <= {t for t in after if t[0] != "app"}
     assert {t for t in after if t[0] == "app"} == {("app", "alembic_version")}
     assert restored == before
 
@@ -98,7 +99,7 @@ def test_downgrade_leaves_other_schemas_alone(migrated_database):
 @pytest.mark.parametrize(
     "statement",
     [
-        "UPDATE app.submissions SET payload_format = 2",
+        "UPDATE app.submissions SET payload = '{}'",
         "UPDATE app.audit_events SET action = 'tampered'",
     ],
 )

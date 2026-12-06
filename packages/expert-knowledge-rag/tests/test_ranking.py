@@ -15,7 +15,6 @@ def case(uid: str, vector) -> UnitHit:
         "S",
         "X",
         "V",
-        1,
         "case",
         None,
         None,
@@ -26,7 +25,7 @@ def case(uid: str, vector) -> UnitHit:
 
 
 def fragment(uid: str) -> UnitHit:
-    return UnitHit(uid, "S", "X", "V", 1, "fragment", "h1", None, False, "t", 1.0)
+    return UnitHit(uid, "S", "X", "V", "fragment", "h1", None, False, "t", 1.0)
 
 
 def test_near_duplicate_case_units_go_last_and_fragments_stay():
@@ -47,7 +46,7 @@ def test_cue_scores_sum_reciprocal_ranks_over_sentences():
 
 def row(uid: str, cue: int, context: list[int] | None) -> dict:
     return {
-        "id": uid, "session_id": "S", "expert_id": "X", "vignette_id": "V", "vignette_version": 1,
+        "id": uid, "session_id": "S", "expert_id": "X", "vignette_id": "V",
         "kind": "fragment", "highlight_id": uid, "direction": None,
         "embed_text": "t", "cue_id": cue, "context_ids": context, "vector": None,
     }  # fmt: skip

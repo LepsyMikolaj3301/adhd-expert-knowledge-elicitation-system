@@ -165,76 +165,17 @@ Checks only flag; nothing is changed automatically. Flags are shown on the revie
 
 ## Storage (Postgres)
 
-Questions, experts, vignettes and sessions as in [expert-atoms.md](expert-atoms.md) (versioned
-`questions`, pseudonymous `experts`, `elicitation_sessions` holding the raw `ElicitationDocument`).
-`cue_keys` is the same table as there.
+The tables are in [scripts/db/chips_schema.sql](../scripts/db/chips_schema.sql) (the application's
+`chips` is the same schema, made by the migrations). In short:
 
-```sql
--- the expert's highlights; one cue key per distinct vignette span
-CREATE TABLE highlights (
-    id text PRIMARY KEY,                       -- <session>-<vignette>-h<chip>
-    session_id text NOT NULL REFERENCES elicitation_sessions ON DELETE CASCADE,
-    vignette_id text NOT NULL, vignette_version integer NOT NULL,
-    chip smallint,                             -- number shown to the expert; NULL for implicit
-    span int4range NOT NULL,
-    origin text NOT NULL,                      -- expert | implicit
-    direction text,                            -- toward | away | neutral | unclear; NULL for implicit
-    direction_changed_after_flag boolean NOT NULL DEFAULT false,
-    cue_key_id bigint NOT NULL REFERENCES cue_keys
-);
-
--- every sentence of every answer, with what it is about
-CREATE TABLE answer_sentences (
-    id text PRIMARY KEY,                       -- <session>-<vignette>-Q2.1
-    session_id text NOT NULL REFERENCES elicitation_sessions ON DELETE CASCADE,
-    vignette_id text NOT NULL, vignette_version integer NOT NULL,
-    question_id text NOT NULL, question_version integer NOT NULL,
-    idx smallint NOT NULL,
-    span int4range NOT NULL,                   -- offsets into the stored answer, chip tokens included
-    targets text[] NOT NULL,                   -- highlight ids and/or 'case'
-    assigned_by text NOT NULL                  -- chip | quote | llm | expert
-);
-
--- fragment units and case units
-CREATE TABLE finding_units (
-    id text PRIMARY KEY,
-    session_id text NOT NULL REFERENCES elicitation_sessions ON DELETE CASCADE,
-    expert_id text NOT NULL,
-    vignette_id text NOT NULL, vignette_version integer NOT NULL,
-    kind text NOT NULL,                        -- fragment | case
-    highlight_id text REFERENCES highlights,   -- NULL for case units
-    direction text,                            -- copied from the highlight
-    population text NOT NULL, track text NOT NULL, framing text NOT NULL,
-    segmenter jsonb NOT NULL,                  -- code version, classifier model + prompt version
-    embed_text text NOT NULL,                  -- I1
-    embedding vector(1024) NOT NULL, sparse sparsevec(1048576),
-    embed_text_combined text,                  -- I3 (test variant)
-    embedding_combined vector(1024), sparse_combined sparsevec(1048576)
-);
-
-CREATE TABLE finding_unit_sentences (
-    unit_id text REFERENCES finding_units ON DELETE CASCADE,
-    sentence_id text REFERENCES answer_sentences ON DELETE CASCADE,
-    ord smallint NOT NULL,
-    PRIMARY KEY (unit_id, sentence_id)
-);
-
--- the unit's own highlight (cue) and co-cited highlights (context)
-CREATE TABLE unit_cues (
-    unit_id text REFERENCES finding_units ON DELETE CASCADE,
-    cue_key_id bigint NOT NULL REFERENCES cue_keys,
-    role text NOT NULL                         -- cue | context
-);
-
--- what happened on the review screen and in the checks; evaluation data
-CREATE TABLE review_events (
-    session_id text REFERENCES elicitation_sessions ON DELETE CASCADE,
-    vignette_id text NOT NULL,
-    kind text NOT NULL,                        -- flag_shown | toggle_changed | sentence_moved | skipped
-    payload jsonb NOT NULL,
-    at timestamptz NOT NULL
-);
-```
+- `experts`, `elicitation_sessions`: who answered; a session's `document` is the findings record
+  cut down to what was approved: its highlights, every answer sentence with its targets and how it
+  was filed (`assigned_by`: chip | quote | llm | expert), and its units with their sentence ids.
+- `cue_keys`: one per distinct vignette span (the patient's words, I2), shared across experts.
+- `highlights`: the expert's spans (`origin` expert | implicit, `direction`), each with its cue key.
+- `finding_units`: fragment units and case units with I1 (`embed_text`, dense and BM25 vectors).
+- `unit_cues`: the unit's own highlight (`cue`) and co-cited highlights (`context`).
+- `fragment_groups`, `fragment_group_members`: where experts agree, derived from `highlights`.
 
 **Co-citation as context:** when a sentence cites several highlights, each of those units gets the
 others as `context` in `unit_cues`. This records cue combinations ("sleep + the shaking") from what the
@@ -337,7 +278,7 @@ refers to "hand shaking" and "the forgetting" without quoting them.
 - Coverage: all four highlights are targeted.
 - Direction vs text: [4] is `toward`, but Q2.2 matches "more likely … than". Flag on the review screen:
   *"You marked [4] as pointing toward ADHD, but in Q2 you wrote it's more likely burnout. Keep, change,
-  or mark unclear?"* The expert sets `unclear` (`review_events`: `toggle_changed`). No sentence is moved.
+  or mark unclear?"* The expert sets `unclear`. No sentence is moved.
 
 ### Step 6: units
 

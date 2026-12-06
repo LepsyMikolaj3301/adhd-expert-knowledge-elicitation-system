@@ -9,7 +9,6 @@ import json
 import os
 import sys
 import uuid
-from datetime import UTC, datetime
 from pathlib import Path
 
 import psycopg
@@ -43,35 +42,33 @@ def seed(conn: psycopg.Connection, schema: str) -> None:
     cue_ids: dict[tuple[bool, int | None], int] = {}
     for session, expert in (("S1", "X1"), ("S2", "X2")):
         rec = example_record(session, expert)
-        conn.execute("INSERT INTO experts VALUES (%s, NULL)", (expert,))
+        conn.execute("INSERT INTO experts VALUES (%s)", (expert,))
         conn.execute(
-            "INSERT INTO elicitation_sessions VALUES (%s, %s, %s::jsonb, %s)",
-            (session, expert, json.dumps(rec), datetime.now(UTC)),
+            "INSERT INTO elicitation_sessions VALUES (%s, %s, %s::jsonb)",
+            (session, expert, json.dumps(rec)),
         )
         for h in rec["highlights"]:
             a, b = h["span"]
             row = conn.execute(
-                "INSERT INTO cue_keys (vignette_id, vignette_version, span, text, embedding) "
-                "VALUES (%s, 1, int4range(%s, %s), %s, CAST(%s AS vector)) "
-                "ON CONFLICT (vignette_id, vignette_version, span) DO UPDATE SET text = EXCLUDED.text "
+                "INSERT INTO cue_keys (vignette_id, span, text, embedding) "
+                "VALUES (%s, int4range(%s, %s), %s, CAST(%s AS vector)) "
+                "ON CONFLICT (vignette_id, span) DO UPDATE SET text = EXCLUDED.text "
                 "RETURNING id",
                 (VID, a, b, h["text"], vec(h["text"])),
             ).fetchone()
             assert row is not None
             cue_ids[(session == "S2", h["chip"])] = row[0]
             conn.execute(
-                "INSERT INTO highlights (id, session_id, vignette_id, vignette_version, chip, span, "
-                "origin, direction, cue_key_id) VALUES (%s, %s, %s, 1, %s, int4range(%s, %s), "
-                "'expert', %s, %s)",
-                (pid(session, h["id"]), session, VID, h["chip"], a, b, h["direction"], row[0]),
+                "INSERT INTO highlights (id, session_id, vignette_id, span, origin, direction, "
+                "cue_key_id) VALUES (%s, %s, %s, int4range(%s, %s), 'expert', %s, %s)",
+                (pid(session, h["id"]), session, VID, a, b, h["direction"], row[0]),
             )
         meta = rec["meta"]
         for u in rec["units"]:
             conn.execute(
-                "INSERT INTO finding_units (id, session_id, expert_id, vignette_id, vignette_version, "
-                "kind, highlight_id, direction, population, track, framing, segmenter, "
-                "embed_text, embedding) VALUES (%s, %s, %s, %s, 1, "
-                "%s, %s, %s, %s, 'general', %s, '{}'::jsonb, %s, CAST(%s AS vector))",
+                "INSERT INTO finding_units (id, session_id, expert_id, vignette_id, kind, "
+                "highlight_id, direction, population, track, framing, embed_text, embedding) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'general', %s, %s, CAST(%s AS vector))",
                 (
                     pid(session, u["id"]), session, expert, VID, u["kind"],
                     pid(session, u["highlight"]) if u["highlight"] else None, u["direction"],

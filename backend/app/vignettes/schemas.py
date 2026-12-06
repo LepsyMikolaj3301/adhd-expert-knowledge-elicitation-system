@@ -83,7 +83,6 @@ class VignetteAdminView(BaseModel):
     code: str
     status: VignetteStatus
     text: str
-    content_hash: str
     framing: Framing
     q4_whatif: str | None
     patient_summary: str

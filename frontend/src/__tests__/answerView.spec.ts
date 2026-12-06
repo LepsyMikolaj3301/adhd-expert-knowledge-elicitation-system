@@ -80,7 +80,6 @@ function assignment(
       framing: 'personal_journal',
       patient_summary: 'A student.',
       word_count: 12,
-      content_hash: 'x',
       questions: [...FIRST, ...LATER],
     },
     draft: { version: 1, payload, updated_at: 'now' },
@@ -844,10 +843,7 @@ describe('submitting', () => {
         : urlOf(input).endsWith('/submission')
           ? jsonResponse(200, {
               assignment_id: 'a1',
-              payload_format: 2,
-              vignette_hash: 'x',
-              submitted_at: 'now',
-              payload: finished,
+                            payload: finished,
             })
           : (original as (i: Request) => Promise<Response>)(input),
     )

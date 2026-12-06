@@ -296,7 +296,6 @@ async def test_the_submission_keeps_citations_and_chips():
     await save(expert, assignment_id, {**FULL_PAYLOAD, "answers": answers, "highlights": citations})
     await expert.ok("POST", f"/assignments/{assignment_id}/submit")
     submission = await expert.ok("GET", f"/assignments/{assignment_id}/submission")
-    assert submission["payload_format"] == 2
     stored = submission["payload"]
     assert stored["highlights"] == citations
     assert stored["answers"]["Q5"].startswith("⟦h2⟧ ")
@@ -385,9 +384,7 @@ async def test_submitting_freezes_the_answers():
     await expert.fails("POST", f"/assignments/{assignment_id}/submit", 409, "illegal_transition")
 
     submission = await expert.ok("GET", f"/assignments/{assignment_id}/submission")
-    assert submission["payload"]["expert_pseudonym"] == expert.pseudonym
-    assert submission["payload_format"] == 2
-    assert submission["vignette_hash"] == view["vignette"]["content_hash"]
+    assert submission["payload"]["answers"] == FULL_PAYLOAD["answers"]
     async with session_factory()() as db:
         assert len(list(await db.scalars(select(Submission)))) == 1
 

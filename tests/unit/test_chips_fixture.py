@@ -58,12 +58,10 @@ def test_the_silver_experts_give_28_sessions_and_the_40_labelled_questions(silve
 def test_every_row_points_at_a_row_that_exists(silver):
     _, _, tables, _ = silver
     units = {u["id"] for u in tables["units"]}
-    sentences = {s["id"] for s in tables["sentences"]}
     highlights = {h["id"] for h in tables["highlights"]}
     sessions = {s["id"] for s in tables["sessions"]}
     assert all(u["session_id"] in sessions for u in tables["units"])
     assert all(u["highlight_id"] in highlights for u in tables["units"] if u["highlight_id"])
-    assert all(u in units and s in sentences for u, s, _ in tables["unit_sentences"])
     assert all(u in units and 0 <= k < len(tables["cue_keys"]) for u, k, _ in tables["unit_cues"])
     assert all(0 <= h["cue_key"] < len(tables["cue_keys"]) for h in tables["highlights"])
 

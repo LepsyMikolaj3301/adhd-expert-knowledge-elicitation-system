@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.audit.service import record_event
 from app.core.db import utcnow
 from app.core.errors import DomainError, invalid, not_found
-from app.core.security import content_hash
 from app.users.models import User
 from app.vignettes.models import CODE_SEQUENCE, Vignette, VignetteStatus, code_for
 from app.vignettes.schemas import VignetteAdminView, VignetteContent, VignetteUpdate
@@ -52,7 +51,6 @@ def validate_content(content: VignetteContent) -> None:
 
 def _fill(vignette: Vignette, content: VignetteContent) -> None:
     vignette.text = content.text
-    vignette.content_hash = content_hash(content.text)
     vignette.framing = content.framing
     vignette.q4_whatif = content.q4_whatif
     vignette.patient_summary = content.patient_summary
@@ -107,7 +105,7 @@ async def create_vignette(
 ) -> Vignette:
     """A new draft. The code is the next one in the sequence; only the import gives its own."""
     validate_content(content)
-    vignette = Vignette(code=code or await next_code(db), created_by=admin.id)
+    vignette = Vignette(code=code or await next_code(db))
     _fill(vignette, content)
     db.add(vignette)
     try:

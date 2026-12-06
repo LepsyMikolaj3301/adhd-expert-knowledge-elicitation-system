@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, func, text
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,7 +28,6 @@ class Assignment(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     vignette_id: Mapped[UUID] = mapped_column(ForeignKey("app.vignettes.id"))
     expert_id: Mapped[UUID] = mapped_column(ForeignKey("app.users.id"), index=True)
-    assigned_by: Mapped[UUID] = mapped_column(ForeignKey("app.users.id"))
     state: Mapped[State] = mapped_column(
         enum_column(State, "state"), default=State.ASSIGNED, index=True
     )
@@ -39,9 +38,6 @@ class Assignment(Base):
     ingested_round: Mapped[int | None] = mapped_column(Integer)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, server_default=func.now()
-    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=func.now()
     )
@@ -73,6 +69,3 @@ class Submission(Base):
 
     assignment_id: Mapped[UUID] = mapped_column(ForeignKey("app.assignments.id"), primary_key=True)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    payload_format: Mapped[int] = mapped_column(Integer)
-    vignette_hash: Mapped[str] = mapped_column(String(64))
-    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

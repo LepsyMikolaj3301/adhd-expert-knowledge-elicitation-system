@@ -74,7 +74,7 @@ Czyste funkcje na zaznaczeniach jednej winiety (rekordy mają `vignette_version`
 | `agreement_groups(marks, n_answered, threshold)` | Każda grupa z podsumowaniem, w kolejności tekstu i niezależnie od kolejności `marks`. |
 | `render_agreement(a) -> str` | `Agreement: 3 of 4 clinicians who answered this text cited it; 2 toward, 1 away (split).` Liczby pochodzą stąd, nigdy z modelu. |
 | `agreement_claims(answer, counts) -> list[Claim]` | Każde „k of n” w odpowiedzi sprawdzone względem liczb notatek (`counts[i]` dla `[E{i+1}]`); zdanie cytujące notatki sprawdza się względem nich, zdanie bez cytatu względem wszystkich. |
-| `IOU_THRESHOLD`, `RULE_VERSION`, `AGREED_SHARE` | 0,5, 1, 0,75. |
+| `IOU_THRESHOLD`, `AGREED_SHARE` | 0,5, 0,75. |
 
 ### Moduł `records`
 
@@ -221,7 +221,7 @@ Te moduły nie wchodzą do `__all__`, ale definiują reguły wyszukiwania.
 | `documents.build_documents(hits, records, *, merge=True, grouping=None) -> list[Document]` | Jeden `Document` na notatkę, uporządkowany według pozycji jej najlepszej jednostki. `page_content` to `pack_block` grupy. Sesja, której rekordu brakuje, który nie jest czytelny albo któremu brakuje jednostki, daje jeden `Document` na jednostkę z `embed_text` jako treścią i zalogowane ostrzeżenie. |
 | `documents.SOURCE` | `"expert"`; wartość `metadata["source"]`. |
 | `documents.local_id(hit)` | Identyfikator jednostki wewnątrz rekordu: identyfikator bez prefiksu `<session_id>-<vignette_id>-`; zgłasza `ValueError`, gdy prefiksu brakuje. |
-| `ranking.UnitHit` | Zamrożony dataclass: `id`, `session_id`, `expert_id`, `vignette_id`, `vignette_version`, `kind`, `highlight_id`, `direction`, `embed_text`, `score`, `vector` (`np.ndarray \| None`, ustawiany tylko dla jednostek case). `UnitHit.from_row(row, score=None)` buduje go z wiersza. |
+| `ranking.UnitHit` | Zamrożony dataclass: `id`, `session_id`, `expert_id`, `vignette_id`, `kind`, `highlight_id`, `direction`, `embed_text`, `score`, `vector` (`np.ndarray \| None`, ustawiany tylko dla jednostek case). `UnitHit.from_row(row, score=None)` buduje go z wiersza. |
 | `ranking.downweight_duplicate_cases(hits)` | Jednostki case, których kosinus względem zachowanej jednostki case stojącej przed nimi w rankingu wynosi co najmniej `NEAR_DUPLICATE`, trafiają na koniec; pozostałe jednostki zachowują kolejność. |
 | `ranking.cue_scores(rankings, rrf_k)` | Suma `1 / (rrf_k + rank)` dla każdej wskazówki po rankingach zdań. |
 | `ranking.rank_by_cues(rows, score)` | Jednostki, których własna wskazówka uzyskała wynik, z wynikiem `own + CONTEXT_BONUS * sum(context cue scores)`, posortowane malejąco według wyniku, a następnie według identyfikatora. |
@@ -230,10 +230,10 @@ Te moduły nie wchodzą do `__all__`, ale definiują reguły wyszukiwania.
 | `sql.units_for_cues(schema, cue_ids, filter)` | Jednostki, których własna wskazówka (`unit_cues.role = 'cue'`) należy do `cue_ids`, z `cue_id` i tablicą `context_ids` (`role = 'context'`). |
 | `sql.sessions(schema, session_ids)` | `id` i `document` wierszy `elicitation_sessions`. |
 | `sql.UNIT_INDEX` | Para kolumn (`embedding`, `sparse`) w `finding_units`, którą przeszukują pytania (I1). |
-| `sql.UNIT_COLUMNS` | `id`, `session_id`, `expert_id`, `vignette_id`, `vignette_version`, `kind`, `highlight_id`, `direction`, `embed_text`. |
+| `sql.UNIT_COLUMNS` | `id`, `session_id`, `expert_id`, `vignette_id`, `kind`, `highlight_id`, `direction`, `embed_text`. |
 | `sql.Search`, `sql.Query` | `Literal["hybrid", "dense", "bm25"]`, `tuple[Composed, dict]`. |
 
-Metadane notatki (`documents._metadata`): `source`, `unit_ids`, `session_id`, `expert_id`, `vignette_id`, `vignette_version`, `kinds`, `directions`, `patient_words` (lista `text` i `direction`), `score` (najlepszej jednostki) i `merged` (`True`, gdy notatka zawiera więcej niż jedną jednostkę).
+Metadane notatki (`documents._metadata`): `source`, `unit_ids`, `session_id`, `expert_id`, `vignette_id`, `kinds`, `directions`, `patient_words` (lista `text` i `direction`), `score` (najlepszej jednostki) i `merged` (`True`, gdy notatka zawiera więcej niż jedną jednostkę).
 
 ## Zależności
 

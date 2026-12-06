@@ -35,11 +35,11 @@ async def test_the_stored_document_is_readable_and_its_unit_ids_map_to_the_rows(
     document = document if isinstance(document, dict) else json.loads(document)
     assert is_readable(document)
     rows = await chips(
-        "SELECT id, session_id, expert_id, vignette_id, vignette_version, kind, highlight_id, "
+        "SELECT id, session_id, expert_id, vignette_id, kind, highlight_id, "
         "direction, embed_text FROM chips.finding_units ORDER BY id"
     )
     columns = (
-        "id", "session_id", "expert_id", "vignette_id", "vignette_version", "kind",
+        "id", "session_id", "expert_id", "vignette_id", "kind",
         "highlight_id", "direction", "embed_text",
     )  # fmt: skip
     hits = [UnitHit.from_row({**dict(zip(columns, r, strict=True)), "score": 1.0}) for r in rows]

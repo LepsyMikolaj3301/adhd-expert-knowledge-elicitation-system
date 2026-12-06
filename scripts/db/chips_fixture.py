@@ -145,12 +145,11 @@ def build(answers: Answers) -> dict:
             records.append(rec)
             cue_of = {}
             for h in rec["highlights"]:
-                key = (v.id, v.version, tuple(h["span"]))
+                key = (v.id, tuple(h["span"]))
                 if key not in cue_index:
                     cue_index[key] = len(cue_keys)
                     cue_keys.append(
-                        dict(id=len(cue_keys), vignette_id=v.id, vignette_version=v.version,
-                             span=list(h["span"]), text=h["text"])
+                        dict(id=len(cue_keys), vignette_id=v.id, span=list(h["span"]), text=h["text"])
                     )  # fmt: skip
                 cue_of[h["id"]] = cue_index[key]
             for u in rec["units"]:
@@ -168,75 +167,49 @@ def build(answers: Answers) -> dict:
 
 def tables_of(answers: Answers, built: dict, tier: str = TIER) -> tuple[dict, dict[str, str]]:
     """The rows of the chips tables, and build unit id -> database unit id."""
-    by_doc = {d.session_id: d for d in answers.docs}
     experts, seen = [], set()
-    sessions, highlights, sentences, units, unit_sentences = [], [], [], [], []
-    cue_key_of = {
-        (k["vignette_id"], k["vignette_version"], tuple(k["span"])): n
-        for n, k in enumerate(built["cue_keys"])
-    }
+    sessions, highlights, units = [], [], []
+    cue_key_of = {(k["vignette_id"], tuple(k["span"])): n for n, k in enumerate(built["cue_keys"])}
     cues_of_unit: dict[str, list[tuple[int, str]]] = {}
     for uc in built["unit_cues"]:
         cues_of_unit.setdefault(uc["unit"], []).append((uc["cue_key"], uc["role"]))
     local_of: dict[str, str] = {}
-    segmenter = {k: built[k] for k in ("findings_version", "classifier", "prompt")}
     for rec in built["records"]:
-        doc, vid, ver = by_doc[rec["session_id"]], rec["vignette_id"], rec["vignette_version"]
+        vid = rec["vignette_id"]
         sid, expert = session_of(tier, rec["session_id"], vid), f"{tier}/{rec['expert_id']}"
         if expert not in seen:
             seen.add(expert)
-            experts.append({"id": expert, "role": answers.roles.get(doc.session_id)})
+            experts.append({"id": expert})
         document = deepcopy(rec)
         document["session_id"], document["expert_id"] = sid, expert
         for u in document["units"]:
             u["id"] = local_id(u)
         meta = rec["meta"]
-        sessions.append(
-            {
-                "id": sid,
-                "expert_id": expert,
-                "created_at": doc.created_at.isoformat(),
-                "document": document,
-            }
-        )
+        sessions.append({"id": sid, "expert_id": expert, "document": document})
         for h in rec["highlights"]:
             highlights.append({
-                "id": f"{sid}-{vid}-{h['id']}", "session_id": sid, "vignette_id": vid, "vignette_version": ver,
-                "chip": h["chip"], "span": h["span"], "origin": h["origin"], "direction": h["direction"],
-                "cue_key": cue_key_of[(vid, ver, tuple(h["span"]))],
-            })  # fmt: skip
-        for s in rec["sentences"]:
-            sentences.append({
-                "id": f"{sid}-{vid}-{s['id']}", "session_id": sid, "vignette_id": vid, "vignette_version": ver,
-                "question_id": s["question_id"], "idx": s["idx"], "span": s["span"],
-                "targets": [t if t == "case" else f"{sid}-{vid}-{t}" for t in s["targets"]], "assigned_by": s["assigned_by"],
+                "id": f"{sid}-{vid}-{h['id']}", "session_id": sid, "vignette_id": vid,
+                "span": h["span"], "origin": h["origin"], "direction": h["direction"],
+                "cue_key": cue_key_of[(vid, tuple(h["span"]))],
             })  # fmt: skip
         for u in rec["units"]:
             uid = unit_of(sid, vid, u)
             local_of[u["id"]] = uid
             units.append({
-                "id": uid, "session_id": sid, "expert_id": expert, "vignette_id": vid, "vignette_version": ver,
+                "id": uid, "session_id": sid, "expert_id": expert, "vignette_id": vid,
                 "kind": u["kind"], "highlight_id": f"{sid}-{vid}-{u['highlight']}" if u["highlight"] else None,
                 "direction": u["direction"], "population": meta["population"], "track": rec["track"],
                 "framing": meta["framing"], "embed_text": u["i1"],
             })  # fmt: skip
-            unit_sentences += [[uid, f"{sid}-{vid}-{s}", n] for n, s in enumerate(u["sentences"])]
     unit_cues = [
         [local_of[u], k, role]
         for u, parts in cues_of_unit.items()
         for k, role in sorted(set(parts))
     ]
-    vignette_rows = [
-        {"id": v.id, "version": v.version, "tier": tier, "text": v.text, "content_hash": v.content_hash,
-         "framing": v.framing, "population": v.design.population, "track": v.design.track}
-        for v in answers.vignettes.values()
-    ]  # fmt: skip
     tables = {
-        "tier": tier, "segmenter": segmenter, "experts": experts, "vignettes": vignette_rows,
-        "sessions": sessions,
-        "cue_keys": [{k: c[k] for k in ("vignette_id", "vignette_version", "span", "text")} for c in built["cue_keys"]],
-        "highlights": highlights, "sentences": sentences, "units": units,
-        "unit_sentences": unit_sentences, "unit_cues": unit_cues,
+        "tier": tier, "experts": experts, "sessions": sessions,
+        "cue_keys": [{k: c[k] for k in ("vignette_id", "span", "text")} for c in built["cue_keys"]],
+        "highlights": highlights, "units": units, "unit_cues": unit_cues,
     }  # fmt: skip
     return tables, local_of
 
@@ -416,21 +389,12 @@ def crowded(
             new["highlights"].append(
                 {**h, "id": rename(h["id"], sessions), "session_id": h["session_id"] + suffix}
             )  # fmt: skip
-        for s in t["sentences"]:
-            targets = [x if x == "case" else rename(x, sessions) for x in s["targets"]]
-            new["sentences"].append(
-                {**s, "id": rename(s["id"], sessions), "session_id": s["session_id"] + suffix, "targets": targets}
-            )  # fmt: skip
         for i, u in enumerate(t["units"]):
             new["units"].append(
                 {**u, "id": rename(u["id"], sessions), "session_id": u["session_id"] + suffix,
                  "expert_id": u["expert_id"] + suffix, "highlight_id": rename(u["highlight_id"], sessions)}
             )  # fmt: skip
             rows_i1.append(move(vectors["i1"][i]))
-        for unit, sentence, order in t["unit_sentences"]:
-            new["unit_sentences"].append(
-                [rename(unit, sessions), rename(sentence, sessions), order]
-            )
         for unit, key, role in t["unit_cues"]:
             new["unit_cues"].append([rename(unit, sessions), key, role])
     return new, {**vectors, "i1": np.stack(rows_i1)}
@@ -452,54 +416,37 @@ def seed(
     conn.execute(DDL.read_text().format(schema=schema))
     conn.execute(sql.SQL("SET search_path = {}, public").format(sql.Identifier(schema)))
     for e in t["experts"]:
-        conn.execute("INSERT INTO experts VALUES (%s, %s)", (e["id"], e["role"]))
-    for v in t["vignettes"]:
-        conn.execute(
-            "INSERT INTO vignettes VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-            (v["id"], v["version"], v["tier"], v["text"], v["content_hash"], v["framing"], v["population"], v["track"]),
-        )  # fmt: skip
+        conn.execute("INSERT INTO experts VALUES (%s)", (e["id"],))
     for s in t["sessions"]:
         conn.execute(
-            "INSERT INTO elicitation_sessions VALUES (%s, %s, %s::jsonb, %s)",
-            (s["id"], s["expert_id"], json.dumps(s["document"]), s["created_at"]),
+            "INSERT INTO elicitation_sessions VALUES (%s, %s, %s::jsonb)",
+            (s["id"], s["expert_id"], json.dumps(s["document"])),
         )  # fmt: skip
     cue_id: dict[int, int] = {}
     for key, k in enumerate(t["cue_keys"]):
         a, b = k["span"]
         row = conn.execute(
-            "INSERT INTO cue_keys (vignette_id, vignette_version, span, text, embedding) "
-            "VALUES (%s, %s, int4range(%s, %s), %s, CAST(%s AS vector)) RETURNING id",
-            (k["vignette_id"], k["vignette_version"], a, b, k["text"], vector_text(vectors["cues"][key])),
+            "INSERT INTO cue_keys (vignette_id, span, text, embedding) "
+            "VALUES (%s, int4range(%s, %s), %s, CAST(%s AS vector)) RETURNING id",
+            (k["vignette_id"], a, b, k["text"], vector_text(vectors["cues"][key])),
         ).fetchone()  # fmt: skip
         assert row is not None
         cue_id[key] = row[0]
     for h in t["highlights"]:
         a, b = h["span"]
         conn.execute(
-            "INSERT INTO highlights (id, session_id, vignette_id, vignette_version, chip, span, origin, direction, cue_key_id) "
-            "VALUES (%s, %s, %s, %s, %s, int4range(%s, %s), %s, %s, %s)",
-            (h["id"], h["session_id"], h["vignette_id"], h["vignette_version"], h["chip"], a, b, h["origin"], h["direction"], cue_id[h["cue_key"]]),
-        )  # fmt: skip
-    for s in t["sentences"]:
-        a, b = s["span"]
-        conn.execute(
-            "INSERT INTO answer_sentences (id, session_id, vignette_id, vignette_version, question_id, idx, span, targets, assigned_by) "
-            "VALUES (%s, %s, %s, %s, %s, %s, int4range(%s, %s), %s, %s)",
-            (s["id"], s["session_id"], s["vignette_id"], s["vignette_version"], s["question_id"], s["idx"], a, b, s["targets"], s["assigned_by"]),
+            "INSERT INTO highlights (id, session_id, vignette_id, span, origin, direction, cue_key_id) "
+            "VALUES (%s, %s, %s, int4range(%s, %s), %s, %s, %s)",
+            (h["id"], h["session_id"], h["vignette_id"], a, b, h["origin"], h["direction"], cue_id[h["cue_key"]]),
         )  # fmt: skip
     for n, u in enumerate(t["units"]):
         conn.execute(
-            "INSERT INTO finding_units (id, session_id, expert_id, vignette_id, vignette_version, kind, highlight_id, direction, "
-            "population, track, framing, segmenter, embed_text, embedding) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, CAST(%s AS vector))",
-            (u["id"], u["session_id"], u["expert_id"], u["vignette_id"], u["vignette_version"], u["kind"], u["highlight_id"], u["direction"],
-             u["population"], u["track"], u["framing"], json.dumps(t["segmenter"]), u["embed_text"],
-             vector_text(vectors["i1"][n])),
+            "INSERT INTO finding_units (id, session_id, expert_id, vignette_id, kind, highlight_id, direction, "
+            "population, track, framing, embed_text, embedding) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CAST(%s AS vector))",
+            (u["id"], u["session_id"], u["expert_id"], u["vignette_id"], u["kind"], u["highlight_id"], u["direction"],
+             u["population"], u["track"], u["framing"], u["embed_text"], vector_text(vectors["i1"][n])),
         )  # fmt: skip
-    for unit, sentence, order in t["unit_sentences"]:
-        conn.execute(
-            "INSERT INTO finding_unit_sentences VALUES (%s, %s, %s)", (unit, sentence, order)
-        )
     for unit, key, role in t["unit_cues"]:
         conn.execute(
             "INSERT INTO unit_cues VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
@@ -508,7 +455,7 @@ def seed(
     refit_sparse(conn, Bm25Config(), bm25)
     fit_agreement(conn)
     return {
-        name: len(t[name]) for name in ("sessions", "units", "cue_keys", "highlights", "sentences")
+        name: len(t[name]) for name in ("sessions", "units", "cue_keys", "highlights")
     }
 
 
@@ -545,42 +492,40 @@ def fit_agreement(conn: Any, experts: list[str] | None = None) -> int:
     uses (expert_knowledge_core.agreement). `experts` limits it to a pool of experts: the groups
     and the counts are then those of a corpus that only they answered. Returns the number of
     groups."""
-    from expert_knowledge_core.agreement import RULE_VERSION, Mark, agreement_groups
+    from expert_knowledge_core.agreement import Mark, agreement_groups
 
     pool = list(experts) if experts is not None else None
     rows = conn.execute(
         "SELECT h.id, s.expert_id, lower(h.span), upper(h.span), h.direction, "
-        "h.vignette_id, h.vignette_version FROM highlights h "
+        "h.vignette_id FROM highlights h "
         "JOIN elicitation_sessions s ON s.id = h.session_id WHERE h.origin = 'expert' "
         "AND (%(pool)s::text[] IS NULL OR s.expert_id = ANY(%(pool)s))",
         {"pool": pool},
     ).fetchall()
     answered = dict(
-        ((v, ver), n)
-        for v, ver, n in conn.execute(
-            "SELECT vignette_id, vignette_version, count(DISTINCT expert_id) FROM finding_units "
-            "WHERE (%(pool)s::text[] IS NULL OR expert_id = ANY(%(pool)s)) GROUP BY 1, 2",
+        conn.execute(
+            "SELECT vignette_id, count(DISTINCT expert_id) FROM finding_units "
+            "WHERE (%(pool)s::text[] IS NULL OR expert_id = ANY(%(pool)s)) GROUP BY 1",
             {"pool": pool},
         ).fetchall()
     )
-    by_version: dict[tuple[str, int], list[Any]] = {}
-    for hid, expert, a, b, direction, vid, ver in rows:
-        by_version.setdefault((vid, ver), []).append(Mark(hid, expert, (a, b), direction))
+    by_vignette: dict[str, list[Any]] = {}
+    for hid, expert, a, b, direction, vid in rows:
+        by_vignette.setdefault(vid, []).append(Mark(hid, expert, (a, b), direction))
     written = 0
-    for (vid, ver), marks in by_version.items():
-        for members, a in agreement_groups(marks, answered.get((vid, ver), 0)):
+    for vid, marks in by_vignette.items():
+        for members, a in agreement_groups(marks, answered.get(vid, 0)):
             group_id = conn.execute(
-                "INSERT INTO fragment_groups (vignette_id, vignette_version, span, n_answered, "
-                "n_attending, n_toward, n_away, n_neutral, n_unclear, n_mixed, label, rule_version) "
-                "VALUES (%s, %s, int4range(%s, %s), %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-                (vid, ver, a.span[0], a.span[1], a.n, a.k, a.counts.get("toward", 0),
+                "INSERT INTO fragment_groups (vignette_id, span, n_answered, n_attending, "
+                "n_toward, n_away, n_neutral, n_unclear, n_mixed, label) "
+                "VALUES (%s, int4range(%s, %s), %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                (vid, a.span[0], a.span[1], a.n, a.k, a.counts.get("toward", 0),
                  a.counts.get("away", 0), a.counts.get("neutral", 0), a.counts.get("unclear", 0),
-                 a.counts.get("mixed", 0), a.label, RULE_VERSION),
+                 a.counts.get("mixed", 0), a.label),
             ).fetchone()[0]  # fmt: skip
             for m in members:
                 conn.execute(
-                    "INSERT INTO fragment_group_members VALUES (%s, %s, %s)",
-                    (group_id, m.id, m.expert),
+                    "INSERT INTO fragment_group_members VALUES (%s, %s)", (group_id, m.id)
                 )
             written += 1
     return written

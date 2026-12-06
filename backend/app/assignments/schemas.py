@@ -26,7 +26,6 @@ class ExpertVignette(BaseModel):
     framing: Framing
     patient_summary: str
     word_count: int
-    content_hash: str
     # The questions of this vignette.
     questions: list[QuestionView]
 
@@ -126,9 +125,6 @@ class SubmissionView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     assignment_id: UUID
-    payload_format: int
-    vignette_hash: str
-    submitted_at: datetime
     payload: dict[str, Any]
 
 
@@ -150,7 +146,7 @@ class EventAuthorView(BaseModel):
     from_state: str | None
     to_state: str | None
     at: datetime
-    actor: Literal["you", "admin", "reviewer", "system"]
+    actor: Literal["you", "admin", "system"]
 
 
 EventView = Annotated[EventAdminView | EventAuthorView, Field(discriminator="audience")]
@@ -188,9 +184,7 @@ class FindingsView(BaseModel):
     """The sentences of the approved answers filed under citations, as cut into units. For the
     admin only: the author links lines in the proofread check and never sees this."""
 
-    version: int
     review_round: int
-    check_outcome: Literal["completed", "skipped"] | None
     highlights: list[FindingHighlight]
     sentences: list[FindingSentence]
     flags: list[FindingFlag]

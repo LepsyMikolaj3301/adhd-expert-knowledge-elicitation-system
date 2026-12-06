@@ -20,7 +20,6 @@ class UnitHit:
     session_id: str
     expert_id: str
     vignette_id: str
-    vignette_version: int
     kind: str  # fragment | case
     highlight_id: str | None
     direction: str | None
@@ -36,7 +35,6 @@ class UnitHit:
             session_id=row["session_id"],
             expert_id=row["expert_id"],
             vignette_id=row["vignette_id"],
-            vignette_version=row["vignette_version"],
             kind=row["kind"],
             highlight_id=row["highlight_id"],
             direction=row["direction"],

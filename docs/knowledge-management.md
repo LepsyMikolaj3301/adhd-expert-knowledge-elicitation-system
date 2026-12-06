@@ -100,7 +100,7 @@ Starsze dane uzupełnia `python -m app.cli recompute-agreement`.
 
 `single` (jeden ekspert), `split` (wśród zaznaczeń są i `toward`, i `away`), `agreed` (≥ ¾ ekspertów w
 jednym, niemieszanym kierunku), `leaning` (reszta). Ekspert, który w jednej grupie sam sobie
-przeczy, ma kierunek `mixed`. Progi i reguła mają numer wersji (`RULE_VERSION`).
+przeczy, ma kierunek `mixed`.
 
 ## 3. Wpływ na wyszukiwanie
 
@@ -166,10 +166,11 @@ ekspertów: liczby obejmowałyby wtedy więcej osób, niż pokazuje notatka.
   pacjenta (silver, 9 zapytań) I3 miał recall@4 0,059 [0,034; 0,084], ale produkcyjny retriever go nie
   używa. Usunięto kolumny w `app` i `chips`, jeden embedding na jednostkę i jedno
   dopasowanie BM25 mniej. Wyniki dawnych porównań zostały w `data/eval/chip_units/`.
-- **Model embeddingu przy jednostce.** `chips.finding_units.embedding_model`,
-  zapisywany przy ingestii z `config/indexing.yaml`.
-  Domyka zasadę 3 dla jednostek tak, jak `chunks.embedding_model` robił to dla literatury.
-- **Migracje nie kasują danych `chips`.** Downgrade zostawia cały schemat.
+- **`chips` trzyma tylko to, co jest czytane.** Wyszukiwanie i liczniki zgodności czytają
+  `finding_units`, `cue_keys`, `unit_cues`, `highlights`, `fragment_groups` i dokument sesji;
+  zdania odpowiedzi są w `elicitation_sessions.document`. Migracja 0017 usunęła resztę (tabele
+  `vignettes`, `answer_sentences`, `finding_unit_sentences`, `review_events` i nieczytane
+  kolumny). Downgrade 0014 nie usuwa schematu `chips`.
 
 ### D11. Aktualizacja wiedzy: rewizja zamiast wersjonowania
 

@@ -13,7 +13,6 @@ from app.assignments.state_machine import check_transition, transition
 from app.assignments.states import Action, Actor, State
 from app.core.db import session_factory, utcnow
 from app.core.errors import DomainError, forbidden, invalid, not_found
-from app.core.security import content_hash
 from app.knowledge import classifier, findings
 from app.proofread import links
 from app.proofread.models import AnswerRevision, ProofreadRound
@@ -59,12 +58,6 @@ async def revisions(
         )
     )
     return sorted(rows, key=lambda row: QUESTION_IDS.index(row.question_id))
-
-
-def answer_hash(revision: AnswerRevision) -> str:
-    """What an approval is for: the text and how its lines are linked."""
-    targets = "\n".join(",".join(line["targets"]) for line in revision.lines)
-    return content_hash(revision.final + "\n\n" + targets)
 
 
 def highlight_views(highlights: list[dict]) -> list[LinkedHighlight]:
@@ -204,7 +197,6 @@ async def save(
     filed = {row.question_id: row.lines for row in rows if findings.is_filed(row.question_id)}
     round_.flags = findings.check(highlights, links.as_sentences(filed))
     round_.version += 1
-    round_.updated_at = utcnow()
     return _view(assignment, actor, vignette, round_, rows)
 
 

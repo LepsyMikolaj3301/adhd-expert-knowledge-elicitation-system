@@ -56,7 +56,7 @@ Only a reviewer may vote (else 403 `forbidden`). The assignment must be in `peer
 1. `check_transition(state, approve_answers, actor)`: 409 `illegal_transition` outside `peer_review`, 403 `forbidden` for a non-admin.
 2. Every `request_changes` decision needs a non-blank `comment` (422 `comment_required`).
 3. The set of `question_id`s must equal the set of answers of the current round, each once (422 `decisions_incomplete`).
-4. One `AnswerDecision` row per answer is inserted, with `content_hash = proofread.answer_hash(...)` of the reviewed text and links.
+4. One `AnswerDecision` row per answer is inserted.
 5. The outcome follows from the decisions:
 
 | Decisions | Effect |
@@ -96,10 +96,10 @@ The module docstring states that the rule is evaluated on each request, not once
 
 | Table (`Model`) | Key | Columns |
 |---|---|---|
-| `review_participants` (`ReviewParticipant`) | `assignment_id`, `expert_id` | `opened_at` |
-| `answer_comments` (`AnswerComment`) | `id` | `assignment_id`, `review_round`, `question_id` (8 chars), `author_id`, `parent_id` (self reference, one level), `stance`, `body`, `created_at` |
-| `answer_votes` (`AnswerVote`) | `assignment_id`, `review_round`, `question_id`, `voter_id` | `vote`, `created_at`, `updated_at` |
-| `answer_decisions` (`AnswerDecision`) | `assignment_id`, `review_round`, `question_id` | `reviewer_id` (the deciding admin), `decision`, `comment`, `content_hash` (64 chars), `decided_at` |
+| `review_participants` (`ReviewParticipant`) | `assignment_id`, `expert_id` | - |
+| `answer_comments` (`AnswerComment`) | `id` | `assignment_id`, `review_round`, `question_id` (8 chars), `author_id`, `parent_id` (self reference, one level), `stance`, `body`, `created_at`; composite FK (`assignment_id`, `review_round`, `question_id`) to `answer_revisions` |
+| `answer_votes` (`AnswerVote`) | `assignment_id`, `review_round`, `question_id`, `voter_id` | `vote`, `created_at`, `updated_at`; composite FK (`assignment_id`, `review_round`, `question_id`) to `answer_revisions` |
+| `answer_decisions` (`AnswerDecision`) | `assignment_id`, `review_round`, `question_id` | `decision`, `comment`, `decided_at`; composite FK (`assignment_id`, `review_round`, `question_id`) to `answer_revisions` |
 
 `answer_comments` has the index `ix_answer_comments_answer` on (`assignment_id`, `review_round`). The model docstring says comments are never edited.
 
@@ -130,4 +130,4 @@ All request models forbid extra fields.
 - `backend/app/reviews/schemas.py` - request and response models
 - `backend/app/assignments/service.py:68-107` - actor_for, load and lock, which map viewers to actors and enforce review_not_opened
 - `backend/app/knowledge/findings.py:76-79` - is_filed
-- `backend/app/proofread/service.py:65-69,247-286` - answer_hash and open_next_round, called by the decision step
+- `backend/app/proofread/service.py:65-69,247-286` - open_next_round, called by the decision step

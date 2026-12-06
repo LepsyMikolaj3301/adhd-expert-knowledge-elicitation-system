@@ -29,9 +29,7 @@ def test_the_schema_holds_every_built_row_with_its_vectors_and_bm25(silver, silv
     assert count(silver_store, "SELECT count(*) FROM {s}.elicitation_sessions") == len(
         tables["sessions"]
     )
-    assert count(silver_store, "SELECT count(*) FROM {s}.answer_sentences") == len(
-        tables["sentences"]
-    )
+    assert count(silver_store, "SELECT count(*) FROM {s}.highlights") == len(tables["highlights"])
     for table in ("finding_units", "cue_keys"):
         missing = count(
             silver_store,

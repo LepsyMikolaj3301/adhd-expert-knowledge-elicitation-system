@@ -15,7 +15,6 @@ def hit(local: str, rank_score: float, session="S1", kind=None) -> UnitHit:
         session_id=session,
         expert_id="X1",
         vignette_id="V001",
-        vignette_version=1,
         kind=kind or ("case" if local == "case" else "fragment"),
         highlight_id=None if local == "case" else f"{session}-V001-{local}",
         direction=None,

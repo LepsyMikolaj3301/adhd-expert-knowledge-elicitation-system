@@ -26,15 +26,11 @@ SCHEMA = "chips"
 # Parents before children.
 TABLES = (
     "experts",
-    "vignettes",
     "elicitation_sessions",
     "cue_keys",
     "highlights",
-    "answer_sentences",
     "finding_units",
-    "finding_unit_sentences",
     "unit_cues",
-    "review_events",
 )
 
 

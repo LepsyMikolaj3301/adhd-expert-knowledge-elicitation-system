@@ -67,7 +67,7 @@ The models for proofreading and embedding can run on another machine than the AP
 
 ### Answering and submitting
 
-The expert's draft lives in `answer_drafts`, apart from the assignment row, because autosave overwrites it. Each save carries the version it is based on; a stale version gives 409 `draft_conflict`, which protects against a second browser tab. Saving a draft is lenient about completeness so that questions can be answered in any order; submitting checks everything. The submission is a separate `submissions` row, frozen (the model docstring says a database trigger rejects updates), and it stores the hash of the vignette text the answers refer to.
+The expert's draft lives in `answer_drafts`, apart from the assignment row, because autosave overwrites it. Each save carries the version it is based on; a stale version gives 409 `draft_conflict`, which protects against a second browser tab. Saving a draft is lenient about completeness so that questions can be answered in any order; submitting checks everything. The submission is a separate `submissions` row, frozen (the model docstring says a database trigger rejects updates).
 
 ### Proofreading and the author's check
 
@@ -81,7 +81,7 @@ Reading a colleague's answers colours one's own, and the code treats that as the
 
 Reviewers and others discuss and vote, but the decision is the admin's. Votes are advisory and can be changed until the review closes. A vote carries the round the reviewer looked at, and a vote for an answer that has since been edited is refused (`stale_round`) instead of landing on text nobody read. Comments are never edited, because decisions rest on what was said. Only reviewers take a stance on a comment, since the author taking a side on their own work would be a vote for it.
 
-The admin decides each answer exactly once. An approval is recorded with a hash of the reviewed text and links, so it applies to exactly that text. A single `request_changes` sends every answer back: `review_round` increases, the assignment returns to `proofread_check`, and the new round copies the previous round's text, links and flags with the admin's comments as feedback. Comments and votes of the next review belong to the new round. Without change requests, the approved answers go to `processing`; if no approved answer is one that is cut into units, the submission is `rejected`. Only open questions other than Q4 are cut into units; Q4's explanation and the rating are not.
+The admin decides each answer exactly once. The decisions are recorded per answer of the round. A single `request_changes` sends every answer back: `review_round` increases, the assignment returns to `proofread_check`, and the new round copies the previous round's text, links and flags with the admin's comments as feedback. Comments and votes of the next review belong to the new round. Without change requests, the approved answers go to `processing`; if no approved answer is one that is cut into units, the submission is `rejected`. Only open questions other than Q4 are cut into units; Q4's explanation and the rating are not.
 
 ### Processing and ingestion
 
@@ -101,9 +101,9 @@ While this goes on, the assignment is in a revision (`Assignment.in_revision`: `
 - Slow work happens outside any lock. The price is that the result may belong to a job that lost its lease, which `_current` checks, and that a `PREPARE` step may run again after a retry; proofreading replaces the round it recorded earlier.
 - The `processing_failed` state is shared by two job kinds. The price is that its meaning is read from the jobs table.
 - Review access is evaluated on every request and reading is recorded explicitly. The price is an extra `review/open` step for reviewers, and that an expert who opened a review of a vignette cannot be assigned that vignette.
-- Approval is tied to a content hash and a vote to a round. The price is that an edit after a change request restarts discussion and voting in the new round.
+- A decision and a vote are tied to a round. The price is that an edit after a change request restarts discussion and voting in the new round.
 - The number of reviewers per assignment is not limited in the reviewed modules.
-- A revision takes the full path, also for unchanged answers. The cost is a second review and decision, but every decision is bound to the hash of what goes into the base.
+- A revision takes the full path, also for unchanged answers. The cost is a second review and decision, but every decision is made on exactly what goes into the base.
 - `AnswerFindings` is one record per assignment, overwritten when a new round is cut. The cost is that a superseded unit's view no longer shows which questions its sentences belonged to.
 
 ## Related pages

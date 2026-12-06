@@ -67,15 +67,15 @@ Construct terms are the case-insensitive pattern `adhd`, `attention deficit` (sp
 | `VariantInfo` | `pair_id`, `arm`, `change` | `arm` is `A` or `B`; `change` optional |
 | `VignetteDesign` | `purpose` `""`, `notes` `""`, `planted_cues` `[]`, `confounders` `[]`, `is_control` `False`, `track` `general`, `knowledge_target` `None`, `origin` `hand_written`, `population` `adult`, `source_ref` `None` | `track` is `general` or `text_analysis`; `origin` is `llm`, `real_text` or `hand_written` |
 
-`VignetteContent`, `VignetteUpdate`, `PlantedCue`, `Confounder`, `VariantInfo` and `VignetteDesign` reject unknown keys (`extra="forbid"`). `VignetteAdminView` is flat: `id`, `code`, `status`, the content fields, `content_hash`, `created_at`, `published_at` and a computed `word_count`.
+`VignetteContent`, `VignetteUpdate`, `PlantedCue`, `Confounder`, `VariantInfo` and `VignetteDesign` reject unknown keys (`extra="forbid"`). `VignetteAdminView` is flat: `id`, `code`, `status`, the content fields, `created_at`, `published_at` and a computed `word_count`.
 
 ## Vignettes: data model
 
 | Model | Table | Columns |
 |---|---|---|
-| `Vignette` | `vignettes` | `id` UUID, `code` String(32) unique, `status`, `text`, `content_hash` String(64), `framing` String(32), `q4_whatif`, `patient_summary` (default `""`), `variant` JSONB, `design` JSONB, `created_by` (FK `app.users.id`), `created_at`, `published_at` |
+| `Vignette` | `vignettes` | `id` UUID, `code` String(32) unique, `status`, `text`, `framing` String(32), `q4_whatif`, `patient_summary` (default `""`), `variant` JSONB, `design` JSONB, `created_at`, `published_at` |
 
-`VignetteStatus` values: `draft` (default), `published`, `retired`. Every vignette asks the same questions `Q1`..`Q6` (`QUESTION_IDS`). `content_hash` is `content_hash(text)` from `app.core.security`. Codes come from the sequence `app.vignette_code_seq` (`CODE_SEQUENCE`, `code_for(n)` = `V` and a number of at least three digits). The `chips` tables and knowledge records still have a `vignette_version` column, from when a vignette had several versions; the app always writes `CHIPS_VIGNETTE_VERSION = 1` there. Migration `0015_vignettes_without_versions` merged the old versions (it refuses when a vignette's versions have different texts).
+`VignetteStatus` values: `draft` (default), `published`, `retired`. Every vignette asks the same questions `Q1`..`Q6` (`QUESTION_IDS`). Codes come from the sequence `app.vignette_code_seq` (`CODE_SEQUENCE`, `code_for(n)` = `V` and a number of at least three digits). The findings record and the `chips` document carry a `vignette_version`; the app always writes `CHIPS_VIGNETTE_VERSION = 1` there. Migration `0015_vignettes_without_versions` merged the old versions (it refuses when a vignette's versions have different texts).
 
 ## Vignettes: questions (`questions.py`)
 
@@ -139,12 +139,12 @@ The CLI command `python -m app.cli import-vignettes --dir DIR --whatifs FILE --a
 
 | Model | Table | Columns |
 |---|---|---|
-| `KnowledgeUnit` | `knowledge_units` | `id`, `assignment_id` (FK), `submission_id` (FK), `ordinal`, `review_round` (default 1), `text`, `content_hash` String(64), `kind` (`fragment` or `case`), `highlight_id` (`h1`, `i1`; `None` for the case unit), `direction` (`toward`, `away`, `neutral`, `unclear`), `patient_words`, `sentence_ids` ARRAY, `context` ARRAY (co-cited highlights), `embed_text` (I1), `status` (indexed, default `pending`), `superseded_by` (FK to `knowledge_units.id`, nullable), `created_at`; unique (`assignment_id`, `review_round`, `ordinal`) |
-| `AnswerFindings` | `answer_findings` | `assignment_id` (PK, FK, cascade delete), `record` JSONB, `version` (default 1), `check_outcome` (`completed` or `skipped`), `classifier`, `prompt`, `findings_version`, `created_at`, `updated_at` |
+| `KnowledgeUnit` | `knowledge_units` | `id`, `assignment_id` (FK), `ordinal`, `review_round`, `text`, `content_hash` String(64), `kind` (`fragment` or `case`), `highlight_id` (`h1`, `i1`; `None` for the case unit), `direction` (`toward`, `away`, `neutral`, `unclear`), `patient_words`, `sentence_ids` ARRAY, `context` ARRAY (co-cited highlights), `embed_text` (I1), `status` (indexed, default `approved`), `superseded_by` (FK to `knowledge_units.id`, nullable), `created_at`; unique (`assignment_id`, `review_round`, `ordinal`); composite FK (`assignment_id`, `review_round`) to `proofread_rounds`; `kind`, `sentence_ids`, `context` and `embed_text` are NOT NULL |
+| `AnswerFindings` | `answer_findings` | `assignment_id` (PK, FK, cascade delete), `record` JSONB (its `version` is `FINDINGS_VERSION`) |
 
-`UnitStatus` values: `pending`, `approved`, `rejected`, `ingested`, `superseded`, `removed`. A superseded unit was replaced by a revision round ingested later (`superseded_by` points at the new round's unit on the same citation, or is empty when the new round no longer cites it; see [assignment lifecycle](../explanation/assignment-lifecycle.md#revising-knowledge-in-the-base)). A removed unit was taken out of the knowledge base after ingestion. `pending` and `rejected` are left from the old unit review; the code doesn't set them.
+`UnitStatus` values: `approved`, `ingested`, `superseded`, `removed`. A superseded unit was replaced by a revision round ingested later (`superseded_by` points at the new round's unit on the same citation, or is empty when the new round no longer cites it; see [assignment lifecycle](../explanation/assignment-lifecycle.md#revising-knowledge-in-the-base)). A removed unit was taken out of the knowledge base after ingestion.
 
-`KnowledgeUnitListItem` carries the unit columns above (with `review_round` and `superseded_by`) plus `vignette_code`, `vignette_status` (a retired vignette's knowledge stays and is marked so), `expert_id`, `expert_pseudonym`, `sentences` (`UnitSentence`: `id`, `question_id`, `assigned_by`), `context` (`CitedTogether`: `id`, `text`), `framing`, `classifier`, `prompt`, `findings_version`. `unit_items` builds it by joining the assignment, vignette and expert and reading the assignment's findings `record`; a sentence id that is absent from the record is left out. The record is rewritten whenever a round is cut and records its number (`review_round`), so a unit of another round gets no sentence-to-question filing. `IndexStatus.state` is `up_to_date`, `queued`, `running` or `failed`.
+`KnowledgeUnitListItem` carries the unit columns above (with `review_round` and `superseded_by`) plus `vignette_code`, `vignette_status` (a retired vignette's knowledge stays and is marked so), `expert_id`, `expert_pseudonym`, `sentences` (`UnitSentence`: `id`, `question_id`, `assigned_by`), `context` (`CitedTogether`: `id`, `text`), `framing`, `classifier`, `prompt`, `findings_version`. `unit_items` builds it by joining the assignment, vignette, expert and the unit's `proofread_rounds` row (`classifier`, `prompt`) and reading the assignment's findings `record`; a sentence id that is absent from the record is left out. The record is rewritten whenever a round is cut and records its number (`review_round`), so a unit of another round gets no sentence-to-question filing. `IndexStatus.state` is `up_to_date`, `queued`, `running` or `failed`.
 
 ## Knowledge: functions
 
@@ -184,15 +184,12 @@ The CLI command `python -m app.cli import-vignettes --dir DIR --whatifs FILE --a
 
 | Name | Behaviour |
 |---|---|
-| `TIER` | `"app"`, the `tier` written to `chips.vignettes` |
 | `BM25_LOCK` | `4_715_331_001`, the advisory lock key shared by `write`, `remove_units` and the refit job |
-| `load(db, assignment_id) -> Ingestion` | reads the units of the assignment's current round (`review_round`) with status `approved` or `ingested`, so in a revision it skips the round still in the base; raises `NoUnits` when there are none, `UnitsNotEmbeddable` when a unit lacks `embed_text`, `NoFindings` when there is no `answer_findings` row; cuts the stored record down to the units' highlights and sentences |
+| `load(db, assignment_id) -> Ingestion` | reads the units of the assignment's current round (`review_round`) with status `approved` or `ingested`, so in a revision it skips the round still in the base; raises `NoUnits` when there are none, `NoFindings` when there is no `answer_findings` row; cuts the stored record down to the units' highlights and sentences |
 | `embed(data) -> Ingestion` | embeds the I1 texts of the units and the highlight texts (I2) in one call; raises `RuntimeError` if the vector count differs from units + highlights |
-| `write(db, data)` | takes the advisory lock, deletes the assignment's `chips.elicitation_sessions` row, then inserts into `chips.experts`, `chips.vignettes`, `chips.elicitation_sessions`, `chips.cue_keys`, `chips.highlights`, `chips.answer_sentences`, `chips.finding_units`, `chips.finding_unit_sentences`, `chips.unit_cues` and `chips.review_events` (each unit row also stores `embedding_model`, from `config/indexing.yaml`), then calls `agreement.recompute` for the vignette version and `refresh_sparse`; runs inside the caller's transaction |
+| `write(db, data)` | takes the advisory lock, deletes the assignment's `chips.elicitation_sessions` row, then inserts into `chips.experts`, `chips.elicitation_sessions` (the cut-down record as `document`, sentences included), `chips.cue_keys`, `chips.highlights`, `chips.finding_units` and `chips.unit_cues`, then calls `agreement.recompute` for the vignette and `refresh_sparse`; runs inside the caller's transaction |
 | `refresh_sparse(db)` | refits BM25 over the unit texts I1 and the cue key texts, each with its own statistics, using the `sparse` section of `config/indexing.yaml`; writes `chips.finding_units.sparse` and `chips.cue_keys.sparse` |
-| `Ingestion` | dataclass: `session_id`, `expert_id`, `created_at`, `vignette`, `document`, `events`, `segmenter`, `meta`, `track`, `vectors` |
-
-`load` builds review events from the findings `record`: `record["flags_shown"]` entries become `flag_shown` events, and `record["corrections"]` entries of kind `sentence_moved` or `toggle_changed` become events of the same name; a `check_outcome` of `skipped` adds a `skipped` event. The proofread job writes `flags_shown` and an empty `corrections` list when it records the findings (`backend/app/jobs/handlers.py:79-88`); no code under `backend/app` fills `corrections` with entries.
+| `Ingestion` | dataclass: `session_id`, `expert_id`, `vignette` (`code`, `framing`, `population`), `document`, `track`, `vectors` |
 
 ### Removal and search
 

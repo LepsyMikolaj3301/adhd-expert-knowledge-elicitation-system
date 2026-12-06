@@ -2,6 +2,8 @@
 
 Dense: pgvector cosine distance. Sparse: `sparse <#> q` is -BM25 (see expert_knowledge_core.bm25),
 rows sharing no term with the query (score 0) are not matches. The rankings are fused with RRF.
+Equal distances (units with the same text) are ranked by id, so the order never depends on how the
+rows lie in the table.
 Vectors travel as text through `CAST(CAST(x AS text) AS vector)`, so no codec has to be registered
 on the connection.
 """
@@ -24,7 +26,6 @@ UNIT_COLUMNS = (
     "session_id",
     "expert_id",
     "vignette_id",
-    "vignette_version",
     "kind",
     "highlight_id",
     "direction",
@@ -60,8 +61,9 @@ def _rankings(
             d = sql.SQL("{a}.{c} <=> ").format(a=a, c=sql.Identifier(dense_col)) + _vector("dense")
             ctes.append(
                 sql.SQL(
-                    "{n} AS (SELECT {a}.id, row_number() OVER (ORDER BY {d}) AS rank "
-                    "FROM {t} {a} WHERE {w} AND {a}.{c} IS NOT NULL ORDER BY {d} LIMIT {depth})"
+                    "{n} AS (SELECT {a}.id, row_number() OVER (ORDER BY {d}, {a}.id) AS rank "
+                    "FROM {t} {a} WHERE {w} AND {a}.{c} IS NOT NULL "
+                    "ORDER BY {d}, {a}.id LIMIT {depth})"
                 ).format(
                     n=sql.Identifier(f"r{len(ctes)}"),
                     a=a,
@@ -78,8 +80,8 @@ def _rankings(
             )
             ctes.append(
                 sql.SQL(
-                    "{n} AS (SELECT {a}.id, row_number() OVER (ORDER BY {s}) AS rank "
-                    "FROM {t} {a} WHERE {w} AND ({s}) < 0 ORDER BY {s} LIMIT {depth})"
+                    "{n} AS (SELECT {a}.id, row_number() OVER (ORDER BY {s}, {a}.id) AS rank "
+                    "FROM {t} {a} WHERE {w} AND ({s}) < 0 ORDER BY {s}, {a}.id LIMIT {depth})"
                 ).format(
                     n=sql.Identifier(f"r{len(ctes)}"),
                     a=a,

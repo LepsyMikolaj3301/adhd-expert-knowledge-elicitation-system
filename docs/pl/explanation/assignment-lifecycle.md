@@ -67,7 +67,7 @@ Modele do korekty i embeddingu mogą działać na innej maszynie niż API (`app/
 
 ### Odpowiadanie i składanie
 
-Szkic eksperta żyje w `answer_drafts`, osobno od wiersza przydziału, ponieważ autozapis go nadpisuje. Każdy zapis niesie wersję, na której się opiera; nieaktualna wersja daje 409 `draft_conflict`, co chroni przed drugą kartą przeglądarki. Zapis szkicu jest pobłażliwy co do kompletności, aby na pytania można było odpowiadać w dowolnej kolejności; złożenie sprawdza wszystko. Zgłoszenie to osobny wiersz `submissions`, zamrożony (docstring modelu mówi, że trigger bazy danych odrzuca aktualizacje), i zapisuje hash tekstu winiety, do którego odnoszą się odpowiedzi.
+Szkic eksperta żyje w `answer_drafts`, osobno od wiersza przydziału, ponieważ autozapis go nadpisuje. Każdy zapis niesie wersję, na której się opiera; nieaktualna wersja daje 409 `draft_conflict`, co chroni przed drugą kartą przeglądarki. Zapis szkicu jest pobłażliwy co do kompletności, aby na pytania można było odpowiadać w dowolnej kolejności; złożenie sprawdza wszystko. Zgłoszenie to osobny wiersz `submissions`, zamrożony (docstring modelu mówi, że trigger bazy danych odrzuca aktualizacje).
 
 ### Korekta i sprawdzenie przez autora
 
@@ -81,7 +81,7 @@ Przeczytanie odpowiedzi koleżanki lub kolegi wpływa na własne odpowiedzi, a k
 
 Recenzenci i inne osoby dyskutują i głosują, ale decyzja należy do administratora. Głosy mają charakter doradczy i można je zmieniać do zamknięcia recenzji. Głos niesie rundę, na którą patrzył recenzent, a głos na odpowiedź, która od tego czasu została zmieniona, jest odrzucany (`stale_round`), zamiast trafić na tekst, którego nikt nie czytał. Komentarzy nigdy się nie edytuje, ponieważ decyzje opierają się na tym, co powiedziano. Stanowisko wobec komentarza zajmują tylko recenzenci, bo autor opowiadający się po jednej ze stron wobec własnej pracy byłby głosem na nią.
 
-Administrator decyduje o każdej odpowiedzi dokładnie raz. Zatwierdzenie jest zapisywane z hashem zrecenzowanego tekstu i powiązań, więc dotyczy dokładnie tego tekstu. Pojedyncze `request_changes` odsyła wszystkie odpowiedzi: `review_round` rośnie, przydział wraca do `proofread_check`, a nowa runda kopiuje tekst, powiązania i flagi poprzedniej rundy, z komentarzami administratora jako informacją zwrotną. Komentarze i głosy następnej recenzji należą do nowej rundy. Bez próśb o zmiany zatwierdzone odpowiedzi trafiają do `processing`; jeśli żadna zatwierdzona odpowiedź nie jest taką, którą tnie się na jednostki, zgłoszenie jest `rejected`. Na jednostki tnie się tylko pytania otwarte inne niż Q4; wyjaśnienie Q4 i ocena nie są cięte.
+Administrator decyduje o każdej odpowiedzi dokładnie raz. Decyzje są zapisywane osobno dla każdej odpowiedzi rundy. Pojedyncze `request_changes` odsyła wszystkie odpowiedzi: `review_round` rośnie, przydział wraca do `proofread_check`, a nowa runda kopiuje tekst, powiązania i flagi poprzedniej rundy, z komentarzami administratora jako informacją zwrotną. Komentarze i głosy następnej recenzji należą do nowej rundy. Bez próśb o zmiany zatwierdzone odpowiedzi trafiają do `processing`; jeśli żadna zatwierdzona odpowiedź nie jest taką, którą tnie się na jednostki, zgłoszenie jest `rejected`. Na jednostki tnie się tylko pytania otwarte inne niż Q4; wyjaśnienie Q4 i ocena nie są cięte.
 
 ### Przetwarzanie i ingest
 
@@ -101,9 +101,9 @@ W trakcie rewizji przydział jest „w rewizji” (`Assignment.in_revision`: `in
 - Wolna praca odbywa się poza jakąkolwiek blokadą. Koszt to to, że wynik może należeć do zadania, które utraciło dzierżawę, co sprawdza `_current`, oraz że krok `PREPARE` może wykonać się ponownie po ponowieniu; korekta zastępuje rundę, którą zapisała w poprzedniej próbie.
 - Stan `processing_failed` jest wspólny dla dwóch rodzajów zadań. Koszt to to, że jego znaczenie odczytuje się z tabeli zadań.
 - Dostęp do recenzji jest oceniany przy każdym żądaniu, a czytanie jest zapisywane jawnie. Koszt to dodatkowy krok `review/open` dla recenzentów oraz to, że ekspertowi, który otworzył recenzję winiety, nie można przydzielić tej winiety.
-- Zatwierdzenie jest związane z hashem treści, a głos z rundą. Koszt to to, że edycja po prośbie o zmiany rozpoczyna dyskusję i głosowanie od początku w nowej rundzie.
+- Decyzja i głos są związane z rundą. Koszt to to, że edycja po prośbie o zmiany rozpoczyna dyskusję i głosowanie od początku w nowej rundzie.
 - Liczba recenzentów na przydział nie jest ograniczona w przejrzanych modułach.
-- Rewizja przechodzi pełną ścieżkę, także dla odpowiedzi bez zmian. Koszt to ponowna recenzja i decyzja, ale każda decyzja jest związana z hashem tego, co trafi do bazy.
+- Rewizja przechodzi pełną ścieżkę, także dla odpowiedzi bez zmian. Koszt to ponowna recenzja i decyzja, ale każda decyzja dotyczy dokładnie tego, co trafi do bazy.
 - `AnswerFindings` jest jednym rekordem na przydział, nadpisywanym przy cięciu nowej rundy. Koszt to to, że widok jednostki zastąpionej nie pokazuje, do których pytań należały jej zdania.
 
 ## Powiązane strony

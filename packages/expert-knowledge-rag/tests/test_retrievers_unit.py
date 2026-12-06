@@ -31,7 +31,7 @@ class ScriptedStore(ExpertKnowledgeStore):
 def unit_row(local: str, score: float = 0.03, **extra) -> dict:
     return {
         "id": f"S1-V001-{local}", "session_id": "S1", "expert_id": "X1", "vignette_id": "V001",
-        "vignette_version": 1, "kind": "case" if local == "case" else "fragment",
+        "kind": "case" if local == "case" else "fragment",
         "highlight_id": None if local == "case" else f"S1-V001-{local}", "direction": None,
         "embed_text": f"I1 of {local}", "score": score, "vector": None,
     } | extra  # fmt: skip
@@ -208,10 +208,8 @@ def test_grouping_is_ignored_when_the_filter_names_experts():
 
 def test_grouping_with_experts_is_allowed_when_the_groups_were_made_for_them():
     flt = ExpertFilter(experts=["X1"])
-    store = ScriptedStore(
-        [[unit_row("h3")]], [[group_row("S1-V001-h3")]], [[]], [SESSIONS]
+    store = ScriptedStore([[unit_row("h3")]], [[group_row("S1-V001-h3")]], [[]], [SESSIONS])
+    docs = question(store, k=2, group_fragments=True, groups_match_filter=True, filter=flt).invoke(
+        "sleep and attention"
     )
-    docs = question(
-        store, k=2, group_fragments=True, groups_match_filter=True, filter=flt
-    ).invoke("sleep and attention")
     assert docs[0].metadata["group_id"] == 7

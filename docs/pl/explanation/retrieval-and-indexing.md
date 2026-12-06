@@ -29,7 +29,7 @@ Backend zapisuje jednostki, klucze cue i sesje oraz dopasowuje na nich BM25. Lin
 
 Wektor gęsty to embedding bge-m3 tekstu jednostki (kolumny `vector(1024)` w `chips`). Wektor rzadki zawiera wagi BM25, tak że zwykły iloczyn skalarny między zapisanym wektorem a wektorem zapytania jest równy wynikowi BM25. Dzięki temu jedna kolumna pgvector i jeden operator (`<#>`, ujemny iloczyn skalarny) wyrażają BM25 wewnątrz Postgresa. Terminy są haszowane do 2^20 wymiarów, więc nie istnieje tabela słownika; kolizja haszy tylko łączy dwa terminy (docstring `bm25.py`). Migracja 0003 tworzy kolumny `sparsevec(1048576)` bez indeksu wektorowego, więc wyszukiwanie jest dokładnym skanem.
 
-Ingest zastępuje całą sesję przydziału (`session_id` = id przydziału) w `chips` w jednej transakcji pod blokadą doradczą. Przy rewizji wiedzy nowa runda zastępuje w ten sposób poprzednią, więc wyszukiwanie widzi jedną albo drugą, nigdy obie ani żadnej. Kolumny `vignette_version` w `chips` dla danych z aplikacji mają zawsze wartość 1.
+Ingest zastępuje całą sesję przydziału (`session_id` = id przydziału) w `chips` w jednej transakcji pod blokadą doradczą. Przy rewizji wiedzy nowa runda zastępuje w ten sposób poprzednią, więc wyszukiwanie widzi jedną albo drugą, nigdy obie ani żadnej.
 
 BM25 potrzebuje statystyk całego korpusu (`idf` i średnia długość dokumentu). Dlatego backend dopasowuje wektory rzadkie od nowa na całości `chips` po ingeście (`refresh_sparse` w `ingest.py`). Zmiana ustawień BM25 wymaga ponownego dopasowania, ale nie nowego embeddingu, ponieważ wektor gęsty nie zależy od ustawień rzadkich.
 

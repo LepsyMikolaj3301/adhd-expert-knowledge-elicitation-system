@@ -96,7 +96,7 @@ async def clean_database(migrated_database: str):
         # The RAG tables that ingestion writes (a test database only: the name is checked above).
         await session.execute(
             text(
-                "TRUNCATE chips.experts, chips.vignettes, chips.elicitation_sessions, "
+                "TRUNCATE chips.experts, chips.elicitation_sessions, "
                 "chips.cue_keys, chips.fragment_groups CASCADE"
             )
         )

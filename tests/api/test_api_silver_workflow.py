@@ -95,7 +95,6 @@ async def test_approved_silver_answers_are_ingested_searchable_and_removable():
     # what was written
     (sessions,) = await chips("SELECT count(*) FROM chips.elicitation_sessions")
     assert sessions[0] == SUBMISSIONS
-    assert (await chips("SELECT DISTINCT tier FROM chips.vignettes")) == [("app",)]
     (cases, whole) = (
         (await chips("SELECT count(*) FROM chips.finding_units WHERE kind = 'case'"))[0][0],
         (await chips("SELECT count(*) FROM chips.finding_units"))[0][0],
@@ -107,8 +106,7 @@ async def test_approved_silver_answers_are_ingested_searchable_and_removable():
     keys = (await chips("SELECT count(*) FROM chips.cue_keys"))[0][0]
     spans = (
         await chips(
-            "SELECT count(*) FROM (SELECT DISTINCT vignette_id, vignette_version, span "
-            "FROM chips.highlights) s"
+            "SELECT count(*) FROM (SELECT DISTINCT vignette_id, span FROM chips.highlights) s"
         )
     )[0][0]
     assert keys == spans < (await chips("SELECT count(*) FROM chips.highlights"))[0][0]

@@ -16,7 +16,6 @@ import argparse
 import asyncio
 import json
 import sys
-from datetime import datetime
 from pathlib import Path
 
 import asyncpg
@@ -26,7 +25,6 @@ from pgvector.asyncpg import register_vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "elicitation"))
 from build_chip_units import load_built  # noqa: E402
 from classify_sentence_targets import FIXTURES, UNITS, documents, model_tag  # noqa: E402
-from make_unit_keys import role_for  # noqa: E402
 
 from app.indexing import bm25, load_indexing_config  # noqa: E402
 from app.settings import settings  # noqa: E402
@@ -80,92 +78,54 @@ async def load(args) -> None:
             await conn.execute("DELETE FROM experts WHERE id LIKE $1", f"{args.tier}/%")
             for doc in docs.values():
                 await conn.execute(
-                    "INSERT INTO experts VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
-                    key(doc.expert_id), role_for(args.tier, doc.session_id, doc.expert_id),
-                )  # fmt: skip
+                    "INSERT INTO experts VALUES ($1) ON CONFLICT (id) DO NOTHING",
+                    key(doc.expert_id),
+                )
                 await conn.execute(
-                    "INSERT INTO elicitation_sessions VALUES ($1, $2, $3, $4)",
-                    key(doc.session_id), key(doc.expert_id),
-                    json.dumps(doc.model_dump(mode="json")), doc.created_at,
+                    "INSERT INTO elicitation_sessions VALUES ($1, $2, $3)",
+                    key(doc.session_id), key(doc.expert_id), json.dumps(doc.model_dump(mode="json")),
                 )  # fmt: skip
-                for v in doc.vignettes:
-                    await conn.execute(
-                        "INSERT INTO vignettes VALUES ($1, $2, $3, $4, $5, $6, $7, $8) "
-                        "ON CONFLICT DO NOTHING",
-                        v.id, v.version, args.tier, v.text, v.content_hash, v.framing,
-                        v.design.population, v.design.track,
-                    )  # fmt: skip
 
             cue_id = {}  # index in units.json -> database id (shared across tiers and experts)
             for k, vec in zip(built["cue_keys"], arrays["i2"], strict=True):
                 cue_id[k["id"]] = await conn.fetchval(
-                    "INSERT INTO cue_keys (vignette_id, vignette_version, span, text, embedding) "
-                    "VALUES ($1, $2, $3, $4, $5) "
-                    "ON CONFLICT (vignette_id, vignette_version, span) DO UPDATE SET text = EXCLUDED.text "
-                    "RETURNING id",
-                    k["vignette_id"], k["vignette_version"], rng(k["span"]), k["text"], vec,
+                    "INSERT INTO cue_keys (vignette_id, span, text, embedding) VALUES ($1, $2, $3, $4) "
+                    "ON CONFLICT (vignette_id, span) DO UPDATE SET text = EXCLUDED.text RETURNING id",
+                    k["vignette_id"], rng(k["span"]), k["text"], vec,
                 )  # fmt: skip
             cue_of_unit = {}
             for uc in built["unit_cues"]:
                 cue_of_unit.setdefault(uc["unit"], []).append(uc)
 
-            segmenter = json.dumps(
-                {"findings_version": built["findings_version"], "classifier": built["classifier"],
-                 "prompt": built["prompt"]}
-            )  # fmt: skip
-            span_key = {
-                (k["vignette_id"], k["vignette_version"], tuple(k["span"])): k["id"]
-                for k in built["cue_keys"]
-            }
+            span_key = {(k["vignette_id"], tuple(k["span"])): k["id"] for k in built["cue_keys"]}
             unit_row = 0
             for rec in built["records"]:
-                sid, vid, ver = key(rec["session_id"]), rec["vignette_id"], rec["vignette_version"]
-                cue_of_highlight = {}
+                sid, vid = key(rec["session_id"]), rec["vignette_id"]
                 for h in rec["highlights"]:
-                    cue_of_highlight[h["id"]] = cue_id[span_key[(vid, ver, tuple(h["span"]))]]
                     await conn.execute(
-                        "INSERT INTO highlights (id, session_id, vignette_id, vignette_version, chip, "
-                        "span, origin, direction, cue_key_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-                        pid(sid, vid, h["id"]), sid, vid, ver, h["chip"], rng(h["span"]), h["origin"],
-                        h["direction"], cue_of_highlight[h["id"]],
+                        "INSERT INTO highlights (id, session_id, vignette_id, span, origin, direction, "
+                        "cue_key_id) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+                        pid(sid, vid, h["id"]), sid, vid, rng(h["span"]), h["origin"], h["direction"],
+                        cue_id[span_key[(vid, tuple(h["span"]))]],
                     )  # fmt: skip
-                await conn.executemany(
-                    "INSERT INTO answer_sentences (id, session_id, vignette_id, vignette_version, "
-                    "question_id, idx, span, targets, assigned_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-                    [
-                        (pid(sid, vid, s["id"]), sid, vid, ver, s["question_id"], s["idx"], rng(s["span"]),
-                         [t if t == "case" else pid(sid, vid, t) for t in s["targets"]], s["assigned_by"])
-                        for s in rec["sentences"]
-                    ],
-                )  # fmt: skip
                 meta = rec["meta"]
                 for u in rec["units"]:
                     uid = f"{sid}-{vid}-{u['highlight'] or 'case'}"
                     await conn.execute(
-                        "INSERT INTO finding_units (id, session_id, expert_id, vignette_id, "
-                        "vignette_version, kind, highlight_id, direction, population, track, framing, "
-                        "segmenter, embed_text, embedding) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,"
-                        "$11,$12,$13,$14)",
-                        uid, sid, key(rec["expert_id"]), vid, ver, u["kind"],
+                        "INSERT INTO finding_units (id, session_id, expert_id, vignette_id, kind, "
+                        "highlight_id, direction, population, track, framing, embed_text, embedding) "
+                        "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
+                        uid, sid, key(rec["expert_id"]), vid, u["kind"],
                         pid(sid, vid, u["highlight"]) if u["highlight"] else None, u["direction"],
-                        meta["population"], rec["track"], meta["framing"],
-                        segmenter, u["i1"], arrays["i1"][unit_row],
+                        meta["population"], rec["track"], meta["framing"], u["i1"],
+                        arrays["i1"][unit_row],
                     )  # fmt: skip
                     unit_row += 1
-                    await conn.executemany(
-                        "INSERT INTO finding_unit_sentences VALUES ($1, $2, $3)",
-                        [(uid, pid(sid, vid, s), n) for n, s in enumerate(u["sentences"])],
-                    )
                     cues = {(c["cue_key"], c["role"]) for c in cue_of_unit.get(u["id"], [])}
                     await conn.executemany(
                         "INSERT INTO unit_cues VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
                         [(uid, cue_id[ck], role) for ck, role in sorted(cues)],
                     )
-            await conn.executemany(
-                "INSERT INTO review_events VALUES ($1, $2, $3, $4, $5)",
-                [(key(e["session_id"]), e["vignette_id"], e["kind"], json.dumps(e["payload"]),
-                  datetime.fromisoformat(e["at"])) for e in built["events"]],
-            )  # fmt: skip
         counts = await refresh_sparse(conn)
         print(
             f"loaded {args.tier}/{tag} into schema {args.schema}: {built['stats']}; fitted {counts}"
@@ -184,9 +144,7 @@ async def check(args) -> int:
         like = f"{args.tier}/%"
         want = {
             "finding_units": len([u for r in built["records"] for u in r["units"]]),
-            "answer_sentences": len([s for r in built["records"] for s in r["sentences"]]),
             "highlights": len([h for r in built["records"] for h in r["highlights"]]),
-            "review_events": len(built["events"]),
         }
         got = {
             t: await conn.fetchval(f"SELECT count(*) FROM {t} WHERE session_id LIKE $1", like)

@@ -260,7 +260,7 @@ Wpisy w `missing` to `ollama`, `model <name>` i `languagetool`. Nazwa modelu bez
 | Klasa (tabela) | Kolumny |
 |---|---|
 | `User` (`users`) | `id` UUID; `email` String(320), unikalny, CHECK `email = lower(email)`; `display_name` String(200); `role` (`Role`); `pseudonym` String(32), unikalny; `password_hash` String(255), null do przyjęcia zaproszenia; `is_active` (domyślnie true); `failed_logins` (domyślnie 0); `locked_until`; `activity_seen_at`; `created_at` |
-| `AuthSession` (`auth_sessions`) | `token_hash` String(64), klucz główny; `user_id` FK do `users` (kaskadowo); `expires_at`; `created_at` |
+| `AuthSession` (`auth_sessions`) | `token_hash` String(64), klucz główny; `user_id` FK do `users` (kaskadowo); `expires_at` |
 | `Invite` (`invites`) | `id`; `user_id` FK do `users` (kaskadowo); `token_hash` String(64), unikalny; `expires_at`; `used_at`, null do wykorzystania |
 | `AuditEvent` (`audit_events`) | `id`; `actor_id` FK do `users`, null dla systemu; `entity_type` String(32); `entity_id`; `action` String(64); `from_state`, `to_state` String(32); `meta` JSONB w kolumnie `metadata`; `at`. Indeksy na (`entity_type`, `entity_id`, `at`) i (`action`, `at`) |
 

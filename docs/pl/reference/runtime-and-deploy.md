@@ -139,13 +139,15 @@ Schemat `chips` nie jest generowany automatycznie; schemat `chips` tworzy migrac
 
 ### Migracje
 
-Rewizja początkowa `0014` (`down_revision = None`) tworzy cały schemat; `0015` i `0016` go zmieniają. Przed `0015` na bazie z danymi trzeba sprawdzić, czy winiety mają wersje o różnych tekstach, czy ekspert ma dwa nieanulowane przydziały jednej winiety i czy wiedza w `chips` pochodzi z dwóch wersji: migracja w każdym z tych przypadków się zatrzymuje i wypisuje kody.
+Rewizja początkowa `0014` (`down_revision = None`) tworzy cały schemat; `0015`–`0018` go zmieniają. Przed `0015` na bazie z danymi trzeba sprawdzić, czy winiety mają wersje o różnych tekstach, czy ekspert ma dwa nieanulowane przydziały jednej winiety i czy wiedza w `chips` pochodzi z dwóch wersji: migracja w każdym z tych przypadków się zatrzymuje i wypisuje kody.
 
 | Rewizja | Plik | Zawartość |
 |---|---|---|
 | 0014 | `0014_initial.py` | Schemat `app`: sekwencja `user_pseudonym_seq`, tabele modeli SQLAlchemy i triggery odrzucające aktualizacje `audit_events` i `submissions`; rozszerzenie `vector`; schemat `chips`, który downgrade zostawia |
 | 0015 | `0015_vignettes_without_versions.py` | Winieta to jeden tekst: pola z `vignette_versions` przechodzą na `vignettes`, przydział wskazuje winietę, kody z sekwencji `vignette_code_seq`; w `chips` `vignette_version = 1` |
 | 0016 | `0016_knowledge_revision.py` | `knowledge_units.superseded_by`, `assignments.ingested_round` (wypełnione dla przydziałów w bazie) |
+| 0017 | `0017_chips_trimmed.py` | `chips` zachowuje to, co czytają wyszukiwanie i liczniki zgodności: usuwa tabele `vignettes`, `answer_sentences`, `finding_unit_sentences`, `review_events` oraz kolumny `vignette_version`, `experts.role`, `elicitation_sessions.created_at`, `highlights.chip`, `highlights.direction_changed_after_flag`, `finding_units.segmenter`, `finding_units.embedding_model`, `fragment_groups.rule_version`, `fragment_groups.computed_at`, `fragment_group_members.expert_id`; downgrade przywraca je puste lub z wartościami domyślnymi |
+| 0018 | `0018_current_state_only.py` | `app` zachowuje to, co aplikacja zapisuje i czyta: usuwa `submissions.payload_format`, `vignette_hash` i `submitted_at` (oraz pięć kluczy payloadu), `vignettes.content_hash` i `created_by`, `assignments.assigned_by` i `created_at`, `answer_findings.version`, `check_outcome`, `findings_version`, `classifier`, `prompt`, `created_at` i `updated_at`, `answer_decisions.content_hash` i `reviewer_id`, `knowledge_units.submission_id`, `proofread_rounds.created_at` i `updated_at`, `review_participants.opened_at` oraz `auth_sessions.created_at`; kasuje jednostki o statusie `pending` lub `rejected` (i ustalenia przydziałów, którym nie zostały jednostki); statusy znikają z ograniczenia, a `kind`, `sentence_ids`, `context` i `embed_text` stają się NOT NULL; komentarze, głosy i decyzje dostają klucz obcy do `answer_revisions`, jednostki do `proofread_rounds`; downgrade przywraca kolumny z wartościami wyliczonymi (hashe przeliczone, autorzy z dziennika audytu) i nie odtwarza skasowanych jednostek |
 
 `alembic upgrade head` to `command` usługi `migrate` w obu plikach compose.
 
@@ -282,6 +284,8 @@ Uruchamiaj z katalogu głównego repozytorium (`scripts/README.md`). Skrypty w j
 - `backend/migrations/versions/0014_initial.py` - schemat app, schemat chips, rozszerzenie vector
 - `backend/migrations/versions/0015_vignettes_without_versions.py` - winiety bez wersji
 - `backend/migrations/versions/0016_knowledge_revision.py` - rewizja wiedzy
+- `backend/migrations/versions/0017_chips_trimmed.py` - przycięty schemat `chips`
+- `backend/migrations/versions/0018_current_state_only.py` - `app` bez nieużywanych kolumn, z kluczami obcymi odpowiedzi
 - `backend/app/settings.py` - klucze Settings i wartości domyślne
 - `backend/app/prompts.py` - loader promptów
 - `backend/app/knowledge/classifier.py:20,42` - stała promptu klasyfikatora i jej użycie

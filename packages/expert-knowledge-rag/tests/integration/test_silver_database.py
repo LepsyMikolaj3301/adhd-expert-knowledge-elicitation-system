@@ -210,9 +210,11 @@ def test_population_and_track_filters_agree_with_the_stored_rows(
 def test_units_sharing_a_sentence_become_one_note_only_when_merging(
     silver, silver_store, embedder, questions, unit_rows
 ):
-    sentences = {}
-    for unit, sentence, _ in silver[0]["unit_sentences"]:
-        sentences.setdefault(unit, set()).add(sentence)
+    sentences = {}  # unit id -> its sentence ids, from the stored session documents
+    for session in silver[0]["sessions"]:
+        document = session["document"]
+        for u in document["units"]:
+            sentences[f"{session['id']}-{document['vignette_id']}-{u['id']}"] = set(u["sentences"])
 
     merged = [
         d

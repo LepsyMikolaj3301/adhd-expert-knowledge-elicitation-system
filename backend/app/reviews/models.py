@@ -2,10 +2,32 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, enum_column, utcnow
+
+
+def _answer_fk(table: str) -> ForeignKeyConstraint:
+    """The answer (one question of one round) a row of the discussion is about."""
+    return ForeignKeyConstraint(
+        ["assignment_id", "review_round", "question_id"],
+        [
+            "app.answer_revisions.assignment_id",
+            "app.answer_revisions.review_round",
+            "app.answer_revisions.question_id",
+        ],
+        name=f"fk_{table}_answer",
+    )
 
 
 class DecisionValue(StrEnum):
@@ -41,9 +63,6 @@ class ReviewParticipant(Base):
     expert_id: Mapped[UUID] = mapped_column(
         ForeignKey("app.users.id"), primary_key=True, index=True
     )
-    opened_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, server_default=func.now()
-    )
 
 
 class AnswerComment(Base):
@@ -51,7 +70,10 @@ class AnswerComment(Base):
     what was said."""
 
     __tablename__ = "answer_comments"
-    __table_args__ = (Index("ix_answer_comments_answer", "assignment_id", "review_round"),)
+    __table_args__ = (
+        Index("ix_answer_comments_answer", "assignment_id", "review_round"),
+        _answer_fk("answer_comments"),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     assignment_id: Mapped[UUID] = mapped_column(ForeignKey("app.assignments.id"))
@@ -73,6 +95,7 @@ class AnswerVote(Base):
     review. One per reviewer, answer and round, changeable until the review closes."""
 
     __tablename__ = "answer_votes"
+    __table_args__ = (_answer_fk("answer_votes"),)
 
     assignment_id: Mapped[UUID] = mapped_column(ForeignKey("app.assignments.id"), primary_key=True)
     review_round: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -91,15 +114,13 @@ class AnswerDecision(Base):
     """The admin's decision on one answer of one round."""
 
     __tablename__ = "answer_decisions"
+    __table_args__ = (_answer_fk("answer_decisions"),)
 
     assignment_id: Mapped[UUID] = mapped_column(ForeignKey("app.assignments.id"), primary_key=True)
     review_round: Mapped[int] = mapped_column(Integer, primary_key=True)
     question_id: Mapped[str] = mapped_column(String(8), primary_key=True)
-    reviewer_id: Mapped[UUID] = mapped_column(ForeignKey("app.users.id"))
     decision: Mapped[DecisionValue] = mapped_column(enum_column(DecisionValue, "decision"))
     comment: Mapped[str | None] = mapped_column(Text)
-    # An approval only counts for the exact text (and links) that were reviewed.
-    content_hash: Mapped[str] = mapped_column(String(64))
     decided_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
     )

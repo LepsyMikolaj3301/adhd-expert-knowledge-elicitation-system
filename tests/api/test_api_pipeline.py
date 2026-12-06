@@ -533,6 +533,14 @@ async def count(table: str) -> int:
     return (await chips(f"SELECT count(*) FROM chips.{table}"))[0][0]
 
 
+async def stored_sentences() -> int:
+    """The answer sentences kept in the stored documents (they live in `document`, not a table)."""
+    rows = await chips(
+        "SELECT jsonb_array_length(document->'sentences') FROM chips.elicitation_sessions"
+    )
+    return sum(r[0] for r in rows)
+
+
 async def ingested_single(models, decide=None):
     """One expert, one fully approved assignment, ingested."""
     admin, expert, assignment_id = await setup_one()
@@ -563,7 +571,6 @@ async def test_approved_units_land_in_chips_with_their_embeddings(models):
     session = assignment_id
     [vignette_code] = [v["code"] for v in await admin.ok("GET", "/vignettes")]
     assert await chips("SELECT id FROM chips.experts") == [(expert.user_id,)]
-    assert (await chips("SELECT id, version, tier FROM chips.vignettes"))[0][2] == "app"
     [(sid, expert_id)] = await chips("SELECT id, expert_id FROM chips.elicitation_sessions")
     assert (sid, expert_id) == (session, expert.user_id)
 
@@ -577,8 +584,8 @@ async def test_approved_units_land_in_chips_with_their_embeddings(models):
     assert fragment[2:4] == ("toward", f"{session}-{vignette_code}-h1")
     assert all(all(r[5:]) for r in rows), "dense and sparse vectors"
     assert await count("highlights") == 1 and await count("cue_keys") == 1
-    assert await count("answer_sentences") == 4
-    assert await count("finding_unit_sentences") == 4
+    assert await chips("SELECT direction FROM chips.highlights") == [("toward",)]
+    assert await stored_sentences() == 4
     assert {r[0] for r in await chips("SELECT role FROM chips.unit_cues")} == {"cue"}
     assert (await chips("SELECT count(*) FROM chips.cue_keys WHERE sparse IS NULL"))[0][0] == 0
 
@@ -628,10 +635,10 @@ async def approve_only_q1(admin, assignment_id):
 async def test_rejected_answers_never_reach_the_rag_tables(models):
     admin, _, assignment_id = await ingested_single(models, decide=approve_only_q1)
     assert (await admin.ok("GET", f"/assignments/{assignment_id}"))["state"] == "ingested"
-    assert await count("finding_units") == 1 and await count("answer_sentences") == 1
+    assert await count("finding_units") == 1 and await stored_sentences() == 1
 
     parts = []
-    for table in ("elicitation_sessions", "finding_units", "review_events", "answer_sentences"):
+    for table in ("elicitation_sessions", "finding_units"):
         parts += [row[0] for row in await chips(f"SELECT t::text FROM chips.{table} t")]
     everything = " ".join(parts)
     assert "avoidance" in everything, "the approved answer's own words are stored"
@@ -657,16 +664,6 @@ async def test_approving_only_the_q4_why_leaves_nothing_to_ingest(models):
         },
     )
     assert (await admin.ok("GET", f"/assignments/{assignment_id}"))["state"] == "rejected"
-
-
-async def test_events_hold_ids_and_kinds_never_what_the_expert_wrote(models):
-    await ingested_single(models)
-    events = await chips("SELECT kind, payload::text FROM chips.review_events ORDER BY kind")
-    assert [e[0] for e in events] == ["flag_shown"]
-    blob = " ".join(e[1] for e in events)
-    assert "avoidance" not in blob and "sleep loss" not in blob and "reorganised" not in blob
-    [(direction,)] = await chips("SELECT direction FROM chips.highlights")
-    assert direction == "toward"
 
 
 async def test_a_failure_while_ingesting_leaves_chips_untouched(models, monkeypatch):
@@ -701,8 +698,8 @@ async def test_ingesting_the_same_answers_twice_leaves_one_copy(models):
 
     await ingested_single(models)
     before = [
-        await count(t) for t in ("finding_units", "highlights", "answer_sentences", "cue_keys")
-    ]
+        await count(t) for t in ("finding_units", "highlights", "elicitation_sessions", "cue_keys")
+    ] + [await stored_sentences()]
     async with session_factory()() as db:
         assignment = await db.scalar(select(Assignment))
     assert assignment is not None
@@ -712,9 +709,9 @@ async def test_ingesting_the_same_answers_twice_leaves_one_copy(models):
         await handlers.ingest(db, locked, prepared)
         await db.commit()
     after = [
-        await count(t) for t in ("finding_units", "highlights", "answer_sentences", "cue_keys")
-    ]
-    assert before == after == [2, 1, 4, 1]
+        await count(t) for t in ("finding_units", "highlights", "elicitation_sessions", "cue_keys")
+    ] + [await stored_sentences()]
+    assert before == after == [2, 1, 1, 1, 4]
 
 
 async def test_colleagues_answering_the_same_vignette_share_its_cue_keys(models):
@@ -723,22 +720,9 @@ async def test_colleagues_answering_the_same_vignette_share_its_cue_keys(models)
     await decide_all(admin, second)
     await run_jobs()
     assert await count("experts") == 2 and await count("elicitation_sessions") == 2
-    assert await count("vignettes") == 1
     assert await count("finding_units") == 4
     assert await count("cue_keys") == 1, "the same passage of the same vignette is one cue key"
     assert await count("highlights") == 2
-
-
-async def test_units_from_before_the_pipeline_cannot_be_ingested(models):
-    admin, _, assignment_id = await approved()
-    async with session_factory()() as db:
-        await db.execute(update(KnowledgeUnit).values(embed_text=None))
-        await db.commit()
-    assert await run_jobs() == 1, "retrying can't help"
-    assert (await admin.ok("GET", f"/assignments/{assignment_id}"))["state"] == "ingestion_failed"
-    async with session_factory()() as db:
-        job = await db.scalar(select(Job).where(Job.kind == JobKind.INGEST))
-    assert job is not None and job.last_error == "UnitsNotEmbeddable"
 
 
 async def test_cutting_units_with_nothing_proofread_fails_at_once():

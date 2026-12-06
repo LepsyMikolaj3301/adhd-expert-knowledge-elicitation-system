@@ -37,7 +37,7 @@ class KnowledgeUnitListItem(BaseModel):
     review_round: int
     text: str
     # fragment (everything said about one citation) or case (about the text as a whole).
-    kind: str | None
+    kind: str
     highlight_id: str | None
     direction: Direction | None
     # The citation's words, from the vignette; None for the case unit.
@@ -47,7 +47,7 @@ class KnowledgeUnitListItem(BaseModel):
     superseded_by: UUID | None = None
     created_at: datetime
     # What is embedded: I1, the reviewed text with its header.
-    embed_text: str | None
+    embed_text: str
     sentences: list[UnitSentence]
     context: list[CitedTogether]
     framing: str | None

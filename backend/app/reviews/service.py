@@ -453,16 +453,13 @@ async def submit_decisions(
     given = [decision.question_id for decision in decisions]
     if len(set(given)) != len(given) or set(given) != {row.question_id for row in rows}:
         raise invalid("decisions_incomplete", "Decide every answer exactly once.")
-    by_question = {row.question_id: row for row in rows}
     db.add_all(
         AnswerDecision(
             assignment_id=assignment.id,
             review_round=assignment.review_round,
             question_id=decision.question_id,
-            reviewer_id=viewer.id,
             decision=decision.decision,
             comment=(decision.comment or "").strip() or None,
-            content_hash=proofread.answer_hash(by_question[decision.question_id]),
         )
         for decision in decisions
     )

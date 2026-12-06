@@ -22,7 +22,6 @@ from app.knowledge import agreement, revision
 from app.knowledge.findings import CASE
 from app.knowledge.ingest import BM25_LOCK
 from app.knowledge.models import KnowledgeUnit, UnitStatus
-from app.vignettes.models import CHIPS_VIGNETTE_VERSION
 from app.vignettes.service import get_vignette
 
 
@@ -49,13 +48,13 @@ async def remove_units(db: AsyncSession, units: list[KnowledgeUnit], actor_id: U
         by_session[str(unit.assignment_id)].append(unit)
 
     experts: set[str] = set()
-    cases: set[tuple[str, int]] = set()
+    cases: set[str] = set()
     for session_id, removed in by_session.items():
         assignment = await db.get(Assignment, removed[0].assignment_id)
         assert assignment is not None
         code = (await get_vignette(db, assignment.vignette_id)).code
         experts.add(str(assignment.expert_id))
-        cases.add((code, CHIPS_VIGNETTE_VERSION))
+        cases.add(code)
         local_ids = {u.highlight_id or CASE for u in removed}
         await db.execute(
             text("DELETE FROM chips.finding_units WHERE id = ANY(:ids)"),
@@ -86,15 +85,14 @@ async def remove_units(db: AsyncSession, units: list[KnowledgeUnit], actor_id: U
 
     # What nothing points at any more, among what this touched only (other tiers live here too):
     # the patient's words no highlight cites, and experts with no session left.
-    for code, version_number in cases:
+    for code in cases:
         await db.execute(
             text(
                 "DELETE FROM chips.cue_keys c WHERE c.vignette_id = :vid "
-                "AND c.vignette_version = :ver "
                 "AND NOT EXISTS (SELECT 1 FROM chips.highlights h WHERE h.cue_key_id = c.id) "
                 "AND NOT EXISTS (SELECT 1 FROM chips.unit_cues u WHERE u.cue_key_id = c.id)"
             ),
-            {"vid": code, "ver": version_number},
+            {"vid": code},
         )
     await db.execute(
         text(
@@ -105,8 +103,8 @@ async def remove_units(db: AsyncSession, units: list[KnowledgeUnit], actor_id: U
     )
 
     # The counts of who agreed must not include an expert who was just withdrawn.
-    for code, version_number in sorted(cases):
-        await agreement.recompute(db, code, version_number)
+    for code in sorted(cases):
+        await agreement.recompute(db, code)
 
     for unit in units:
         unit.status = UnitStatus.REMOVED

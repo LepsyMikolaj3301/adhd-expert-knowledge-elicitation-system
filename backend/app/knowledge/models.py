@@ -3,7 +3,16 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -11,13 +20,11 @@ from app.core.db import Base, enum_column, utcnow
 
 
 class UnitStatus(StrEnum):
-    PENDING = "pending"
+    # Cut from the answers the admin approved; nobody reads it before ingestion.
     APPROVED = "approved"
-    REJECTED = "rejected"
     INGESTED = "ingested"
-    # Replaced by a later round of the same assignment: once ingested and taken out of the
-    # knowledge base when a revision went in (`superseded_by`), or, in old data, cut in a round the
-    # reviewers sent back. Kept as history; never ingested again.
+    # Ingested once and taken out of the knowledge base when a revision of the same assignment went
+    # in (`superseded_by`). Kept as history; never ingested again.
     SUPERSEDED = "superseded"
     # Taken out of the knowledge base by the admin after ingestion: its chips rows are deleted.
     REMOVED = "removed"
@@ -34,28 +41,34 @@ class KnowledgeUnit(Base):
     # listed in notes/new-chips-knowledge.md, "To review: the unit structure".
 
     __tablename__ = "knowledge_units"
-    __table_args__ = (UniqueConstraint("assignment_id", "review_round", "ordinal"),)
+    __table_args__ = (
+        UniqueConstraint("assignment_id", "review_round", "ordinal"),
+        ForeignKeyConstraint(
+            ["assignment_id", "review_round"],
+            ["app.proofread_rounds.assignment_id", "app.proofread_rounds.review_round"],
+            name="fk_knowledge_units_round",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     assignment_id: Mapped[UUID] = mapped_column(ForeignKey("app.assignments.id"))
-    submission_id: Mapped[UUID] = mapped_column(ForeignKey("app.submissions.assignment_id"))
     ordinal: Mapped[int] = mapped_column(Integer)
     # Reviewers can send the units back to the author, who corrects the filing, and the units are
     # cut again: a new round. Ordinals start at 1 in each round.
-    review_round: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    review_round: Mapped[int] = mapped_column(Integer)
     # What a reviewer reads: the unit's sentences verbatim, chips shown as short quotes.
     text: Mapped[str] = mapped_column(Text)
     # Covers the embedded text, so an approval is for exactly what gets embedded.
     content_hash: Mapped[str] = mapped_column(String(64))
-    kind: Mapped[str | None] = mapped_column(String(16))  # fragment | case
+    kind: Mapped[str] = mapped_column(String(16))  # fragment | case
     highlight_id: Mapped[str | None] = mapped_column(String(16))  # h1, i1; None for the case unit
     direction: Mapped[str | None] = mapped_column(String(16))  # toward | away | neutral | unclear
     patient_words: Mapped[str | None] = mapped_column(Text)  # the highlight, from the vignette
-    sentence_ids: Mapped[list[str] | None] = mapped_column(ARRAY(String(16)))
-    context: Mapped[list[str] | None] = mapped_column(ARRAY(String(16)))  # co-cited highlights
-    embed_text: Mapped[str | None] = mapped_column(Text)  # I1
+    sentence_ids: Mapped[list[str]] = mapped_column(ARRAY(String(16)))
+    context: Mapped[list[str]] = mapped_column(ARRAY(String(16)))  # co-cited highlights
+    embed_text: Mapped[str] = mapped_column(Text)  # I1
     status: Mapped[UnitStatus] = mapped_column(
-        enum_column(UnitStatus, "status"), default=UnitStatus.PENDING, index=True
+        enum_column(UnitStatus, "status"), default=UnitStatus.APPROVED, index=True
     )
     # For a unit a revision replaced: its counterpart in the new round (the same citation, or the
     # case unit). None when the new round has nothing on that citation any more.
@@ -66,27 +79,13 @@ class KnowledgeUnit(Base):
 
 
 class AnswerFindings(Base):
-    """How an answer was cut: sentences filed under citations, flags, the expert's corrections.
-
-    Kept apart from `Submission`, which is immutable. The expert can correct this until they
-    approve it (`check_outcome` is set then); the units are built from it.
-    """
+    """How an answer was cut: the sentences filed under citations, and the flags shown to the
+    author. Kept apart from `Submission`, which is immutable; the units are built from it."""
 
     __tablename__ = "answer_findings"
 
     assignment_id: Mapped[UUID] = mapped_column(
         ForeignKey("app.assignments.id", ondelete="CASCADE"), primary_key=True
     )
-    # app.knowledge.findings.record_from_lines plus `corrections`: ids and kinds, never answer text.
+    # app.knowledge.findings.record_from_lines: ids and kinds, never answer text.
     record: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    version: Mapped[int] = mapped_column(Integer, default=1)
-    check_outcome: Mapped[str | None] = mapped_column(String(16))  # completed | skipped
-    classifier: Mapped[str | None] = mapped_column(String(64))  # None when no sentence needed it
-    prompt: Mapped[str | None] = mapped_column(String(64))
-    findings_version: Mapped[int] = mapped_column(Integer)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, server_default=func.now()
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=func.now()
-    )

@@ -74,7 +74,7 @@ Pure functions over the highlights of one version of a vignette; nothing here re
 | `agreement_groups(marks, n_answered, threshold)` | Every group with its summary, in text order and independent of the order of `marks`. |
 | `render_agreement(a) -> str` | `Agreement: 3 of 4 clinicians who answered this text cited it; 2 toward, 1 away (split).` The numbers come from here, never from a model. |
 | `agreement_claims(answer, counts) -> list[Claim]` | Every "k of n" in an answer, checked against the counts of the notes (`counts[i]` for `[E{i+1}]`); a sentence that cites notes is checked against those, one that cites none against all. |
-| `IOU_THRESHOLD`, `RULE_VERSION`, `AGREED_SHARE` | 0.5, 1, 0.75. |
+| `IOU_THRESHOLD`, `AGREED_SHARE` | 0.5, 0.75. |
 
 ### Module `records`
 
@@ -221,7 +221,7 @@ These modules are not in `__all__` but define the retrieval rules.
 | `documents.build_documents(hits, records, *, merge=True, grouping=None) -> list[Document]` | One `Document` per note, ordered by the rank of its best unit. `page_content` is `pack_block` of the group. A session whose record is missing, not readable, or lacks a unit gives one `Document` per unit with `embed_text` as content and a logged warning. |
 | `documents.SOURCE` | `"expert"`; value of `metadata["source"]`. |
 | `documents.local_id(hit)` | Unit id inside the record: the id minus the prefix `<session_id>-<vignette_id>-`; raises `ValueError` when the prefix is absent. |
-| `ranking.UnitHit` | Frozen dataclass: `id`, `session_id`, `expert_id`, `vignette_id`, `vignette_version`, `kind`, `highlight_id`, `direction`, `embed_text`, `score`, `vector` (`np.ndarray \| None`, set for case units only). `UnitHit.from_row(row, score=None)` builds it from a row. |
+| `ranking.UnitHit` | Frozen dataclass: `id`, `session_id`, `expert_id`, `vignette_id`, `kind`, `highlight_id`, `direction`, `embed_text`, `score`, `vector` (`np.ndarray \| None`, set for case units only). `UnitHit.from_row(row, score=None)` builds it from a row. |
 | `ranking.downweight_duplicate_cases(hits)` | Case units whose cosine to an earlier kept case unit is at least `NEAR_DUPLICATE` go to the end; other units keep their order. |
 | `ranking.cue_scores(rankings, rrf_k)` | Sum of `1 / (rrf_k + rank)` per cue over the sentence rankings. |
 | `ranking.rank_by_cues(rows, score)` | Units whose own cue scored, with score `own + CONTEXT_BONUS * sum(context cue scores)`, sorted by descending score, then id. |
@@ -230,10 +230,10 @@ These modules are not in `__all__` but define the retrieval rules.
 | `sql.units_for_cues(schema, cue_ids, filter)` | Units whose own cue (`unit_cues.role = 'cue'`) is in `cue_ids`, with `cue_id` and the `context_ids` array (`role = 'context'`). |
 | `sql.sessions(schema, session_ids)` | `id` and `document` of the `elicitation_sessions` rows. |
 | `sql.UNIT_INDEX` | The (`embedding`, `sparse`) column pair of `finding_units` that questions search (I1). |
-| `sql.UNIT_COLUMNS` | `id`, `session_id`, `expert_id`, `vignette_id`, `vignette_version`, `kind`, `highlight_id`, `direction`, `embed_text`. |
+| `sql.UNIT_COLUMNS` | `id`, `session_id`, `expert_id`, `vignette_id`, `kind`, `highlight_id`, `direction`, `embed_text`. |
 | `sql.Search`, `sql.Query` | `Literal["hybrid", "dense", "bm25"]`, `tuple[Composed, dict]`. |
 
-Metadata of a note (`documents._metadata`): `source`, `unit_ids`, `session_id`, `expert_id`, `vignette_id`, `vignette_version`, `kinds`, `directions`, `patient_words` (list of `text` and `direction`), `score` (of the best unit) and `merged` (`True` when the note holds more than one unit).
+Metadata of a note (`documents._metadata`): `source`, `unit_ids`, `session_id`, `expert_id`, `vignette_id`, `kinds`, `directions`, `patient_words` (list of `text` and `direction`), `score` (of the best unit) and `merged` (`True` when the note holds more than one unit).
 
 ## Dependencies
 

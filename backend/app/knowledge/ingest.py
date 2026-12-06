@@ -15,7 +15,6 @@ vector)` from text), so no codec has to be registered on the connection.
 
 import json
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -25,16 +24,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.assignments.models import Assignment
 from app.indexing import bm25, load_indexing_config
-from app.jobs.errors import NoFindings, NoUnits, UnitsNotEmbeddable
+from app.jobs.errors import NoFindings, NoUnits
 from app.knowledge import agreement, embedding
 from app.knowledge.findings import CASE
 from app.knowledge.models import AnswerFindings, KnowledgeUnit, UnitStatus
 from app.settings import settings
 from app.users.models import User
-from app.vignettes.models import CHIPS_VIGNETTE_VERSION
 from app.vignettes.service import get_vignette
 
-TIER = "app"  # chips.vignettes is keyed by tier; the experiments used bronze and silver
 BM25_LOCK = 4_715_331_001  # BM25 weights are corpus-wide, so only one ingestion refits at a time
 
 
@@ -42,12 +39,8 @@ BM25_LOCK = 4_715_331_001  # BM25 weights are corpus-wide, so only one ingestion
 class Ingestion:
     session_id: str
     expert_id: str
-    created_at: datetime
     vignette: dict[str, Any]
     document: dict[str, Any]
-    events: list[tuple[str, dict[str, Any], datetime]]
-    segmenter: dict[str, Any]
-    meta: dict[str, Any]
     track: str
     vectors: dict[str, list[list[float]]] = field(default_factory=dict)
 
@@ -61,29 +54,6 @@ class Ingestion:
 
     def texts(self) -> list[str]:
         return [u["i1"] for u in self.units] + [h["text"] for h in self.highlights]
-
-
-def _as_time(value: str | datetime) -> datetime:
-    parsed = value if isinstance(value, datetime) else datetime.fromisoformat(value)
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
-
-
-def _events(record: dict, kept_highlights: set[str], kept_sentences: set[str], row: AnswerFindings):
-    """What the expert was shown and did on the check screen: ids and kinds, never their words."""
-    events: list[tuple[str, dict[str, Any], datetime]] = []
-    for flag in record.get("flags_shown", []):
-        if flag["highlight"] in kept_highlights:
-            events.append(("flag_shown", flag, _as_time(row.created_at)))
-    for c in record.get("corrections", []):
-        if c["kind"] == "sentence_moved" and c["sentence"] in kept_sentences:
-            payload = {k: c[k] for k in ("sentence", "before", "after")}
-            events.append(("sentence_moved", payload, _as_time(c["at"])))
-        elif c["kind"] == "toggle_changed" and c["highlight"] in kept_highlights:
-            payload = {k: c[k] for k in ("highlight", "before", "after", "after_flag")}
-            events.append(("toggle_changed", payload, _as_time(c["at"])))
-    if row.check_outcome == "skipped":
-        events.append(("skipped", {"reason": "the check was skipped"}, _as_time(row.updated_at)))
-    return events
 
 
 async def load(db: AsyncSession, assignment_id: UUID) -> Ingestion:
@@ -109,8 +79,6 @@ async def load(db: AsyncSession, assignment_id: UUID) -> Ingestion:
     )
     if not units:
         raise NoUnits
-    if any(u.embed_text is None for u in units):
-        raise UnitsNotEmbeddable
     row = await db.get(AnswerFindings, assignment_id)
     if row is None:
         raise NoFindings
@@ -118,9 +86,9 @@ async def load(db: AsyncSession, assignment_id: UUID) -> Ingestion:
 
     record = row.record
     kept_highlights = {u.highlight_id for u in units if u.highlight_id} | {
-        c for u in units for c in (u.context or [])
+        c for u in units for c in u.context
     }
-    kept_sentences = {s for u in units for s in (u.sentence_ids or [])}
+    kept_sentences = {s for u in units for s in u.sentence_ids}
     has_case = any(u.highlight_id is None for u in units)
     document = {
         "version": record["version"],
@@ -146,8 +114,8 @@ async def load(db: AsyncSession, assignment_id: UUID) -> Ingestion:
                 "kind": u.kind,
                 "highlight": u.highlight_id,
                 "direction": u.direction,
-                "sentences": u.sentence_ids or [],
-                "context": u.context or [],
+                "sentences": u.sentence_ids,
+                "context": u.context,
                 "body": u.text,
                 "i1": u.embed_text,
             }
@@ -158,23 +126,12 @@ async def load(db: AsyncSession, assignment_id: UUID) -> Ingestion:
     return Ingestion(
         session_id=str(assignment_id),
         expert_id=str(expert.id),
-        created_at=_as_time(assignment.submitted_at or row.created_at),
         vignette={
             "code": vignette.code,
-            "version": CHIPS_VIGNETTE_VERSION,
-            "text": vignette.text,
-            "content_hash": vignette.content_hash,
             "framing": vignette.framing,
             "population": design.get("population", "adult"),
         },
         document=document,
-        events=_events(record, kept_highlights, kept_sentences, row),
-        segmenter={
-            "findings_version": row.findings_version,
-            "classifier": row.classifier,
-            "prompt": row.prompt,
-        },
-        meta=record["meta"],
         track=design.get("track", "general"),
     )
 
@@ -210,31 +167,16 @@ async def write(db: AsyncSession, d: Ingestion) -> None:
     )
     v = d.vignette
     await db.execute(
-        text("INSERT INTO chips.experts (id, role) VALUES (:id, NULL) ON CONFLICT (id) DO NOTHING"),
+        text("INSERT INTO chips.experts (id) VALUES (:id) ON CONFLICT (id) DO NOTHING"),
         {"id": d.expert_id},
     )
     await db.execute(
         text(
-            "INSERT INTO chips.vignettes (id, version, tier, text, content_hash, framing, "
-            "population, track) VALUES (:id, :ver, :tier, :text, :hash, :framing, :pop, :track) "
-            "ON CONFLICT DO NOTHING"
+            "INSERT INTO chips.elicitation_sessions (id, expert_id, document) "
+            "VALUES (:id, :expert, CAST(:doc AS jsonb))"
         ),
-        {
-            "id": v["code"], "ver": v["version"], "tier": TIER, "text": v["text"],
-            "hash": v["content_hash"], "framing": v["framing"], "pop": v["population"],
-            "track": d.track,
-        },
-    )  # fmt: skip
-    await db.execute(
-        text(
-            "INSERT INTO chips.elicitation_sessions (id, expert_id, document, created_at) "
-            "VALUES (:id, :expert, CAST(:doc AS jsonb), :at)"
-        ),
-        {
-            "id": d.session_id, "expert": d.expert_id,
-            "doc": json.dumps(d.document), "at": d.created_at,
-        },
-    )  # fmt: skip
+        {"id": d.session_id, "expert": d.expert_id, "doc": json.dumps(d.document)},
+    )
 
     def pid(local: str) -> str:
         return f"{d.session_id}-{v['code']}-{local}"
@@ -243,76 +185,43 @@ async def write(db: AsyncSession, d: Ingestion) -> None:
     for highlight, vector in zip(d.highlights, d.vectors["i2"], strict=True):
         cue_id[highlight["id"]] = await db.scalar(
             text(
-                "INSERT INTO chips.cue_keys (vignette_id, vignette_version, span, text, embedding) "
-                "VALUES (:vid, :ver, int4range(:a, :b), :text, CAST(CAST(:emb AS text) AS vector)) "
-                "ON CONFLICT (vignette_id, vignette_version, span) "
-                "DO UPDATE SET text = EXCLUDED.text RETURNING id"
+                "INSERT INTO chips.cue_keys (vignette_id, span, text, embedding) "
+                "VALUES (:vid, int4range(:a, :b), :text, CAST(CAST(:emb AS text) AS vector)) "
+                "ON CONFLICT (vignette_id, span) DO UPDATE SET text = EXCLUDED.text RETURNING id"
             ),
-            {"vid": v["code"], "ver": v["version"], **_span(highlight["span"]),
+            {"vid": v["code"], **_span(highlight["span"]),
              "text": highlight["text"], "emb": _vec(vector)},
         )  # fmt: skip
     for highlight in d.highlights:
         await db.execute(
             text(
-                "INSERT INTO chips.highlights (id, session_id, vignette_id, vignette_version, "
-                "chip, span, origin, direction, direction_changed_after_flag, cue_key_id) "
-                "VALUES (:id, :sid, :vid, :ver, :chip, int4range(:a, :b), :origin, :direction, "
-                ":changed, :cue)"
+                "INSERT INTO chips.highlights (id, session_id, vignette_id, span, origin, "
+                "direction, cue_key_id) VALUES (:id, :sid, :vid, int4range(:a, :b), :origin, "
+                ":direction, :cue)"
             ),
             {
                 "id": pid(highlight["id"]), "sid": d.session_id, "vid": v["code"],
-                "ver": v["version"], "chip": highlight["chip"], **_span(highlight["span"]),
-                "origin": highlight["origin"], "direction": highlight["direction"],
-                "changed": bool(highlight.get("direction_changed_after_flag", False)),
-                "cue": cue_id[highlight["id"]],
+                **_span(highlight["span"]), "origin": highlight["origin"],
+                "direction": highlight["direction"], "cue": cue_id[highlight["id"]],
             },
         )  # fmt: skip
-    if d.document["sentences"]:
-        await db.execute(
-            text(
-                "INSERT INTO chips.answer_sentences (id, session_id, vignette_id, "
-                "vignette_version, question_id, idx, span, targets, assigned_by) "
-                "VALUES (:id, :sid, :vid, :ver, :qid, :idx, int4range(:a, :b), :targets, :by)"
-            ),
-            [
-                {
-                    "id": pid(s["id"]), "sid": d.session_id, "vid": v["code"], "ver": v["version"],
-                    "qid": s["question_id"], "idx": s["idx"], **_span(s["span"]),
-                    "targets": [t if t == CASE else pid(t) for t in s["targets"]],
-                    "by": s["assigned_by"],
-                }
-                for s in d.document["sentences"]
-            ],
-        )  # fmt: skip
 
-    segmenter = json.dumps(d.segmenter)
-    model = load_indexing_config(
-        settings.project_root / "config" / "indexing.yaml"
-    ).embeddings.model
     for unit, i1 in zip(d.units, d.vectors["i1"], strict=True):
         unit_id = pid(unit["id"])
         await db.execute(
             text(
-                "INSERT INTO chips.finding_units (id, session_id, expert_id, vignette_id, "
-                "vignette_version, kind, highlight_id, direction, population, track, framing, "
-                "segmenter, embed_text, embedding, embedding_model) VALUES (:id, :sid, :expert, "
-                ":vid, :ver, :kind, :hid, :direction, :pop, :track, :framing, CAST(:seg AS jsonb), "
-                ":i1text, CAST(CAST(:i1 AS text) AS vector), :model)"
+                "INSERT INTO chips.finding_units (id, session_id, expert_id, vignette_id, kind, "
+                "highlight_id, direction, population, track, framing, embed_text, embedding) "
+                "VALUES (:id, :sid, :expert, :vid, :kind, :hid, :direction, :pop, :track, "
+                ":framing, :i1text, CAST(CAST(:i1 AS text) AS vector))"
             ),
             {
                 "id": unit_id, "sid": d.session_id, "expert": d.expert_id, "vid": v["code"],
-                "ver": v["version"], "kind": unit["kind"],
-                "hid": pid(unit["highlight"]) if unit["highlight"] else None,
+                "kind": unit["kind"], "hid": pid(unit["highlight"]) if unit["highlight"] else None,
                 "direction": unit["direction"], "pop": v["population"], "track": d.track,
-                "framing": v["framing"], "seg": segmenter,
-                "i1text": unit["i1"], "i1": _vec(i1), "model": model,
+                "framing": v["framing"], "i1text": unit["i1"], "i1": _vec(i1),
             },
         )  # fmt: skip
-        for order, sentence in enumerate(unit["sentences"]):
-            await db.execute(
-                text("INSERT INTO chips.finding_unit_sentences VALUES (:u, :s, :o)"),
-                {"u": unit_id, "s": pid(sentence), "o": order},
-            )
         cues = ([(unit["highlight"], "cue")] if unit["highlight"] else []) + [
             (c, "context") for c in unit["context"]
         ]
@@ -321,19 +230,7 @@ async def write(db: AsyncSession, d: Ingestion) -> None:
                 text("INSERT INTO chips.unit_cues VALUES (:u, :c, :r) ON CONFLICT DO NOTHING"),
                 {"u": unit_id, "c": cue_id[highlight_id], "r": role},
             )
-    if d.events:
-        await db.execute(
-            text(
-                "INSERT INTO chips.review_events (session_id, vignette_id, kind, payload, at) "
-                "VALUES (:sid, :vid, :kind, CAST(:payload AS jsonb), :at)"
-            ),
-            [
-                {"sid": d.session_id, "vid": v["code"], "kind": kind,
-                 "payload": json.dumps(payload), "at": at}
-                for kind, payload, at in d.events
-            ],
-        )  # fmt: skip
-    await agreement.recompute(db, v["code"], v["version"])
+    await agreement.recompute(db, v["code"])
     await refresh_sparse(db)
 
 

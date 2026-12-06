@@ -67,15 +67,15 @@ Terminy konstruktu to wzorzec niewrażliwy na wielkość liter: `adhd`, `attenti
 | `VariantInfo` | `pair_id`, `arm`, `change` | `arm` to `A` lub `B`; `change` opcjonalne |
 | `VignetteDesign` | `purpose` `""`, `notes` `""`, `planted_cues` `[]`, `confounders` `[]`, `is_control` `False`, `track` `general`, `knowledge_target` `None`, `origin` `hand_written`, `population` `adult`, `source_ref` `None` | `track` to `general` lub `text_analysis`; `origin` to `llm`, `real_text` lub `hand_written` |
 
-`VignetteContent`, `VignetteUpdate`, `PlantedCue`, `Confounder`, `VariantInfo` i `VignetteDesign` odrzucają nieznane klucze (`extra="forbid"`). `VignetteAdminView` jest płaski: `id`, `code`, `status`, pola treści, `content_hash`, `created_at`, `published_at` oraz wyliczane `word_count`.
+`VignetteContent`, `VignetteUpdate`, `PlantedCue`, `Confounder`, `VariantInfo` i `VignetteDesign` odrzucają nieznane klucze (`extra="forbid"`). `VignetteAdminView` jest płaski: `id`, `code`, `status`, pola treści, `created_at`, `published_at` oraz wyliczane `word_count`.
 
 ## Winiety: model danych
 
 | Model | Tabela | Kolumny |
 |---|---|---|
-| `Vignette` | `vignettes` | `id` UUID, `code` String(32) unikalny, `status`, `text`, `content_hash` String(64), `framing` String(32), `q4_whatif`, `patient_summary` (domyślnie `""`), `variant` JSONB, `design` JSONB, `created_by` (FK `app.users.id`), `created_at`, `published_at` |
+| `Vignette` | `vignettes` | `id` UUID, `code` String(32) unikalny, `status`, `text`, `framing` String(32), `q4_whatif`, `patient_summary` (domyślnie `""`), `variant` JSONB, `design` JSONB, `created_at`, `published_at` |
 
-Wartości `VignetteStatus`: `draft` (domyślna), `published`, `retired`. Każda winieta zadaje te same pytania `Q1`..`Q6` (`QUESTION_IDS`). `content_hash` to `content_hash(text)` z `app.core.security`. Kody pochodzą z sekwencji `app.vignette_code_seq` (`CODE_SEQUENCE`, `code_for(n)` = `V` + numer z co najmniej trzema cyframi). Tabele `chips` i rekordy wiedzy nadal mają kolumnę `vignette_version`, z czasów kilku wersji winiety; aplikacja zapisuje w niej zawsze `CHIPS_VIGNETTE_VERSION = 1`. Migracja `0015_vignettes_without_versions` scaliła dawne wersje (odmawia, gdy wersje winiety mają różne teksty).
+Wartości `VignetteStatus`: `draft` (domyślna), `published`, `retired`. Każda winieta zadaje te same pytania `Q1`..`Q6` (`QUESTION_IDS`). Kody pochodzą z sekwencji `app.vignette_code_seq` (`CODE_SEQUENCE`, `code_for(n)` = `V` + numer z co najmniej trzema cyframi). Rekord ustaleń i dokument `chips` niosą `vignette_version`; aplikacja zapisuje w nim zawsze `CHIPS_VIGNETTE_VERSION = 1`. Migracja `0015_vignettes_without_versions` scaliła dawne wersje (odmawia, gdy wersje winiety mają różne teksty).
 
 ## Winiety: pytania (`questions.py`)
 
@@ -139,12 +139,12 @@ Polecenie CLI `python -m app.cli import-vignettes --dir DIR --whatifs FILE --adm
 
 | Model | Tabela | Kolumny |
 |---|---|---|
-| `KnowledgeUnit` | `knowledge_units` | `id`, `assignment_id` (FK), `submission_id` (FK), `ordinal`, `review_round` (domyślnie 1), `text`, `content_hash` String(64), `kind` (`fragment` lub `case`), `highlight_id` (`h1`, `i1`; `None` dla jednostki case), `direction` (`toward`, `away`, `neutral`, `unclear`), `patient_words`, `sentence_ids` ARRAY, `context` ARRAY (wyróżnienia cytowane razem), `embed_text` (I1), `status` (z indeksem, domyślnie `pending`), `superseded_by` (FK do `knowledge_units.id`, nullowalny), `created_at`; unikalny (`assignment_id`, `review_round`, `ordinal`) |
-| `AnswerFindings` | `answer_findings` | `assignment_id` (PK, FK, kaskadowe usuwanie), `record` JSONB, `version` (domyślnie 1), `check_outcome` (`completed` lub `skipped`), `classifier`, `prompt`, `findings_version`, `created_at`, `updated_at` |
+| `KnowledgeUnit` | `knowledge_units` | `id`, `assignment_id` (FK), `ordinal`, `review_round`, `text`, `content_hash` String(64), `kind` (`fragment` lub `case`), `highlight_id` (`h1`, `i1`; `None` dla jednostki case), `direction` (`toward`, `away`, `neutral`, `unclear`), `patient_words`, `sentence_ids` ARRAY, `context` ARRAY (wyróżnienia cytowane razem), `embed_text` (I1), `status` (z indeksem, domyślnie `approved`), `superseded_by` (FK do `knowledge_units.id`, nullowalny), `created_at`; unikalny (`assignment_id`, `review_round`, `ordinal`); złożony FK (`assignment_id`, `review_round`) do `proofread_rounds`; `kind`, `sentence_ids`, `context` i `embed_text` są NOT NULL |
+| `AnswerFindings` | `answer_findings` | `assignment_id` (PK, FK, kaskadowe usuwanie), `record` JSONB (jego `version` to `FINDINGS_VERSION`) |
 
-Wartości `UnitStatus`: `pending`, `approved`, `rejected`, `ingested`, `superseded`, `removed`. Jednostka superseded została zastąpiona przez rundę rewizji wgraną później (`superseded_by` wskazuje jednostkę nowej rundy przy tym samym cytacie albo jest puste, gdy nowa runda go nie cytuje; zob. [cykl przydziału](../explanation/assignment-lifecycle.md#rewizja-wiedzy-w-bazie)). Jednostka removed została wyjęta z bazy wiedzy po ingeście. `pending` i `rejected` zostały po dawnej recenzji jednostek; kod ich nie ustawia.
+Wartości `UnitStatus`: `approved`, `ingested`, `superseded`, `removed`. Jednostka superseded została zastąpiona przez rundę rewizji wgraną później (`superseded_by` wskazuje jednostkę nowej rundy przy tym samym cytacie albo jest puste, gdy nowa runda go nie cytuje; zob. [cykl przydziału](../explanation/assignment-lifecycle.md#rewizja-wiedzy-w-bazie)). Jednostka removed została wyjęta z bazy wiedzy po ingeście.
 
-`KnowledgeUnitListItem` zawiera powyższe kolumny jednostki (z `review_round` i `superseded_by`) oraz `vignette_code`, `vignette_status` (wiedza wycofanej winiety zostaje i jest tak oznaczona), `expert_id`, `expert_pseudonym`, `sentences` (`UnitSentence`: `id`, `question_id`, `assigned_by`), `context` (`CitedTogether`: `id`, `text`), `framing`, `classifier`, `prompt`, `findings_version`. `unit_items` buduje go, łącząc przydział, winietę i eksperta oraz odczytując `record` ustaleń przydziału; identyfikator zdania nieobecny w rekordzie jest pomijany. Rekord jest nadpisywany przy cięciu każdej rundy i zapisuje jej numer (`review_round`), więc jednostka innej rundy nie dostaje przypisania zdań do pytań. `IndexStatus.state` to `up_to_date`, `queued`, `running` lub `failed`.
+`KnowledgeUnitListItem` zawiera powyższe kolumny jednostki (z `review_round` i `superseded_by`) oraz `vignette_code`, `vignette_status` (wiedza wycofanej winiety zostaje i jest tak oznaczona), `expert_id`, `expert_pseudonym`, `sentences` (`UnitSentence`: `id`, `question_id`, `assigned_by`), `context` (`CitedTogether`: `id`, `text`), `framing`, `classifier`, `prompt`, `findings_version`. `unit_items` buduje go, łącząc przydział, winietę, eksperta i wiersz `proofread_rounds` jednostki (`classifier`, `prompt`) oraz odczytując `record` ustaleń przydziału; identyfikator zdania nieobecny w rekordzie jest pomijany. Rekord jest nadpisywany przy cięciu każdej rundy i zapisuje jej numer (`review_round`), więc jednostka innej rundy nie dostaje przypisania zdań do pytań. `IndexStatus.state` to `up_to_date`, `queued`, `running` lub `failed`.
 
 ## Wiedza: funkcje
 
@@ -184,15 +184,12 @@ Wartości `UnitStatus`: `pending`, `approved`, `rejected`, `ingested`, `supersed
 
 | Nazwa | Zachowanie |
 |---|---|
-| `TIER` | `"app"`, wartość `tier` zapisywana w `chips.vignettes` |
 | `BM25_LOCK` | `4_715_331_001`, klucz blokady advisory współdzielony przez `write`, `remove_units` i zadanie refit |
-| `load(db, assignment_id) -> Ingestion` | czyta jednostki bieżącej rundy przydziału (`review_round`) o statusie `approved` lub `ingested`, więc w rewizji pomija rundę, która jest jeszcze w bazie; zgłasza `NoUnits`, gdy ich brak, `UnitsNotEmbeddable`, gdy jednostce brakuje `embed_text`, oraz `NoFindings`, gdy brak wiersza `answer_findings`; przycina zapisany rekord do wyróżnień i zdań jednostek |
+| `load(db, assignment_id) -> Ingestion` | czyta jednostki bieżącej rundy przydziału (`review_round`) o statusie `approved` lub `ingested`, więc w rewizji pomija rundę, która jest jeszcze w bazie; zgłasza `NoUnits`, gdy ich brak, oraz `NoFindings`, gdy brak wiersza `answer_findings`; przycina zapisany rekord do wyróżnień i zdań jednostek |
 | `embed(data) -> Ingestion` | tworzy embeddingi tekstów I1 jednostek i tekstów wyróżnień (I2) w jednym wywołaniu; zgłasza `RuntimeError`, jeśli liczba wektorów różni się od jednostki + wyróżnienia |
-| `write(db, data)` | bierze blokadę advisory, usuwa wiersz `chips.elicitation_sessions` przydziału, następnie wstawia do `chips.experts`, `chips.vignettes`, `chips.elicitation_sessions`, `chips.cue_keys`, `chips.highlights`, `chips.answer_sentences`, `chips.finding_units`, `chips.finding_unit_sentences`, `chips.unit_cues` i `chips.review_events` (wiersz jednostki zapisuje też `embedding_model` z `config/indexing.yaml`), po czym wywołuje `agreement.recompute` dla wersji winiety i `refresh_sparse`; działa w transakcji wywołującego |
+| `write(db, data)` | bierze blokadę advisory, usuwa wiersz `chips.elicitation_sessions` przydziału, następnie wstawia do `chips.experts`, `chips.elicitation_sessions` (przycięty rekord jako `document`, razem ze zdaniami), `chips.cue_keys`, `chips.highlights`, `chips.finding_units` i `chips.unit_cues`, po czym wywołuje `agreement.recompute` dla winiety i `refresh_sparse`; działa w transakcji wywołującego |
 | `refresh_sparse(db)` | dopasowuje BM25 ponownie do tekstów jednostek I1 oraz tekstów kluczy cue, każdy zbiór z własnymi statystykami, używając sekcji `sparse` z `config/indexing.yaml`; zapisuje `chips.finding_units.sparse` i `chips.cue_keys.sparse` |
-| `Ingestion` | dataclass: `session_id`, `expert_id`, `created_at`, `vignette`, `document`, `events`, `segmenter`, `meta`, `track`, `vectors` |
-
-`load` buduje zdarzenia recenzji z `record` spostrzeżeń: wpisy `record["flags_shown"]` stają się zdarzeniami `flag_shown`, a wpisy `record["corrections"]` rodzaju `sentence_moved` lub `toggle_changed` stają się zdarzeniami o tej samej nazwie; `check_outcome` równe `skipped` dodaje zdarzenie `skipped`. Zadanie korekty zapisuje `flags_shown` i pustą listę `corrections`, gdy rejestruje ustalenia (`backend/app/jobs/handlers.py:79-88`); żaden kod w `backend/app` nie wypełnia `corrections` wpisami.
+| `Ingestion` | dataclass: `session_id`, `expert_id`, `vignette` (`code`, `framing`, `population`), `document`, `track`, `vectors` |
 
 ### Usuwanie i wyszukiwanie
 

@@ -18,7 +18,6 @@ function vignette(overrides: Partial<VignetteAdminView> = {}): VignetteAdminView
     code: 'V007',
     status: 'draft',
     text: TEXT,
-    content_hash: 'x',
     framing: 'email',
     q4_whatif: 'the writer had an exam',
     patient_summary: 'A student writing before an exam.',

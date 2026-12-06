@@ -18,7 +18,6 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 IOU_THRESHOLD = 0.5
-RULE_VERSION = 1  # bump when the grouping or the labels change meaning
 AGREED_SHARE = 0.75  # share of the attending experts in one direction that counts as agreed
 
 DIRECTIONS = ("toward", "away", "neutral", "unclear")

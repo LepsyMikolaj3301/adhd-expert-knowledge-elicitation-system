@@ -156,7 +156,7 @@ Wiersz to słownik `{text, targets, assigned_by}`. `targets` zawiera identyfikat
 | `open_next_round(db, assignment, feedback)` | dodaje rundę o numerze `assignment.review_round`, która kopiuje zaznaczenia, flagi, przebiegi, klasyfikator, prompt oraz tekst i wiersze każdej odpowiedzi z poprzedniej rundy; `feedback` jest zapisywany w rundzie | |
 | `prepare(assignment_id) -> dict` | część zadania bez transakcji: uruchamia `proofread_answer` dla każdego pytania z odpowiedzią w kolejności pytań, wiąże odpowiedzi podlegające powiązaniu (`link_lines`, następnie `classify_rest`), oblicza flagi | |
 | `record(db, assignment, prepared)` | usuwa rundę dla `assignment.review_round` i wstawia rundę oraz jej wiersze `AnswerRevision` z `final` równym `proposed` | |
-| `get_round`, `revisions`, `answer_hash`, `highlight_views`, `line_views` | funkcje pomocnicze: odczyt rundy, odczyt jej odpowiedzi w kolejności pytań, hash tekstu wraz z celami powiązań, budowa modeli widoku | |
+| `get_round`, `revisions`, `highlight_views`, `line_views` | funkcje pomocnicze: odczyt rundy, odczyt jej odpowiedzi w kolejności pytań, budowa modeli widoku | |
 
 `prepare` zapisuje `classifier` i `prompt` w rundzie tylko wtedy, gdy `classify_rest` zgłosiło pozostałe wiersze (`info["left"]`). `passes` zawiera jeden wpis na pytanie (`passes` potoku) oraz wpis `links`.
 
@@ -190,7 +190,7 @@ Router przydziałów montuje je pod `/api/v1` (`backend/app/assignments/router.p
 
 | Model | Tabela | Kolumny |
 |---|---|---|
-| `ProofreadRound` | `proofread_rounds` | klucz główny (`assignment_id` z kluczem obcym i kaskadowym usuwaniem, `review_round`); `version` (domyślnie 1, zwiększany przy każdym zapisie), `highlights` JSONB, `flags` JSONB, `passes` JSONB, `classifier`, `prompt`, `feedback` JSONB (`[{question_id, comment}]`), `submitted_at`, `created_at`, `updated_at` |
+| `ProofreadRound` | `proofread_rounds` | klucz główny (`assignment_id` z kluczem obcym i kaskadowym usuwaniem, `review_round`); `version` (domyślnie 1, zwiększany przy każdym zapisie), `highlights` JSONB, `flags` JSONB, `passes` JSONB, `classifier`, `prompt`, `feedback` JSONB (`[{question_id, comment}]`), `submitted_at` |
 | `AnswerRevision` | `answer_revisions` | klucz główny (`assignment_id`, `review_round`, `question_id`) ze złożonym kluczem obcym do `proofread_rounds` (kaskadowe usuwanie); `original`, `proposed`, `final`, `lines` JSONB, `dropped` JSONB |
 
 ## Źródła w kodzie

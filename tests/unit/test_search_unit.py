@@ -1,7 +1,5 @@
 """The admin's test search without a database: embeddings, cosine, and which retriever is built."""
 
-from datetime import UTC, datetime
-from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -88,63 +86,3 @@ def test_a_vector_is_written_as_pgvector_text():
 
 def test_a_span_is_a_pair_of_ints():
     assert ingest._span([3, 9]) == {"a": 3, "b": 9}
-
-
-@pytest.mark.parametrize(
-    "value",
-    ["2026-01-05T09:16:00", datetime(2026, 1, 5, 9, 16), "2026-01-05T09:16:00+00:00"],
-)
-def test_a_time_without_a_zone_is_utc(value):
-    assert ingest._as_time(value) == datetime(2026, 1, 5, 9, 16, tzinfo=UTC)
-
-
-def test_review_events_keep_ids_and_kinds_only_for_what_was_kept():
-    created = datetime(2026, 1, 5, tzinfo=UTC)
-    row = SimpleNamespace(created_at=created, updated_at=created, check_outcome="skipped")
-    record = {
-        "flags_shown": [{"highlight": "h1", "message": "x"}, {"highlight": "h9", "message": "y"}],
-        "corrections": [
-            {
-                "kind": "sentence_moved",
-                "sentence": "Q1.1",
-                "before": ["h1"],
-                "after": ["h2"],
-                "at": "2026-01-05T10:00:00",
-            },
-            {
-                "kind": "sentence_moved",
-                "sentence": "Q9.9",
-                "before": [],
-                "after": [],
-                "at": "2026-01-05T10:01:00",
-            },
-            {
-                "kind": "toggle_changed",
-                "highlight": "h1",
-                "before": "away",
-                "after": "toward",
-                "after_flag": True,
-                "at": "2026-01-05T10:02:00",
-            },
-            {
-                "kind": "toggle_changed",
-                "highlight": "h9",
-                "before": "a",
-                "after": "b",
-                "after_flag": False,
-                "at": "2026-01-05T10:03:00",
-            },
-        ],
-    }
-    events = ingest._events(record, {"h1"}, {"Q1.1"}, row)
-    assert [kind for kind, _, _ in events] == [
-        "flag_shown", "sentence_moved", "toggle_changed", "skipped"
-    ]  # fmt: skip
-    assert events[1][1] == {"sentence": "Q1.1", "before": ["h1"], "after": ["h2"]}
-
-
-def test_an_answer_that_was_not_skipped_has_no_skipped_event():
-    row = SimpleNamespace(
-        created_at=datetime(2026, 1, 5, tzinfo=UTC), updated_at=None, check_outcome="done"
-    )
-    assert ingest._events({}, set(), set(), row) == []

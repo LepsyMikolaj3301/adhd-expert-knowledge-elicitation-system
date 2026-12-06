@@ -15,8 +15,6 @@ from app.vignettes.questions import QUESTIONS, QuestionId
 # CHIP_RE: a citation inside an answer, as stored (`⟦h3⟧`); the number is the citation's `chip`.
 from expert_knowledge_core.notes import CHIP_RE  # noqa: F401  (also imported from here)
 
-# 2: citations (`highlights`, `⟦hN⟧` chips) replace `quoted_fragments`, and Q1 has its new wording.
-PAYLOAD_FORMAT = 2
 AnswerText = Annotated[str, Field(max_length=20_000)]
 ShortText = Annotated[str, Field(max_length=2_000)]
 Direction = Literal["toward", "away", "neutral", "unclear"]

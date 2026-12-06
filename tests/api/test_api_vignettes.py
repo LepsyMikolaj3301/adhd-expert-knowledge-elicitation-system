@@ -24,7 +24,6 @@ async def test_create_edit_publish_retire():
     new_text = VIGNETTE_TEXT + " extra"
     edited = await admin.ok("PATCH", f"/vignettes/{vignette['id']}", json={"text": new_text})
     assert edited["text"] == new_text
-    assert edited["content_hash"] != vignette["content_hash"]
 
     published = await admin.ok("POST", f"/vignettes/{vignette['id']}/publish")
     assert published["status"] == "published"
@@ -65,7 +64,7 @@ async def test_a_duplicate_is_a_new_draft_with_the_next_code_and_the_same_conten
     original = await published_vignette(admin)
     copy = await admin.ok("POST", f"/vignettes/{original['id']}/duplicate", 201)
     assert copy["code"] == "V002" and copy["status"] == "draft"
-    for field in ("text", "content_hash", "framing", "q4_whatif", "patient_summary", "design"):
+    for field in ("text", "framing", "q4_whatif", "patient_summary", "design"):
         assert copy[field] == original[field], field
     # The copy is edited and published; the original stays as it was until it is retired.
     await admin.ok("PATCH", f"/vignettes/{copy['id']}", json={"text": VIGNETTE_TEXT + " more"})

@@ -1276,8 +1276,6 @@ export interface components {
         ExpertVignette: {
             /** Code */
             code: string;
-            /** Content Hash */
-            content_hash: string;
             /**
              * Framing
              * @enum {string}
@@ -1344,8 +1342,6 @@ export interface components {
          *     admin only: the author links lines in the proofread check and never sees this.
          */
         FindingsView: {
-            /** Check Outcome */
-            check_outcome: ("completed" | "skipped") | null;
             /** Flags */
             flags: components["schemas"]["FindingFlag"][];
             /** Highlights */
@@ -1354,8 +1350,6 @@ export interface components {
             review_round: number;
             /** Sentences */
             sentences: components["schemas"]["FindingSentence"][];
-            /** Version */
-            version: number;
         };
         /**
          * Highlight
@@ -1469,7 +1463,7 @@ export interface components {
             /** Direction */
             direction: ("toward" | "away" | "neutral" | "unclear") | null;
             /** Embed Text */
-            embed_text: string | null;
+            embed_text: string;
             /**
              * Expert Id
              * Format: uuid
@@ -1489,7 +1483,7 @@ export interface components {
              */
             id: string;
             /** Kind */
-            kind: string | null;
+            kind: string;
             /** Ordinal */
             ordinal: number;
             /** Patient Words */
@@ -1903,15 +1897,6 @@ export interface components {
             payload: {
                 [key: string]: unknown;
             };
-            /** Payload Format */
-            payload_format: number;
-            /**
-             * Submitted At
-             * Format: date-time
-             */
-            submitted_at: string;
-            /** Vignette Hash */
-            vignette_hash: string;
         };
         /**
          * SystemStatus
@@ -1943,7 +1928,7 @@ export interface components {
          * UnitStatus
          * @enum {string}
          */
-        UnitStatus: "pending" | "approved" | "rejected" | "ingested" | "superseded" | "removed";
+        UnitStatus: "approved" | "ingested" | "superseded" | "removed";
         /** UnitsRemoved */
         UnitsRemoved: {
             /** Removed */
@@ -2040,8 +2025,6 @@ export interface components {
         VignetteAdminView: {
             /** Code */
             code: string;
-            /** Content Hash */
-            content_hash: string;
             /**
              * Created At
              * Format: date-time

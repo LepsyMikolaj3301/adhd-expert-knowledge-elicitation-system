@@ -93,7 +93,6 @@ async def test_every_member_is_a_highlight_of_the_knowledge_base(models):
         "LEFT JOIN chips.highlights h ON h.id = m.highlight_id WHERE h.id IS NULL"
     )
     assert orphans == []
-    assert await chips("SELECT DISTINCT embedding_model FROM chips.finding_units") == [("bge-m3",)]
 
 
 async def test_withdrawing_an_expert_removes_them_from_the_count_and_the_denominator(models):
@@ -133,7 +132,7 @@ async def test_recomputing_gives_the_same_groups_and_the_backfill_rebuilds_them(
         [(code,)] = (
             await db.execute(text("SELECT DISTINCT vignette_id FROM chips.highlights"))
         ).all()
-        assert await agreement.recompute(db, code, 1) == 3
+        assert await agreement.recompute(db, code) == 3
         await db.commit()
     assert await chips(GROUPS) == before
     assert await count("fragment_groups") == 3, "recomputing replaces, it does not add"

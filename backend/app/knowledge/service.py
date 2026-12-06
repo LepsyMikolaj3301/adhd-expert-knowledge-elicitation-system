@@ -11,6 +11,7 @@ from app.assignments.answers import Direction
 from app.assignments.models import Assignment
 from app.knowledge.models import AnswerFindings, KnowledgeUnit
 from app.knowledge.schemas import CitedTogether, KnowledgeUnitListItem, UnitSentence
+from app.proofread.models import ProofreadRound
 from app.users.models import User
 from app.vignettes.models import Vignette, VignetteStatus
 
@@ -31,8 +32,15 @@ async def unit_items(
             Vignette.framing,
             User.id,
             User.pseudonym,
+            ProofreadRound.classifier,
+            ProofreadRound.prompt,
         )
         .join(Assignment, Assignment.id == KnowledgeUnit.assignment_id)
+        .join(
+            ProofreadRound,
+            (ProofreadRound.assignment_id == KnowledgeUnit.assignment_id)
+            & (ProofreadRound.review_round == KnowledgeUnit.review_round),
+        )
         .join(Vignette, Vignette.id == Assignment.vignette_id)
         .join(User, User.id == Assignment.expert_id)
         .where(*conditions)
@@ -51,9 +59,11 @@ async def unit_items(
             framing,
             expert_id,
             pseudonym,
+            classifier,
+            prompt,
             findings.get(unit.assignment_id),
         )
-        for unit, code, vignette_status, framing, expert_id, pseudonym in rows
+        for unit, code, vignette_status, framing, expert_id, pseudonym, classifier, prompt in rows
     ]
 
 
@@ -73,9 +83,12 @@ def _item(
     framing: str | None,
     expert_id: UUID,
     pseudonym: str,
+    classifier: str | None,
+    prompt: str | None,
     findings: AnswerFindings | None,
 ) -> KnowledgeUnitListItem:
     record = findings.record if findings else {}
+    version = record.get("version")
     # The record is rewritten for each round that is cut into units; for a unit of another round,
     # its sentences' ids may now mean other sentences.
     if record.get("review_round", unit.review_round) != unit.review_round:
@@ -98,12 +111,12 @@ def _item(
         superseded_by=unit.superseded_by,
         created_at=unit.created_at,
         embed_text=unit.embed_text,
-        sentences=_sentences(unit.sentence_ids or [], record),
-        context=_context(unit.context or [], record),
+        sentences=_sentences(unit.sentence_ids, record),
+        context=_context(unit.context, record),
         framing=framing,
-        classifier=findings.classifier if findings else None,
-        prompt=findings.prompt if findings else None,
-        findings_version=findings.findings_version if findings else None,
+        classifier=classifier,
+        prompt=prompt,
+        findings_version=version,
     )
 
 
