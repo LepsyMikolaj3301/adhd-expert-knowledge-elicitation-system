@@ -151,6 +151,16 @@ The initial revision `0014` (`down_revision = None`) creates the whole schema; `
 
 `alembic upgrade head` is the `command` of the `migrate` service in both compose files.
 
+### Schema diagrams
+
+ERD diagrams of the database after the migrations, in crow's-foot notation, each with a legend of the line ends and column markers (PK, FK, UK, `{NOT_NULL}`). `scripts/db/erd.sh` generates them from a live database.
+
+| File | Content |
+|---|---|
+| [`docs/erd/app.svg`](../../erd/app.svg) | Schema `app`: every table with every column, its type and NOT NULL; table `alembic_version` left out |
+| [`docs/erd/app_keys.svg`](../../erd/app_keys.svg) | Schema `app` with the key columns only (PK, FK, UK); one line per pair of tables, labelled with the foreign key columns |
+| [`docs/erd/chips.svg`](../../erd/chips.svg) | Schema `chips`: every table with every column |
+
 ## Configuration keys
 
 ### Backend `Settings` (`backend/app/settings.py`)
@@ -234,6 +244,8 @@ Run from the repository root (`scripts/README.md`). Scripts inside one folder im
 | `explore_chips.sql` | Read-only SELECT tour of schema `chips` and the `app` tables that feed it |
 | `load_chips_pg.py` | Loads built chip units into a schema (default `chips_eval`) |
 | `seed_silver_reviews.py` | Development data: silver answers submitted by two experts and peer-reviewed by two more |
+| `erd.sh` | Writes `app.svg`, `chips.svg` and `app_keys.svg` to `docs/erd` (or the folder given as the first argument): mermerd reads the schema from `DATABASE_URL` (from `.env` when unset) into a Mermaid `erDiagram`, the Docker image `minlag/mermaid-cli` renders it to SVG, and python3 appends the legend. Needs mermerd 0.13, given by the `MERMERD` variable: `MERMERD=/path/to/mermerd scripts/db/erd.sh` |
+| `erd_legend.mmd` | Mermaid source of the legend that `erd.sh` appends to each diagram |
 
 ### `scripts/rag/`
 
@@ -311,6 +323,8 @@ Run from the repository root (`scripts/README.md`). Scripts inside one folder im
 - `scripts/db/explore_chips.sql:1-6` - header comment
 - `scripts/db/load_chips_pg.py:1-8` - module docstring
 - `scripts/db/psql.sh:1-39` - psql wrapper and overview
+- `scripts/db/erd.sh:1-10` - header comment: outputs, pipeline, requirements
+- `scripts/db/erd_legend.mmd` - legend of the diagrams
 - `scripts/db/seed_silver_reviews.py:1-2` - module docstring
 - `scripts/elicitation/build_chip_units.py:1-6` - module docstring
 - `scripts/elicitation/chip_findings.py:1-6` - module docstring

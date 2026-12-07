@@ -28,7 +28,7 @@ Dokumentacja platformy wiedzy eksperckiej: aplikacji webowej i API, które zbier
 - [Pakiety expert-knowledge-core i expert-knowledge-rag](reference/packages.md) - wektory rzadkie BM25, pakowanie notatek, stałe wyszukiwania oraz retrievery i łańcuchy tylko do odczytu nad schematem `chips`.
 - [Powłoka aplikacji frontendu](reference/frontend-app.md) - start, trasy, guard tras, obsługa sesji, klient API, store'y, widoki, stałe oraz konfiguracja Vite, Vitest i ESLint.
 - [Komponenty frontendu i helpery odpowiadania](reference/frontend-components.md) - komponenty Vue z ich props i zdarzeniami oraz moduły TypeScript za ekranami odpowiadania i recenzji.
-- [Środowisko uruchomieniowe i wdrożenie](reference/runtime-and-deploy.md) - lokalny plik compose i plik compose VM Azure, Dockerfile, konfiguracja bazy danych i migracje, pliki promptów oraz skrypty.
+- [Środowisko uruchomieniowe i wdrożenie](reference/runtime-and-deploy.md) - lokalny plik compose i plik compose VM Azure, Dockerfile, konfiguracja bazy danych i migracje, diagramy ERD schematów, pliki promptów oraz skrypty.
 
 ## Wyjaśnienia
 

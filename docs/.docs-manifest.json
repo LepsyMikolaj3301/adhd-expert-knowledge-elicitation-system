@@ -471,7 +471,9 @@
         "scripts/rag/judge_generations.py": "3257fc2b456d826718b049372a1ba7eb606775927f03479fe64e01a427e2d2d9",
         "scripts/rag/rag_common.py": "a3d7335b6a530fba63456b9830bee24cbe91a2dc21ff83359b91578556816c7e",
         "config/indexing.yaml": "00fa5d47973717a39842e05a38d3b5c59beb03b799814bda27d161ad26b9af75",
-        "scripts/rag/try_expert_rag.py": "db1bb2b6a2e72ae99d2f32b744e5bf74b076f09a136797a0af668bf4b4fd8848"
+        "scripts/rag/try_expert_rag.py": "db1bb2b6a2e72ae99d2f32b744e5bf74b076f09a136797a0af668bf4b4fd8848",
+        "scripts/db/erd.sh": "75720cab8938494cea8ade12c986e5e76c74a079880dd78051c3321fae1c2109",
+        "scripts/db/erd_legend.mmd": "fe700e95b2d29403d06aee2d3c0622a07c0a104a06ace7fda4720de44742c3d2"
       }
     },
     "docs/eng/tutorials/run-the-stack-locally.md": {
@@ -938,7 +940,9 @@
         "scripts/rag/judge_generations.py": "3257fc2b456d826718b049372a1ba7eb606775927f03479fe64e01a427e2d2d9",
         "scripts/rag/rag_common.py": "a3d7335b6a530fba63456b9830bee24cbe91a2dc21ff83359b91578556816c7e",
         "config/indexing.yaml": "00fa5d47973717a39842e05a38d3b5c59beb03b799814bda27d161ad26b9af75",
-        "scripts/rag/try_expert_rag.py": "db1bb2b6a2e72ae99d2f32b744e5bf74b076f09a136797a0af668bf4b4fd8848"
+        "scripts/rag/try_expert_rag.py": "db1bb2b6a2e72ae99d2f32b744e5bf74b076f09a136797a0af668bf4b4fd8848",
+        "scripts/db/erd.sh": "75720cab8938494cea8ade12c986e5e76c74a079880dd78051c3321fae1c2109",
+        "scripts/db/erd_legend.mmd": "fe700e95b2d29403d06aee2d3c0622a07c0a104a06ace7fda4720de44742c3d2"
       }
     },
     "docs/pl/tutorials/run-the-stack-locally.md": {

@@ -1,0 +1,9 @@
+erDiagram
+    CHILD }o--|| PARENT : "foreign key: many rows (0..N) point to exactly one row"
+    ONE_TO_ONE |o--|| PARENT : "foreign key that is also unique: zero or one row per parent"
+    COLUMNS {
+        type pk_column PK "PK = primary key"
+        type fk_column FK "FK = foreign key (label on the line = column)"
+        type uk_column UK "UK = unique constraint"
+        type not_null_column "{NOT_NULL} = column does not allow NULL"
+    }

@@ -28,7 +28,7 @@ The documentation of the expert knowledge platform: a web app and API that colle
 - [Packages expert-knowledge-core and expert-knowledge-rag](reference/packages.md) - BM25 sparse vectors, note packing, retrieval constants, and the read-only retrievers and chains over the `chips` schema.
 - [Frontend app shell](reference/frontend-app.md) - bootstrap, routes, route guard, session handler, API client, stores, views, constants and the Vite, Vitest and ESLint configuration.
 - [Frontend components and answering helpers](reference/frontend-components.md) - the Vue components with their props and events, and the TypeScript modules behind the answering and review screens.
-- [Runtime and deployment](reference/runtime-and-deploy.md) - the local and Azure VM compose files, the Dockerfiles, database setup and migrations, the prompt files and the scripts.
+- [Runtime and deployment](reference/runtime-and-deploy.md) - the local and Azure VM compose files, the Dockerfiles, database setup and migrations, the ERD diagrams of the schemas, the prompt files and the scripts.
 
 ## Explanation
 

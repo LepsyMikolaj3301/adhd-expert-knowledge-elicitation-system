@@ -151,6 +151,16 @@ Rewizja początkowa `0014` (`down_revision = None`) tworzy cały schemat; `0015`
 
 `alembic upgrade head` to `command` usługi `migrate` w obu plikach compose.
 
+### Diagramy schematu
+
+Diagramy ERD bazy danych po migracjach, w notacji crow's-foot, każdy z legendą zakończeń linii i oznaczeń kolumn (PK, FK, UK, `{NOT_NULL}`). Generuje je `scripts/db/erd.sh` z działającej bazy.
+
+| Plik | Zawartość |
+|---|---|
+| [`docs/erd/app.svg`](../../erd/app.svg) | Schemat `app`: wszystkie tabele ze wszystkimi kolumnami, typem i NOT NULL; bez tabeli `alembic_version` |
+| [`docs/erd/app_keys.svg`](../../erd/app_keys.svg) | Schemat `app` tylko z kolumnami kluczy (PK, FK, UK); jedna linia na parę tabel, opisana kolumnami klucza obcego |
+| [`docs/erd/chips.svg`](../../erd/chips.svg) | Schemat `chips`: wszystkie tabele ze wszystkimi kolumnami |
+
 ## Klucze konfiguracji
 
 ### `Settings` backendu (`backend/app/settings.py`)
@@ -234,6 +244,8 @@ Uruchamiaj z katalogu głównego repozytorium (`scripts/README.md`). Skrypty w j
 | `explore_chips.sql` | Przegląd samych SELECT-ów schematu `chips` i tabel `app`, które go zasilają |
 | `load_chips_pg.py` | Ładuje zbudowane jednostki chips do schematu (domyślnie `chips_eval`) |
 | `seed_silver_reviews.py` | Dane deweloperskie: odpowiedzi silver złożone przez dwóch ekspertów i ocenione w recenzji koleżeńskiej przez dwóch kolejnych |
+| `erd.sh` | Zapisuje `app.svg`, `chips.svg` i `app_keys.svg` do `docs/erd` (albo do katalogu z pierwszego argumentu): mermerd czyta schemat z `DATABASE_URL` (z `.env`, gdy zmienna nie jest ustawiona) do Mermaid `erDiagram`, obraz Dockera `minlag/mermaid-cli` renderuje go do SVG, a python3 dokleja legendę. Wymaga mermerd 0.13 wskazanego zmienną `MERMERD`: `MERMERD=/sciezka/do/mermerd scripts/db/erd.sh` |
+| `erd_legend.mmd` | Źródło Mermaid legendy, którą `erd.sh` dokleja do każdego diagramu |
 
 ### `scripts/rag/`
 
@@ -311,6 +323,8 @@ Uruchamiaj z katalogu głównego repozytorium (`scripts/README.md`). Skrypty w j
 - `scripts/db/explore_chips.sql:1-6` - komentarz nagłówkowy
 - `scripts/db/load_chips_pg.py:1-8` - docstring modułu
 - `scripts/db/psql.sh:1-39` - wrapper psql i overview
+- `scripts/db/erd.sh:1-10` - komentarz nagłówkowy: pliki wynikowe, potok, wymagania
+- `scripts/db/erd_legend.mmd` - legenda diagramów
 - `scripts/db/seed_silver_reviews.py:1-2` - docstring modułu
 - `scripts/elicitation/build_chip_units.py:1-6` - docstring modułu
 - `scripts/elicitation/chip_findings.py:1-6` - docstring modułu
