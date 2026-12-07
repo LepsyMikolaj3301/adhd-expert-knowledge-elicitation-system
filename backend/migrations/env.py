@@ -1,4 +1,4 @@
-"""Alembic manages only the `app` schema for autogenerate. `public` (literature RAG) is left alone.
+"""Alembic manages only the `app` schema for autogenerate.
 
 The tables of `chips` (approved answers for retrieval) are created by the migrations with plain
 SQL, since they use pgvector types, and are written by `app.knowledge.ingest`. Autogenerate

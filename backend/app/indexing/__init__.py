@@ -1,4 +1,4 @@
-"""Indexing chunks into pgvector. See config/indexing.yaml."""
+"""Embedding and BM25 settings for the knowledge units. See config/indexing.yaml."""
 
 from app.embeddings import Embedder, OllamaEmbedder
 from app.indexing.config import Bm25Config, IndexingConfig, load_indexing_config

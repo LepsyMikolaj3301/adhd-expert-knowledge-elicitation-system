@@ -15,7 +15,7 @@ from pgvector import SparseVector
 from pydantic import BaseModel, ConfigDict, Field
 from snowballstemmer import stemmer as snowball
 
-DIMENSIONS = 1 << 20  # must match the sparsevec(1048576) columns (chunks.sparse, chips.*)
+DIMENSIONS = 1 << 20  # must match the sparsevec(1048576) columns (chips.*)
 
 
 class Bm25Config(BaseModel):
