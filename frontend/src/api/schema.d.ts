@@ -1353,7 +1353,7 @@ export interface components {
         };
         /**
          * Highlight
-         * @description A passage the expert cited. Same shape as the chip fixtures (scripts/.../chips_schema.py).
+         * @description A passage the expert cited.
          */
         Highlight: {
             /** Chip */

@@ -2,8 +2,7 @@
 
 Pure functions over the experts' highlights of ONE version of a vignette. Nothing here reads a
 database or a model, and nothing decides who is right: it counts. The web application stores the
-result (chips.fragment_groups), the retrieval package prints it in a note, and the evaluation
-scripts call the same code.
+result (chips.fragment_groups) and the retrieval package prints it in a note.
 
 "The same passage" is fuzzy by position, not by meaning: two highlights are linked when their
 spans overlap by at least `IOU_THRESHOLD` (intersection over union), and links chain, so

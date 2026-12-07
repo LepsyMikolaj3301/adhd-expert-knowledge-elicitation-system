@@ -42,8 +42,7 @@
         "redhat.vscode-yaml",
         "ms-azuretools.vscode-docker",
         "Vue.volar",
-        "dbaeumer.vscode-eslint",
-        "anthropic.claude-code"
+        "dbaeumer.vscode-eslint"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/opt/venv/bin/python",

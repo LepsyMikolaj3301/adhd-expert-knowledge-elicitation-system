@@ -4,7 +4,7 @@ Model systemu w notacji tekstowej **SysML v2**, wyprowadzony z **aktualnego kodu
 które miejscami są nieaktualne). Pokazuje jeden przepływ: od wypowiedzi pacjenta, przez sesję elicytacji
 z winietą, korektę, recenzję i decyzję, po bazę wiedzy, z której korzysta **osobny RAG kliniki**.
 
-Wartości docelowe wymagań (atrybuty bez wartości) i elementy `@Propozycja` są do uzupełnienia przez autora.
+Wartości docelowe wymagań (atrybuty bez wartości) są do uzupełnienia przez autora.
 
 ## Konwencja nazw
 
@@ -23,7 +23,7 @@ Wartości docelowe wymagań (atrybuty bez wartości) i elementy `@Propozycja` s�
 
 | Plik | Pakiet | Zawartość |
 |---|---|---|
-| `00_Biblioteka.sysml` | `BibliotekaElicytacji` | `Aktor` (abstrakcyjny typ bazowy aktorów); metadane `@OdwolanieDoKodu`, `@Zaimplementowane`, `@Propozycja`, `@Planowane`; metadane diagramów struktury `#Kontener`, `#ModulApi`, `#ModulWorkera` |
+| `00_Biblioteka.sysml` | `BibliotekaElicytacji` | `Aktor` (abstrakcyjny typ bazowy aktorów); metadane `@OdwolanieDoKodu`, `@Zaimplementowane`, `@Planowane`; metadane diagramów struktury `#Kontener`, `#ModulApi`, `#ModulWorkera` |
 | `01_Interesariusze.sysml` | `InteresariuszeElicytacji` | interesariusze (pacjent, ekspert, recenzent, inżynier wiedzy, klinicysta) i ich potrzeby (`concern` ZAG-01..09) |
 | `02_Wymagania.sysml` | `WymaganiaElicytacji` | wymagania WYM-F / WYM-N z `frame` do potrzeb, w podpakietach obszarów (`Funkcjonalne::Dostep`, `Niefunkcjonalne::Niezawodnosc`…; wdrożeniowe w `Niefunkcjonalne::Eksploatacja`, bez widoku); pakiety `ZaleznosciWymagan` (łańcuchy wymagań funkcjonalnych, `:>`), `RealizacjaWymagan` (przypadek użycia → wymaganie, `#refinement`) i `Spelnianie` (`satisfy`) |
 | `03_Kontekst.sysml` | `KontekstElicytacji` | systemy zewnętrzne, `kontekstKliniki` (diagram kontekstu, tory procesu, przepływy `flow`), przypadki użycia |
@@ -106,8 +106,7 @@ Bez widoku (elementy zostają w modelu, w pracy opisane tekstem albo tabelą): k
 (`zebranieWypowiedziPacjenta`, `wykorzystanieWKlinice`), sekwencja `SesjaElicytacji`, interesariusze
 i potrzeby, `satisfy` (`Spelnianie`), `cyklZyciaZadania`, wymagania `Niefunkcjonalne::Eksploatacja`.
 Usunięte widoki (`kontekstSystemu`, `sekwencjaSesjiElicytacji`, `interesariuszeIPotrzeby`,
-`spelnianieWymagan`, `pakietyModelu`, `stanyZadania`) są w historii gita. Audyt modelu i dobór
-diagramów do pracy: `notes/sysml-audyt-i-zakres-pracy.md`.
+`spelnianieWymagan`, `pakietyModelu`, `stanyZadania`) są w historii gita.
 
 Powiązania potrzeba → wymaganie (`frame`), przypadek użycia → wymaganie (`RealizacjaWymagan`) i `satisfy`
 przegląda się jako macierz: **SysML: Edit Model** → Traceability.
@@ -193,9 +192,9 @@ Stany zadania (`JobStatus::`): `oczekujace` = `queued`, `wykonywane` = `running`
 - `Compute.REQUIRE_COMPUTE`: bez wartości, bo zależy od środowiska (produkcja true, dev i testy false).
 - Bez `satisfy`: `WYM-N-09 dostepnosc` (0,99), `WYM-N-11 jakoscWyszukiwania` (progi z testu regresji),
   `WYM-N-12`.
-- `WYM-N-01 modeleLokalne`, `WYM-N-05 anonimowaWinieta` (@Propozycja): potwierdzić.
+- `WYM-N-01 modeleLokalne`, `WYM-N-05 anonimowaWinieta`: potwierdzić.
 - `WYM-N-04 usuwanieDanychRodo` (@Planowane): element spełniający po implementacji.
-- `RagKliniki` i część procesu `wykorzystanieWKlinice` (@Propozycja): to nie jest część systemu.
+- `RagKliniki` i część procesu `wykorzystanieWKlinice`: to nie jest część systemu.
 - `WYM-F-11 administratorDecyduje` doprecyzowują też `SkomentujOdpowiedz` i `ZaglosujNaOdpowiedz`;
   do decyzji: osobne wymaganie „recenzenci komentują i głosują”.
 
@@ -205,7 +204,7 @@ Model idzie za kodem. W `docs/` są nieaktualne opisy:
 
 - **Brak bramki między pytaniami.** Wszystkie zadane pytania są widoczne od razu
   (`_visible_questions` w `backend/app/assignments/service.py`).
-- **Inne stany przepływu** niż w `notes/backend-workflow.md`. Kod: `proofreading → proofread_check →
+- **Inne stany przepływu** niż w dawnej dokumentacji przepływu. Kod: `proofreading → proofread_check →
   peer_review → processing → ingesting`. Dokumentacja: `processing → expert_check → building_units → …`.
 
 ## Historia

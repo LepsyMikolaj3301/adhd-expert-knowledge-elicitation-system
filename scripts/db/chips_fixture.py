@@ -127,7 +127,7 @@ def load(fixture: Path = FIXTURE, experts: list[str] | tuple[str, ...] | None = 
 
 
 def build(answers: Answers) -> dict:
-    """Steps 2-7 of notes/new-chips-knowledge.md on every response, with the stored labels."""
+    """Cuts every response into units, with the stored labels."""
     import chip_findings as cf
 
     records, cue_index, cue_keys, unit_cues = [], {}, [], []

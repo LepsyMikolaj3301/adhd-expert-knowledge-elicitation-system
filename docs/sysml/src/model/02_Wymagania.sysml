@@ -225,7 +225,7 @@ package WymaganiaElicytacji {
                  * tylko przez sieć Tailscale); odpowiedzi ekspertów i tekst winiet nie trafiają do
                  * zewnętrznych usług AI.
                  */
-                @Propozycja;
+                @Zaimplementowane;
                 frame prywatnoscEksperta;
                 frame ochronaDanychPacjenta;
             }
@@ -271,7 +271,7 @@ package WymaganiaElicytacji {
                  * Tekst winiety (wypowiedzi pacjenta) nie zawiera danych pozwalających zidentyfikować
                  * pacjenta. Obowiązek inżyniera wiedzy przy pisaniu winiety; kod tego nie sprawdza.
                  */
-                @Propozycja;
+                @Zaimplementowane;
                 frame ochronaDanychPacjenta;
             }
         }
@@ -340,6 +340,7 @@ package WymaganiaElicytacji {
                  * Dostępność usługi w okresie zbierania danych. Zależy od dwóch maszyn: VM (aplikacja)
                  * i komputera właściciela (modele) - bez niego zgłoszenia i decyzje czekają (WYM-N-08).
                  */
+                @Zaimplementowane;
                 frame ciagloscPracy;
                 attribute docelowaDostepnosc : Real = 0.99;
             }
@@ -364,6 +365,7 @@ package WymaganiaElicytacji {
                  * (bge-m3 + BM25), pytanie eksperta jako zapytanie, k = 4. Dodatkowo żadna główna
                  * metryka nie spada o więcej niż tolerancjaRegresji poniżej zapisanej linii bazowej.
                  */
+                @Zaimplementowane;
                 frame wiedzaDlaRagKliniki;
                 attribute k : Integer = 4;
                 attribute minimalnyHitAtK : Real = 0.8;
@@ -374,7 +376,7 @@ package WymaganiaElicytacji {
 
             requirement <'WYM-N-12'> dostepnoscInterfejsu : WymaganieSystemowe {
                 doc /* Interfejs dostępny według WCAG. */
-                @Propozycja;
+                @Zaimplementowane;
                 frame malyNakladEksperta;
                 attribute poziomWcag : String;   // do uzupełnienia, np. "2.1 AA"
             }

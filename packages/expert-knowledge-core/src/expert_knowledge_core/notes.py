@@ -1,5 +1,5 @@
-"""Notes: what the generator reads, cut from a findings record (notes/new-chips-knowledge.md, steps 2
-and 9). Pure functions over plain dicts (`records.Record`), no models, no database.
+"""Notes: what the generator reads, cut from a findings record. Pure
+functions over plain dicts (`records.Record`), no models, no database.
 
 Moved here from app.knowledge.findings so that the web application's ingestion and the retrieval
 package use one copy: the text that was embedded and the text that is packed must stay in step.

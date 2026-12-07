@@ -91,8 +91,7 @@ The local stack in `docker-compose.yml` differs from the diagram in these places
   `rag-backend:8000`; the `frontend-preview` service (profile `preview`) runs the production
   nginx image on port 8080.
 - `ollama` and `languagetool` are compose services, not an external machine.
-- The compose file also starts pgAdmin (profile `tools`), a Playwright MCP browser (profile
-  `browser`) and a `dev` workspace.
+- The compose file also starts pgAdmin (profile `tools`) and a `dev` workspace.
 
 ## Components: backend
 

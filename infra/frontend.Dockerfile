@@ -12,7 +12,7 @@
 #   PORT              port to listen on (default 8080)
 #   API_UPSTREAM_URL  backend with scheme, no trailing slash: http://rag-backend:8000
 #   API_HOST          host name of that backend, no scheme: sent as Host header and TLS server name
-# See notes/deployment.md.
+# See docs/eng/how-to/deploy-to-azure-vm.md.
 
 # package.json "engines": ^22.18 || >=24.12
 ARG NODE_VERSION=24

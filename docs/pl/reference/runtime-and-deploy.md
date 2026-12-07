@@ -24,10 +24,9 @@ Strona opisuje pliki, które uruchamiają stos: lokalny plik compose i plik comp
 | `rag-backend` | `app` | build `backend/Dockerfile` | `8000` | API; czeka na `postgres` w stanie healthy, na zakończenie `migrate` oraz na start `ollama` |
 | `worker` | `app` | build `backend/Dockerfile` | brak | `python -m app.jobs.worker`; montuje `./prompts` w `/workspace/prompts` i `./config` w `/workspace/config`, oba tylko do odczytu; czeka na `postgres`, `migrate`, `ollama`, `languagetool` |
 | `frontend` | `app` | build `./frontend`, target `dev` | `5173` | Serwer deweloperski Vite; `VITE_API_PROXY_TARGET=http://rag-backend:8000`; `node_modules` w nazwanym wolumenie |
-| `playwright` | `browser` | `mcr.microsoft.com/playwright/mcp:latest` | brak (`expose: 8931`) | Przeglądarka headless dla Playwright MCP; polecenie `--host 0.0.0.0 --port 8931 --allowed-hosts *` |
 | `frontend-preview` | `preview` | build `./frontend` z `infra/frontend.Dockerfile` | `8080` | Produkcyjny obraz nginx; `PORT=8080`, `API_UPSTREAM_URL=http://rag-backend:8000`, `API_HOST=rag-backend` |
 
-Nazwane wolumeny: `frontend-node-modules`, `ollama-data`, `postgres-data`, `pgadmin-data`, `uv-cache`, `hf-cache`, `claude-config`.
+Nazwane wolumeny: `frontend-node-modules`, `ollama-data`, `postgres-data`, `pgadmin-data`, `uv-cache`, `hf-cache`.
 
 ### Polecenia startowe
 
@@ -36,7 +35,6 @@ Nazwane wolumeny: `frontend-node-modules`, `ollama-data`, `postgres-data`, `pgad
 | `docker compose up -d` | `ollama`, `languagetool`, `postgres`, `dev` |
 | `docker compose --profile app up` | dodaje `migrate`, `rag-backend`, `worker`, `frontend` |
 | `docker compose --profile tools up -d pgadmin` | dodaje `pgadmin` |
-| `docker compose --profile app --profile browser up -d` | dodaje `playwright` |
 | `docker compose --profile preview up -d --build frontend-preview` | `frontend-preview` (szuka backendu przy każdym żądaniu; nic nie porządkuje kolejności startu) |
 
 Przewodnik krok po kroku znajduje się w [Uruchomienie stosu lokalnie](../tutorials/run-the-stack-locally.md).

@@ -21,8 +21,8 @@ class ExpertKnowledgeStore:
     `READ ONLY` transaction, so a bug or a hostile query string can't change the knowledge base,
     and prepared statements are off, which keeps it working behind a connection pooler.
 
-    `schema` is `chips` for the web application's ingested answers; `chips_eval` holds the test
-    data of scripts/db/load_chips_pg.py. `dimensions` must match the stored vectors.
+    `schema` is `chips`, where the web application ingests the approved answers; another schema
+    with the same tables can be given. `dimensions` must match the stored vectors.
     """
 
     def __init__(

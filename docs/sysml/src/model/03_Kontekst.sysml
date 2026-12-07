@@ -36,7 +36,6 @@ package KontekstElicytacji {
              * medycznych kliniki. Może dołączyć bibliotekę expert-knowledge-rag (retrievery
              * ExpertQuestionRetriever, PatientTextRetriever) i czytać bazę wiedzy, tylko do odczytu.
              */
-            @Propozycja;
             @OdwolanieDoKodu { sciezka = "packages/expert-knowledge-rag"; }
             port wiedza : ~PortSql;
             port llm : ~PortOllama;
@@ -62,7 +61,7 @@ package KontekstElicytacji {
              * Maszyna wirtualna Azure (Standard_B2s, 4 GB, Ubuntu), docker compose: Caddy (TLS)
              * -> nginx (frontend) -> API, worker, PostgreSQL; obrazy z ghcr.io. Z internetu tylko
              * porty 80 i 443; SSH i wdrożenie przez Tailscale; codzienna kopia bazy. Szczegóły
-             * wdrożenia są poza modelem (notes/azure-setup-guide.md).
+             * wdrożenia są poza modelem (docs/eng/how-to/deploy-to-azure-vm.md).
              */
             @OdwolanieDoKodu { sciezka = "infra/azure/docker-compose.yml"; }
         }
@@ -146,7 +145,6 @@ package KontekstElicytacji {
         flow of ZapytanieModelu from hosting.system.languagetool.zapytanie to lokalnyLlm.languagetool.zapytanie;
         flow ragDoLlm of ZapytanieModelu from ragKliniki.llm.zapytanie to lokalnyLlm.ollama.zapytanie {
             doc /* RAG kliniki może generować odpowiedzi tym samym lokalnym modelem albo własnym. */
-            @Propozycja;
         }
     }
 

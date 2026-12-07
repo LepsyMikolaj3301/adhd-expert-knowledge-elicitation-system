@@ -93,8 +93,7 @@ Lokalny stos z `docker-compose.yml` różni się od diagramu w tych miejscach:
   `/api` do `rag-backend:8000`; usługa `frontend-preview` (profil `preview`) uruchamia
   produkcyjny obraz nginx na porcie 8080.
 - `ollama` i `languagetool` są usługami compose, a nie zewnętrzną maszyną.
-- Plik compose uruchamia też pgAdmin (profil `tools`), przeglądarkę Playwright MCP (profil
-  `browser`) i przestrzeń roboczą `dev`.
+- Plik compose uruchamia też pgAdmin (profil `tools`) i przestrzeń roboczą `dev`.
 
 ## Komponenty: backend
 

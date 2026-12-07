@@ -1,5 +1,5 @@
-"""Prompts of the expert-knowledge generator, as evaluated (scripts/rag/eval_expert_generation.py,
-chat_expert.py): notes are numbered [E1], [E2], ... and cited that way.
+"""Prompts of the expert-knowledge generator, as evaluated: notes are numbered [E1],
+[E2], ... and cited that way.
 
 Changing a word here changes what was measured; re-run the expert evaluation first.
 """

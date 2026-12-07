@@ -26,7 +26,13 @@ production (`/api/v1/...`). Start the backend from `backend/` with `uvicorn app.
 (or the "Backend: FastAPI" launch config). Set `VITE_API_PROXY_TARGET` to point the proxy somewhere else.
 
 Call the API through `api` from `src/api/client.ts`. Its types are generated from `openapi.json`: after
-changing the API, see "Running it" in [notes/backend-workflow.md](../notes/backend-workflow.md).
+changing the API, regenerate them (a test fails until you do):
+
+```bash
+cd backend && python -m app.cli export-openapi --out ../frontend/openapi.json
+cd ../frontend && npm run gen:api
+```
+
 Path alias: `@` -> `src/`.
 
 IDE: [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar), disable Vetur.

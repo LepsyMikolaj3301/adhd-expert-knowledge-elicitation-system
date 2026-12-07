@@ -3,7 +3,7 @@ services:
     image: ollama/ollama:latest
     ports:
       # This machine only. The Azure VM comes in through `tailscale serve`, which forwards the tailnet
-      # port here (notes/azure-setup-guide.md, step 5); containers use the compose network.
+      # port here (docs/eng/how-to/deploy-to-azure-vm.md, step 5); containers use the compose network.
       - "127.0.0.1:11434:11434"
     volumes:
       # Host path for models (bind mount). Falls back to the named volume if unset.
@@ -86,9 +86,6 @@ services:
       # `npm run dev` inside this container: the API is the rag-backend service, not localhost.
       VITE_API_PROXY_TARGET: http://rag-backend:8000
       PYTHONPATH: /workspace/backend
-      # Keeps ~/.claude.json inside the claude-config volume too, not just ~/.claude.
-      # TODO: DELETE LATER
-      CLAUDE_CONFIG_DIR: /home/vscode/.claude
     # GPU for experiments (torch / docling / local LMs). Needs the NVIDIA Container Toolkit on the host.
     deploy:
       resources:
@@ -102,9 +99,6 @@ services:
       # Dev-only caches
       - uv-cache:/home/vscode/.cache/uv
       - hf-cache:/home/vscode/.cache/huggingface
-      # Claude Code sessions, memory and login survive container rebuilds.
-      # TODO: DELETE LATER
-      - claude-config:/home/vscode/.claude
     depends_on:
       postgres:
         condition: service_healthy
@@ -205,20 +199,6 @@ services:
       - rag-backend
     restart: unless-stopped
 
-  # Headless browser for Playwright MCP. Drives the app through the compose
-  # network: http://frontend:5173. Start: docker compose --profile app --profile browser up -d
-  # Register once, inside the dev container: claude mcp add --transport http playwright http://playwright:8931/mcp
-  playwright:
-    profiles: [browser]
-    image: mcr.microsoft.com/playwright/mcp:latest
-    # The image's entrypoint already passes --headless --browser chromium --no-sandbox.
-    command: ["--host", "0.0.0.0", "--port", "8931", "--allowed-hosts", "*"]
-    # Only the dev container needs it; it is not published to the host (anyone reaching it can drive a browser).
-    expose:
-      - "8931"
-    init: true
-    restart: unless-stopped
-
   # The production image, run locally the way the Azure VM runs it: http://localhost:8080. It looks the
   # backend up per request, so start the backend first (--profile app); nothing orders them here.
   # Start: docker compose --profile preview up -d --build frontend-preview
@@ -241,4 +221,3 @@ volumes:
   pgadmin-data:
   uv-cache:
   hf-cache:
-  claude-config:

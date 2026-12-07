@@ -21,7 +21,7 @@ Direction = Literal["toward", "away", "neutral", "unclear"]
 
 
 class Highlight(BaseModel):
-    """A passage the expert cited. Same shape as the chip fixtures (scripts/.../chips_schema.py)."""
+    """A passage the expert cited."""
 
     model_config = ConfigDict(extra="forbid")
 

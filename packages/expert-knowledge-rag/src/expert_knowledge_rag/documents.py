@@ -139,8 +139,7 @@ def build_documents(
 
     Units of one session that share a sentence become one note (each sentence once), as the
     evaluations packed them. A session whose `document` is not a findings record this version can
-    read (for example the raw ChipDocument that `chips_eval` stores) gives one note per unit: the
-    text that was embedded, with a warning.
+    read gives one note per unit: the text that was embedded, with a warning.
     """
     notes: list[tuple[int, Document]] = []
     position = {hit.id: n for n, hit in enumerate(hits)}

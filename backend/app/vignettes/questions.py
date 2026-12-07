@@ -1,5 +1,5 @@
 """The six base questions and the wording of the Q4 step. All answers must be given to the same
-text. The one copy: the API, the worker and the scripts all read it."""
+text. The one copy: the API and the worker read it."""
 
 from dataclasses import dataclass
 from typing import Literal, get_args
@@ -57,7 +57,7 @@ QUESTIONS: dict[str, Question] = {
     )
 }
 
-# The wording of the Q4 step, shared by the web app, the terminal and notebook scripts and prompts.
+# The wording of the Q4 step, shared by the web app and the prompts.
 Q4_HYPOTHESIS = "Your working hypothesis, in one sentence"
 SHIFT_LEAD = "With this, my hypothesis…"
 SHIFT_LABELS = {

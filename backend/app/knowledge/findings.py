@@ -1,4 +1,4 @@
-"""Chip answers -> fragment units (steps 2, 4, 6, 7, 9 of notes/new-chips-knowledge.md). No models.
+"""Chip answers -> fragment units. No models.
 
 Records are plain dicts (JSON in, JSON out). One record per response:
   highlights  [{id h1|i1, origin expert|implicit, chip, span, text, direction}]
@@ -6,13 +6,10 @@ Records are plain dicts (JSON in, JSON out). One record per response:
   units       [{id, kind fragment|case, highlight, direction, sentences, context, body, i1}]
   flags       checks that only flag (coverage, direction vs text)
 Step 3 (the classifier, ids only) happens outside this module; `apply_classification` takes its
-output. Sentence splitting and quote matching are written here because the B1 helpers in
-scripts/elicitation/elicitation_units.py are tuned to other inputs (sentence starts, a fixed 0.8
-ratio).
+output.
 
-This is the one copy of the pipeline: the web application's worker uses it, and so do the scripts
-(scripts/elicitation/chip_findings.py re-exports it). What the retrieval side shares with it
-(sentence splitting, chip rendering, the units' header, packing) lives in
+This is the one copy of the pipeline: the web application's worker uses it. What the retrieval
+side shares with it (sentence splitting, chip rendering, the units' header, packing) lives in
 expert_knowledge_core.notes.
 """
 
@@ -23,7 +20,7 @@ from difflib import SequenceMatcher
 from typing import Any
 
 from app.vignettes.questions import QUESTIONS
-from expert_knowledge_core.notes import (  # noqa: F401  (re-exported: the scripts and app modules use findings.<name>)
+from expert_knowledge_core.notes import (  # noqa: F401  (re-exported: app modules use findings.<name>)
     CHIP_RE,
     FRAMING_LABEL,
     MIN_SENTENCE_WORDS,

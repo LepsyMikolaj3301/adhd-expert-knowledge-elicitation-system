@@ -1,7 +1,5 @@
 """Versioned prompt files: front-matter + body, `{{VARS}}` filled strictly.
 
-This is the one copy; scripts/elicitation/prompt_loader.py re-exports it.
-
 File layout (prompts/<name>.vN.md): YAML front-matter, then either `# System` / `# User` sections
 or, for raw-completion prompts, everything after the `# Template` heading.
 Rules:

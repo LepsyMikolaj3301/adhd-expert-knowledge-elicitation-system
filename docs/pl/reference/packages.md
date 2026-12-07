@@ -118,7 +118,7 @@ Rekord findings zapisany w `chips.elicitation_sessions.document`. Rekordy to zwy
 
 ### Moduł `example`
 
-`example_record(session_id="S1", expert_id="X1", role=None) -> Record` zwraca głęboko skopiowany przykład (winieta `V001`, `vignette_version` 1) z czterema zaznaczeniami fragmentów, dziesięcioma zdaniami i zbudowanymi z nich jednostkami (po jednej na zaznaczenie z celem oraz jednostka typu case). Służy do testów, plików README i skryptów smoke.
+`example_record(session_id="S1", expert_id="X1", role=None) -> Record` zwraca głęboko skopiowany przykład (winieta `V001`, `vignette_version` 1) z czterema zaznaczeniami fragmentów, dziesięcioma zdaniami i zbudowanymi z nich jednostkami (po jednej na zaznaczenie z celem oraz jednostka typu case). Służy do testów i plików README.
 
 ## expert_knowledge_rag
 

@@ -5,7 +5,7 @@ package ProcesElicytacji {
      *
      *   zebranieWypowiedziPacjenta - przed systemem (pacjent, inżynier wiedzy)
      *   elicytacja                 - SYSTEM ELICYTACJI (ten model)
-     *   wykorzystanieWKlinice      - POZA SYSTEMEM: RAG kliniki (@Propozycja)
+     *   wykorzystanieWKlinice      - POZA SYSTEMEM: RAG kliniki
      *
      * Część kliniczna nie jest następnikiem elicytacji: łączy je tylko przepływ jednostek wiedzy
      * przez bazę wiedzy, a klinika czyta ją niezależnie od konkretnej sesji elicytacji.
@@ -127,7 +127,6 @@ package ProcesElicytacji {
         // ---------------------------------------------------- poza systemem: RAG kliniki
         action wykorzystanieWKlinice {
             doc /* POZA SYSTEMEM ELICYTACJI: RAG kliniki odpowiada klinicyście z dokumentów medycznych i z bazy wiedzy. */
-            @Propozycja;
             in item wiedza : KnowledgeUnit[0..*];
 
             action zadajPytanie {

@@ -1,4 +1,4 @@
--- Tables of notes/new-chips-knowledge.md ("Storage"), in their own schema so that nothing touches
+-- The chip unit tables, in their own schema so that nothing touches
 -- the application's tables. {schema} is filled in by load_chips_pg.py (default
 -- chips_eval: `chips` itself is the web application's, created by the migrations (0014, then
 -- 0017), which hold the same tables; change both together). vector / sparsevec come from the

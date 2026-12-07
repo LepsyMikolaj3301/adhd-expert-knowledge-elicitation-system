@@ -42,10 +42,6 @@ package BibliotekaElicytacji {
         doc /* Element istnieje i działa w obecnym kodzie. */
     }
 
-    metadata def Propozycja {
-        doc /* Propozycja - wymaga decyzji autora pracy. */
-    }
-
     metadata def Planowane {
         doc /* Zaplanowane, jeszcze niezaimplementowane (np. usuwanie danych RODO). */
     }

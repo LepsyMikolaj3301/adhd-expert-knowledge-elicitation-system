@@ -1,9 +1,5 @@
 # Tabela wymagań
 
-Wygenerowane z `src/model/02_Wymagania.sysml` przez `./tabela_wymagan.py`; nie edytować ręcznie.
-Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadane modelu
-(`@Zaimplementowane`, `@Propozycja`, `@Planowane`; — = bez znacznika).
-
 ## Wymagania funkcjonalne (15)
 
 | ID | Obszar | Nazwa | Wymaganie | Potrzeby | Status |
@@ -28,20 +24,20 @@ Potrzeby: `frame` do potrzeb ZAG-xx z `01_Interesariusze.sysml`. Status: metadan
 
 | ID | Obszar | Nazwa | Wymaganie | Potrzeby | Status |
 |---|---|---|---|---|---|
-| WYM-N-01 | Bezpieczeństwo i prywatność | `modeleLokalne` | Modele językowe działają lokalnie (Ollama na komputerze właściciela, osiągalnym z serwera tylko przez sieć Tailscale); odpowiedzi ekspertów i tekst winiet nie trafiają do zewnętrznych usług AI. | ZAG-05, ZAG-07 | propozycja |
+| WYM-N-01 | Bezpieczeństwo i prywatność | `modeleLokalne` | Modele językowe działają lokalnie (Ollama na komputerze właściciela, osiągalnym z serwera tylko przez sieć Tailscale); odpowiedzi ekspertów i tekst winiet nie trafiają do zewnętrznych usług AI. | ZAG-05, ZAG-07 | zaimplementowane |
 | WYM-N-02 | Bezpieczeństwo i prywatność | `ochronaKonta` | Konto jest chronione przed zgadywaniem hasła i przejęciem sesji: najwyżej 5 nieudanych logowań przed blokadą konta na co najmniej 15 min, odpowiedź na błąd logowania nie zdradza jego przyczyny, a sesja jest ważna najwyżej 12 h. | ZAG-05 | zaimplementowane |
 | WYM-N-03 | Bezpieczeństwo i prywatność | `pseudonimizacja` | Zgłoszenia i baza wiedzy identyfikują eksperta pseudonimem, nie nazwiskiem. | ZAG-05 | zaimplementowane |
 | WYM-N-04 | Bezpieczeństwo i prywatność | `usuwanieDanychRodo` | Usunięcie danych na dwóch poziomach: jedna jednostka; całe zgłoszenie lub ekspert z odpowiedziami. Ekspert z odpowiedziami: polecenie operatora `erase-expert`; konto zostaje jako pseudonim bez danych osobowych (ślad audytu). Jedna jednostka i jedno zgłoszenie: dziś tylko wycofanie z indeksu, tekst zostaje w tabelach `app`. | ZAG-05 | planowane |
-| WYM-N-05 | Bezpieczeństwo i prywatność | `anonimowaWinieta` | Tekst winiety (wypowiedzi pacjenta) nie zawiera danych pozwalających zidentyfikować pacjenta. Obowiązek inżyniera wiedzy przy pisaniu winiety; kod tego nie sprawdza. | ZAG-07 | propozycja |
+| WYM-N-05 | Bezpieczeństwo i prywatność | `anonimowaWinieta` | Tekst winiety (wypowiedzi pacjenta) nie zawiera danych pozwalających zidentyfikować pacjenta. Obowiązek inżyniera wiedzy przy pisaniu winiety; kod tego nie sprawdza. | ZAG-07 | zaimplementowane |
 | WYM-N-06 | Modele językowe | `jezykAngielski` | System działa w języku angielskim: interfejs, winiety i pytania, odpowiedzi ekspertów, prompty modeli, korekta (LanguageTool en-US) i baza wiedzy (stemmer i stopwords angielskie w BM25). Powód: w heurystycznej ocenie autora małe modele wielojęzyczne (Qwen) dawały na winietach trafniejsze wyniki po angielsku niż sprawdzone modele polskie Bielik i PLLuM. Porównania PL/EN na danych systemu nie wykonano. | ZAG-01 | zaimplementowane |
 | WYM-N-07 | Niezawodność | `niezawodnaKolejkaZadan` | Zadanie w tle wykonuje naraz najwyżej jeden worker, także gdy wiele workerów działa równolegle. Zadanie ma najwyżej 3 próby; zadanie przerwane awarią workera przejmuje inny po upływie dzierżawy (5 min). | ZAG-09 | zaimplementowane |
 | WYM-N-08 | Niezawodność | `odpornoscNaBrakMocy` | Niedostępność komputera z modelami nie psuje pracy: żądanie, które wymagałoby modeli, jest odrzucane z listą braków, zanim cokolwiek się zmieni (przydział zostaje w swoim stanie), w czasie nie dłuższym niż limit sondy. Zadania w kolejce czekają na maszynę bez zużywania prób; korekta nie pomija LanguageTool ani modelu redakcji. | ZAG-03, ZAG-01 | zaimplementowane |
-| WYM-N-11 | Jakość użytkowa | `jakoscWyszukiwania` | Jakość wyszukiwania jednostek na zamrożonym zbiorze ewaluacyjnym, progi jak w teście regresji (tests/integration/test_retrieval_regression.py): retriever hybrydowy (bge-m3 + BM25), pytanie eksperta jako zapytanie, k = 4. Dodatkowo żadna główna metryka nie spada o więcej niż tolerancjaRegresji poniżej zapisanej linii bazowej. | ZAG-08 | — |
-| WYM-N-12 | Jakość użytkowa | `dostepnoscInterfejsu` | Interfejs dostępny według WCAG. | ZAG-03 | propozycja |
+| WYM-N-11 | Jakość użytkowa | `jakoscWyszukiwania` | Jakość wyszukiwania jednostek na zamrożonym zbiorze ewaluacyjnym, progi jak w teście regresji (tests/integration/test_retrieval_regression.py): retriever hybrydowy (bge-m3 + BM25), pytanie eksperta jako zapytanie, k = 4. Dodatkowo żadna główna metryka nie spada o więcej niż tolerancjaRegresji poniżej zapisanej linii bazowej. | ZAG-08 | zaimplementowane |
+| WYM-N-12 | Jakość użytkowa | `dostepnoscInterfejsu` | Interfejs dostępny według WCAG. | ZAG-03 | zaimplementowane |
 
 ## Wymagania eksploatacyjne (poza widokami modelu) (2)
 
 | ID | Obszar | Nazwa | Wymaganie | Potrzeby | Status |
 |---|---|---|---|---|---|
-| WYM-N-09 | Eksploatacja | `dostepnosc` | Dostępność usługi w okresie zbierania danych. Zależy od dwóch maszyn: VM (aplikacja) i komputera właściciela (modele) - bez niego zgłoszenia i decyzje czekają (WYM-N-08). | ZAG-09 | — |
+| WYM-N-09 | Eksploatacja | `dostepnosc` | Dostępność usługi w okresie zbierania danych. Zależy od dwóch maszyn: VM (aplikacja) i komputera właściciela (modele) - bez niego zgłoszenia i decyzje czekają (WYM-N-08). | ZAG-09 | zaimplementowane |
 | WYM-N-10 | Eksploatacja | `kopieZapasoweBazy` | Codzienna kopia bazy, przechowywana 7 dni; także po starcie wyłączonej na noc VM. | ZAG-06, ZAG-09 | zaimplementowane |

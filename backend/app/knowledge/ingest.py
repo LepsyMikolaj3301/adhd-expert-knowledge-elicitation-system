@@ -1,8 +1,8 @@
 """Writes an assignment's approved units into the RAG tables (schema `chips`).
 
-The tables and their meaning are in notes/new-chips-knowledge.md ("Storage"); scripts/db/
-load_chips_pg.py does the same for the fixture data, and this is the same SQL run inside the
-job's transaction, so that the rows, the units' new status and the workflow state commit together.
+The tables are created by the migrations. The SQL runs inside
+the job's transaction, so that the rows, the units' new status and the workflow state commit
+together.
 
 Two phases, as every job has them (app.jobs.handlers):
   load + embed   no transaction, no lock: reads what was approved, calls the embedding model

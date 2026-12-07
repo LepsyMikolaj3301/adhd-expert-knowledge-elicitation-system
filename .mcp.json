@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "sysml-studio": {
-      "command": "sh",
-      "args": [".claude/sysml-studio-mcp.sh"]
-    }
-  }
-}

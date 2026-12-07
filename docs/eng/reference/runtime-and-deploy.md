@@ -24,10 +24,9 @@ This page maps the files that run the stack: the local compose file and the Azur
 | `rag-backend` | `app` | build `backend/Dockerfile` | `8000` | API; waits for `postgres` healthy, `migrate` completed, `ollama` started |
 | `worker` | `app` | build `backend/Dockerfile` | none | `python -m app.jobs.worker`; mounts `./prompts` at `/workspace/prompts` and `./config` at `/workspace/config`, both read-only; waits for `postgres`, `migrate`, `ollama`, `languagetool` |
 | `frontend` | `app` | build `./frontend`, target `dev` | `5173` | Vite dev server; `VITE_API_PROXY_TARGET=http://rag-backend:8000`; `node_modules` in a named volume |
-| `playwright` | `browser` | `mcr.microsoft.com/playwright/mcp:latest` | none (`expose: 8931`) | Headless browser for Playwright MCP; command `--host 0.0.0.0 --port 8931 --allowed-hosts *` |
 | `frontend-preview` | `preview` | build `./frontend` with `infra/frontend.Dockerfile` | `8080` | Production nginx image; `PORT=8080`, `API_UPSTREAM_URL=http://rag-backend:8000`, `API_HOST=rag-backend` |
 
-Named volumes: `frontend-node-modules`, `ollama-data`, `postgres-data`, `pgadmin-data`, `uv-cache`, `hf-cache`, `claude-config`.
+Named volumes: `frontend-node-modules`, `ollama-data`, `postgres-data`, `pgadmin-data`, `uv-cache`, `hf-cache`.
 
 ### Start commands
 
@@ -36,7 +35,6 @@ Named volumes: `frontend-node-modules`, `ollama-data`, `postgres-data`, `pgadmin
 | `docker compose up -d` | `ollama`, `languagetool`, `postgres`, `dev` |
 | `docker compose --profile app up` | adds `migrate`, `rag-backend`, `worker`, `frontend` |
 | `docker compose --profile tools up -d pgadmin` | adds `pgadmin` |
-| `docker compose --profile app --profile browser up -d` | adds `playwright` |
 | `docker compose --profile preview up -d --build frontend-preview` | `frontend-preview` (it looks the backend up per request; nothing orders the start) |
 
 For a walk-through, see [Run the stack locally](../tutorials/run-the-stack-locally.md).

@@ -1,7 +1,4 @@
-"""From rows to a ranked list of units: the rules that are not SQL.
-
-Ported from scripts/rag/chip_retrieval.py (`ChipIndex.downweight`, `ChipIndex.patient_rank`).
-"""
+"""From rows to a ranked list of units: the rules that are not SQL."""
 
 from collections import defaultdict
 from collections.abc import Mapping, Sequence

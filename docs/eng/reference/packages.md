@@ -118,7 +118,7 @@ The findings record stored in `chips.elicitation_sessions.document`. Records are
 
 ### Module `example`
 
-`example_record(session_id="S1", expert_id="X1", role=None) -> Record` returns a deep-copied worked example (vignette `V001`, `vignette_version` 1) with four fragment highlights, ten sentences and units built from them (one per targeted highlight plus a case unit). It is meant for tests, READMEs and smoke scripts.
+`example_record(session_id="S1", expert_id="X1", role=None) -> Record` returns a deep-copied worked example (vignette `V001`, `vignette_version` 1) with four fragment highlights, ten sentences and units built from them (one per targeted highlight plus a case unit). It is meant for tests and READMEs.
 
 ## expert_knowledge_rag
 

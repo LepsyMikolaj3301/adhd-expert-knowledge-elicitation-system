@@ -6,9 +6,8 @@ Revises:
 The id stays 0014, so a database already at 0014 needs no change.
 
 `app` follows the SQLAlchemy models. `chips` (approved answers for retrieval) is plain SQL, since it
-uses pgvector types: a frozen copy of scripts/db/chips_schema.sql, where the design is documented.
-Changing either takes a new migration. `chips` is never dropped: it holds ingested answers, and on a
-database that already has it the statements do nothing.
+uses pgvector types. Changing either takes a new migration. `chips` is never dropped: it holds
+ingested answers, and on a database that already has it the statements do nothing.
 """
 
 import sqlalchemy as sa

@@ -21,7 +21,7 @@ RUN groupadd --gid $USER_UID $USERNAME \
     && useradd --uid $USER_UID --gid $USER_UID --create-home --shell /bin/bash $USERNAME \
     && install -d -o $USERNAME -g $USERNAME /opt/venv /workspace \
         /home/$USERNAME/.cache /home/$USERNAME/.cache/uv /home/$USERNAME/.cache/huggingface \
-        /home/$USERNAME/.cache/pre-commit /home/$USERNAME/.claude
+        /home/$USERNAME/.cache/pre-commit
 
 USER $USERNAME
 WORKDIR /workspace

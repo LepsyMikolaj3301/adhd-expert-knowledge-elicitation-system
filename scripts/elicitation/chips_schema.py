@@ -1,7 +1,5 @@
 """Chip documents: highlights, direction toggles, `⟦hN⟧` citation chips.
 
-See notes/new-chips-knowledge.md.
-
 Scripts only: the backend schema is untouched. A ChipDocument is an ElicitationDocument whose
 responses also carry `highlights`; every rule of the base schema still applies. `to_legacy` turns it
 back into a plain ElicitationDocument (chips rendered as quotes) for the B1 baseline, and
